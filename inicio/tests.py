@@ -639,6 +639,26 @@ class AutoAccesoViewTests(TestCase):
 
 
 class SalaComputoViewTests(TestCase):
+    def test_manual_class_loads_the_selected_group_in_the_kiosk(self):
+        carrera = Carrera.objects.create(nombre_carrera='Sistemas')
+        materia = Materia.objects.create(nombre_materia='Programación', carrera=carrera)
+        grupo = Grupo.objects.create(nombre_grupo='301', semestre=3, carrera=carrera)
+        otro_grupo = Grupo.objects.create(nombre_grupo='301', semestre=4, carrera=carrera)
+        alumno = Persona.objects.create(perfil='Alumno', nombre='Ana', matricula='101', grupo=grupo)
+        Persona.objects.create(perfil='Alumno', nombre='Luis', matricula='102', grupo=otro_grupo)
+
+        url = reverse('alumnos_clase_manual_sala')
+        params = {'carrera': carrera.pk, 'grupo': grupo.pk, 'materia': materia.pk}
+        response = self.client.get(url, params)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['alumnos'], [
+            {'id': alumno.pk, 'matricula': '101', 'nombre': 'Ana'},
+        ])
+        another_career = Carrera.objects.create(nombre_carrera='Contabilidad')
+        other_subject = Materia.objects.create(nombre_materia='Costos', carrera=another_career)
+        self.assertEqual(self.client.get(url, {**params, 'materia': other_subject.pk}).status_code, 400)
+
     def test_entry_type_must_be_selected_before_its_form_is_shown(self):
         response = self.client.get(reverse('sala_computo'))
 
@@ -685,7 +705,11 @@ class SalaComputoViewTests(TestCase):
     def test_today_classes_include_group_and_subject_for_registration_suggestions(self):
         career = Carrera.objects.create(nombre_carrera='Sistemas')
         subject = Materia.objects.create(nombre_materia='Programación', carrera=career)
-        group = Grupo.objects.create(nombre_grupo='301', carrera=career)
+        group = Grupo.objects.create(
+            nombre_grupo='301', carrera=career, turno='MATUTINO', semestre=3,
+        )
+        today = timezone.localdate()
+        tomorrow = today + timedelta(days=1)
         teacher = Persona.objects.create(
             perfil='Docente',
             matricula='DOC-REGISTRO-1',
@@ -700,26 +724,43 @@ class SalaComputoViewTests(TestCase):
                 materia=subject,
                 grupo=group,
                 docente=teacher,
-                fecha=timezone.localdate(),
+                fecha=today,
                 hora_inicio=time(9, 0),
                 hora_fin=time(10, 0),
             )
-        Clase.objects.create(
+        future_class = Clase.objects.create(
             materia=subject,
             grupo=group,
             docente=teacher,
-            fecha=timezone.localdate() + timedelta(days=1),
+            fecha=tomorrow,
             hora_inicio=time(9, 0),
             hora_fin=time(10, 0),
         )
 
-        response = self.client.get(reverse('clases_registro'))
+        url = reverse('clases_registro')
+        with patch(
+            'inicio.views.timezone.localtime',
+            return_value=timezone.make_aware(datetime.combine(today, time(9, 30))),
+        ):
+            response = self.client.get(url)
+            future_response = self.client.get(url, {'fecha': tomorrow.isoformat()})
+            invalid_response = self.client.get(url, {'fecha': '2026-02-30'})
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             [(clase['materia'], clase['grupo']) for clase in response.json()['clases']],
             [('Programación', str(group))],
         )
+        self.assertTrue(response.json()['clases'][0]['en_horario'])
+        self.assertEqual(future_response.status_code, 200)
+        future_options = future_response.json()['clases']
+        self.assertEqual([clase['id'] for clase in future_options], [future_class.pk])
+        self.assertEqual(future_options[0]['grupo_id'], group.pk)
+        self.assertEqual(future_options[0]['semestre'], 3)
+        self.assertEqual(future_options[0]['turno'], 'MATUTINO')
+        self.assertTrue(future_options[0]['proxima'])
+        self.assertFalse(future_options[0]['en_horario'])
+        self.assertEqual(invalid_response.status_code, 400)
 
     def test_class_submission_renders_date_validation_errors(self):
         yesterday = timezone.localdate() - timedelta(days=1)

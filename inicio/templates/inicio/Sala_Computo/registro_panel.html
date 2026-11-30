@@ -49,6 +49,12 @@
                         <p>Elige el tipo de ingreso para mostrar el formulario correspondiente.</p>
                     </div>
                 </header>
+                <div class="registros-class-intro">
+                    <header>
+                        <h2><span><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i></span> Registro de clase</h2>
+                        <p data-class-picker-instruction>Selecciona una clase para cargar su lista de alumnos.</p>
+                    </header>
+                </div>
                 <div class="registros-panel">
 
         <div data-entry-type-picker>
@@ -76,18 +82,43 @@
 
         <div class="registros-fields" data-registro-fields="Clase" hidden>
             <div class="registros-section-title">
-                <h3>Registro de clase</h3>
+                <h3><span data-class-mode-title>Tipo de registro</span><span data-class-attendance-title>Registro de clase</span></h3>
             </div>
             <fieldset class="registros-mode-field">
                 <legend class="sala-sr-only">Modo de registro de clase</legend>
-                <label><input type="radio" name="clase_agendada" value="si" checked> Clase agendada</label>
-                <label><input type="radio" name="clase_agendada" value="no"> Captura manual</label>
+                <div class="registros-mode-option">
+                    <label><input type="radio" name="clase_agendada" value="si" checked> Clase agendada</label>
+                    <details class="registros-mode-help" name="ayuda-tipo-registro">
+                        <summary aria-label="Ayuda sobre clase agendada"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></summary>
+                        <p>Selecciona una clase previamente programada para cargar su lista de alumnos.</p>
+                    </details>
+                </div>
+                <div class="registros-mode-option">
+                    <label><input type="radio" name="clase_agendada" value="no"> Captura manual</label>
+                    <details class="registros-mode-help" name="ayuda-tipo-registro">
+                        <summary aria-label="Ayuda sobre captura manual"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></summary>
+                        <p>Si tu clase no está agendada, el tutor deberá completar sus datos antes de que el grupo ingrese a la sala.</p>
+                    </details>
+                </div>
             </fieldset>
 
-            <fieldset class="registros-scheduled-classes" data-agenda>
-                <legend>Clases agendadas para hoy</legend>
+            <fieldset class="registros-scheduled-classes" data-agenda tabindex="-1">
+                <legend class="sala-sr-only">Clases agendadas</legend>
+                <div class="registros-class-tabs" role="group" aria-label="Disponibilidad de las clases">
+                    <button type="button" data-class-tab="active" aria-pressed="true"><i class="fa-regular fa-circle-play" aria-hidden="true"></i> Clases activas (<span>0</span>)</button>
+                    <button type="button" data-class-tab="upcoming" aria-pressed="false"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i> Próximas clases (<span>0</span>)</button>
+                </div>
                 <p class="registros-scheduled-status" data-scheduled-status role="status"></p>
-                <div class="registros-scheduled-options" data-agenda-class></div>
+                <div data-agenda-class>
+                    <section class="registros-scheduled-group" data-class-group="active" hidden>
+                        <h4><i class="fa-regular fa-circle-play" aria-hidden="true"></i> Clases en curso o disponibles ahora <span data-group-count></span></h4>
+                        <div class="registros-scheduled-options"></div>
+                    </section>
+                    <section class="registros-scheduled-group" data-class-group="upcoming" hidden>
+                        <h4><i class="fa-regular fa-calendar-days" aria-hidden="true"></i> Próximas clases (fuera de horario) <span data-group-count></span></h4>
+                        <div class="registros-scheduled-options"></div>
+                    </section>
+                </div>
             </fieldset>
 
             <section class="registros-class-search" data-class-search aria-labelledby="registrosManualClassTitle" hidden>
@@ -163,21 +194,27 @@
                         </div>
                     </fieldset>
                 </div>
-                <p class="registros-manual-summary-help">Datos de solo lectura. Se mostrarán al seleccionar el docente, la carrera, el grupo y la materia.</p>
-                <dl class="registros-manual-summary" aria-label="Resumen de la clase" aria-live="polite">
-                    <div><dt>Docente</dt><dd data-manual-summary="teacher">—</dd></div>
-                    <div><dt>Carrera</dt><dd data-manual-summary="career">—</dd></div>
-                    <div><dt>Grupo</dt><dd data-manual-summary="group">—</dd></div>
-                    <div><dt>Materia</dt><dd data-manual-summary="subject">—</dd></div>
-                    <div><dt>Horario</dt><dd data-manual-summary="schedule">—</dd></div>
-                </dl>
+                <section class="registros-manual-summary-details" aria-labelledby="registroInfoClase" hidden>
+                <h4 id="registroInfoClase" tabindex="-1"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Información de la clase</h4>
+                <div class="registros-manual-class-info">
+                    <dl class="registros-manual-summary" aria-label="Resumen de la clase" aria-live="polite">
+                        <div><dt><i class="fa-regular fa-calendar" aria-hidden="true"></i> Materia</dt><dd data-manual-summary="subject">—</dd></div>
+                        <div><dt><i class="fa-regular fa-user" aria-hidden="true"></i> Docente</dt><dd data-manual-summary="teacher">—</dd></div>
+                        <div><dt><i class="fa-solid fa-layer-group" aria-hidden="true"></i> Carrera</dt><dd data-manual-summary="career">—</dd></div>
+                        <div><dt><i class="fa-solid fa-users" aria-hidden="true"></i> Grupo</dt><dd data-manual-summary="group">—</dd></div>
+                        <div><dt><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i> Semestre</dt><dd data-manual-summary="semester">—</dd></div>
+                        <div class="registros-manual-info-date"><dt><i class="fa-regular fa-calendar-days" aria-hidden="true"></i> Fecha</dt><dd data-manual-summary="date">—</dd></div>
+                        <div class="registros-manual-info-time"><dt><i class="fa-regular fa-clock" aria-hidden="true"></i> Horario</dt><dd data-manual-summary="schedule">—</dd></div>
+                    </dl>
+                </div>
+                </section>
                 <p class="registros-manual-roster-status" data-manual-review-status role="status" hidden></p>
                 <button class="registros-view-back" type="button" data-review-manual-class hidden>Revisar datos de la clase</button>
                 <div class="registros-manual-roster-toolbar">
-                    <h4>Lista de alumnos</h4>
-                    <button class="registros-view-back registros-edit-manual-data" type="button" data-edit-manual-data disabled>
-                        <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Editar datos
-                    </button>
+                    <div class="registros-manual-roster-heading">
+                        <h4><i class="fa-solid fa-users" aria-hidden="true"></i> Lista de alumnos (<span data-manual-roster-count>0</span>)</h4>
+                        <p id="registroAyudaAlumnoAdicional" class="registros-manual-student-help"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Si un alumno no aparece en la lista o está recursando la materia, agrégalo con su número de cuenta.</p>
+                    </div>
                     <button class="sala-form-submit" type="button" data-add-manual-student aria-expanded="false" aria-controls="registroAlumnoAdicional" disabled>
                         <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Agregar alumno
                     </button>
@@ -185,50 +222,65 @@
                 <form id="registroAlumnoAdicional" class="registros-add-student" data-manual-student-form hidden>
                     <label class="sala-form-field" for="registroCuentaAdicional">
                         <span>No. de cuenta</span>
-                        <input id="registroCuentaAdicional" class="sala-form-control" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="20" autocomplete="off" required>
+                        <input id="registroCuentaAdicional" class="sala-form-control" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="20" autocomplete="off" aria-describedby="registroAyudaAlumnoAdicional" required disabled>
                     </label>
-                    <button class="sala-form-submit" type="submit">Agregar a la lista</button>
+                    <button class="sala-form-submit" type="submit" disabled>Agregar a la lista</button>
                 </form>
-                <p class="registros-manual-roster-status" data-manual-student-status role="status" hidden></p>
                 <div class="registros-manual-roster registros-table-wrap">
                     <table class="registros-table" aria-label="Alumnos del grupo para captura manual">
                         <thead>
-                            <tr><th scope="col">No.</th><th scope="col">No. cuenta</th><th scope="col">Nombre del alumno</th><th scope="col">Grupo</th><th scope="col">Asistencia</th><th scope="col">No. PC</th></tr>
+                            <tr><th scope="col">No.</th><th scope="col">No. cuenta</th><th scope="col">Nombre del alumno</th><th scope="col">Carrera</th><th scope="col">Grupo</th><th scope="col">Materia</th><th scope="col">Asistencia</th><th scope="col">No. equipo</th></tr>
                         </thead>
                         <tbody data-manual-roster></tbody>
                     </table>
                 </div>
+                <nav class="registros-manual-pagination" aria-label="Páginas de la lista de alumnos" data-manual-pagination hidden>
+                    <button class="registros-view-back" type="button" data-manual-prev-page>Anterior</button>
+                    <span data-manual-page-status role="status"></span>
+                    <button class="registros-view-back" type="button" data-manual-next-page>Siguiente</button>
+                </nav>
                 <p class="registros-manual-roster-status" data-manual-roster-status role="status">Selecciona el grupo y la materia para cargar los alumnos.</p>
                 <div class="registros-manual-save-actions">
-                    <label class="sala-form-field">
-                        <span>Conservar durante</span>
-                        <select class="sala-form-control" data-manual-retention>
-                            <option>1 día</option>
-                            <option selected>7 días</option>
-                            <option>30 días</option>
-                        </select>
-                    </label>
                     <button class="sala-form-submit" type="button" data-preview-manual-save>
-                        <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar lista
+                        <i class="fa-solid fa-check" aria-hidden="true"></i> Registrar entrada de clase
                     </button>
                 </div>
                 <p class="registros-manual-class-note" data-manual-save-status role="status">Vista previa. El guardado de la lista aún no está habilitado.</p>
             </section>
 
-            <div class="registros-class-attendance">
+            <div class="registros-class-attendance" data-scheduled-attendance hidden>
+            <section class="registros-selected-class" aria-labelledby="registrosSelectedClassTitle">
+                <h4 id="registrosSelectedClassTitle" data-selected-class-subject tabindex="-1"></h4>
+                <dl class="registros-manual-summary">
+                    <div><dt>Grupo</dt><dd data-selected-class-group></dd></div>
+                    <div><dt>Docente</dt><dd data-selected-class-teacher></dd></div>
+                    <div><dt>Carrera</dt><dd data-selected-class-career></dd></div>
+                    <div><dt>Horario</dt><dd data-selected-class-time></dd></div>
+                </dl>
+            </section>
             <div class="registros-section-title registros-roster-heading">
-                <h3>Alumnos de la clase</h3>
+                <h3><i class="fa-solid fa-users" aria-hidden="true"></i> Alumnos de la clase</h3>
                 <p>Marca asistencia y asigna equipo a cada alumno.</p>
             </div>
-            <div class="registros-table-wrap">
+            <details class="registros-scheduled-add-student" data-scheduled-add-student hidden>
+                <summary class="registros-view-back"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Agregar alumno</summary>
+                <form class="registros-add-student" data-scheduled-student-form>
+                    <label class="sala-form-field" for="registroCuentaClaseAgendada">
+                        <span>No. de cuenta</span>
+                        <input id="registroCuentaClaseAgendada" disabled class="sala-form-control" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="20" required>
+                    </label>
+                    <button class="sala-form-submit" type="submit" disabled>Agregar a la lista</button>
+                </form>
+            </details>
+            <div class="registros-table-wrap" tabindex="0" role="region" aria-label="Lista de alumnos de la clase agendada">
                 <table class="registros-table">
                     <thead>
                         <tr><th>No. cuenta</th><th>Nombre</th><th>Asistencia</th><th>No. equipo</th></tr>
                     </thead>
                     <tbody data-class-roster></tbody>
                 </table>
+                <p class="registros-demo-feedback" data-class-feedback role="status" aria-live="polite"></p>
             </div>
-            <p class="registros-demo-feedback" data-class-feedback role="status" aria-live="polite"></p>
             <div class="registros-form-actions">
                 <button class="sala-form-submit" type="button" data-register-attendance disabled>
                     <i class="fa-solid fa-check" aria-hidden="true"></i> Registrar entrada de clase
@@ -438,6 +490,8 @@
         const entryTypePicker = document.querySelector('[data-entry-type-picker]');
         const changeEntryType = document.querySelector('[data-change-entry-type]');
         const agendaModes = document.querySelectorAll('input[name="clase_agendada"]');
+        const modeHelp = document.querySelectorAll('.registros-mode-help');
+        let modeHelpTimer;
         const scheduledMode = document.querySelector('input[name="clase_agendada"][value="si"]');
         const agendaSection = document.querySelector('[data-agenda]');
         const searchSection = document.querySelector('[data-class-search]');
@@ -453,6 +507,7 @@
         const manualSubjectOptions = manualSubjectPicker.querySelector('[role="listbox"]');
         const manualStatus = manualClass.querySelector('[data-manual-class-status]');
         const manualSummary = searchSection.querySelector('.registros-manual-summary');
+        const manualSummarySection = manualSummary.closest('section');
         const manualTimeFields = Array.from(manualClass.querySelectorAll('input[type="time"]'));
         const manualDate = manualClass.querySelector('#registroManualFecha');
         const manualReviewStatus = searchSection.querySelector('[data-manual-review-status]');
@@ -460,18 +515,19 @@
         let manualReviewKey = '';
         let manualReviewPending = false;
         const manualRoster = searchSection.querySelector('[data-manual-roster]');
+        const manualRosterCount = searchSection.querySelector('[data-manual-roster-count]');
+        const manualPagination = searchSection.querySelector('[data-manual-pagination]');
+        const manualPrevPage = manualPagination.querySelector('[data-manual-prev-page]');
+        const manualNextPage = manualPagination.querySelector('[data-manual-next-page]');
+        const manualPageStatus = manualPagination.querySelector('[data-manual-page-status]');
+        const manualPageSize = 3;
+        let manualPage = 0;
         const manualRosterStatus = searchSection.querySelector('[data-manual-roster-status]');
         const addManualStudent = searchSection.querySelector('[data-add-manual-student]');
-        const editManualData = searchSection.querySelector('[data-edit-manual-data]');
         const manualStudentForm = searchSection.querySelector('[data-manual-student-form]');
-        const manualStudentAccount = manualStudentForm.querySelector('input');
-        const manualStudentSubmit = manualStudentForm.querySelector('button[type="submit"]');
-        const manualStudentStatus = searchSection.querySelector('[data-manual-student-status]');
-        const manualRetention = searchSection.querySelector('[data-manual-retention]');
         const manualSaveButton = searchSection.querySelector('[data-preview-manual-save]');
         const manualSaveStatus = searchSection.querySelector('[data-manual-save-status]');
         let manualRosterData;
-        let manualDetailsLocked = false;
         let manualLookupVersion = 0;
         let manualRosterVersion = 0;
         let activeManualPcOptions;
@@ -481,7 +537,15 @@
         const csrfToken = document.querySelector('[name="csrfmiddlewaretoken"]').value;
         const scheduledClasses = agendaSection.querySelector('[data-agenda-class]');
         const scheduledStatus = agendaSection.querySelector('[data-scheduled-status]');
+        const scheduledAttendance = document.querySelector('[data-scheduled-attendance]');
+        const selectedClassSubject = scheduledAttendance.querySelector('[data-selected-class-subject]');
+        const classTabs = Array.from(agendaSection.querySelectorAll('[data-class-tab]'));
+        let scheduledData = [];
+        let classTab = 'active';
         const rosterBody = document.querySelector('[data-class-roster]');
+        const scheduledAddStudent = scheduledAttendance.querySelector('[data-scheduled-add-student]');
+        const scheduledStudentForm = scheduledAddStudent.querySelector('form');
+        let scheduledEquipment = [];
         const classFeedback = document.querySelector('[data-class-feedback]');
         const classSubmit = document.querySelector('[data-register-attendance]');
         const eventFeedback = document.querySelector('[data-event-feedback]');
@@ -497,6 +561,9 @@
 
         async function requestJson(url, options) {
             const response = await fetch(url, options || {});
+            if (!response.headers.get('content-type')?.includes('application/json')) {
+                throw new Error('El servidor devolvió una respuesta inesperada. Intenta de nuevo.');
+            }
             const data = await response.json();
             if (!response.ok) {
                 throw new Error(data.error || 'No fue posible completar la solicitud.');
@@ -554,7 +621,7 @@
         }
 
         function showManualSubjectOptions() {
-            if (manualSubjectSearch.disabled || manualSubjectSearch.readOnly) return;
+            if (manualSubjectSearch.disabled) return;
             const normalize = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es-MX');
             const query = normalize(manualSubjectSearch.value.trim());
             const matches = Array.from(manualSubject.options).filter((option) => option.value && normalize(option.textContent).includes(query));
@@ -588,16 +655,13 @@
         }
 
         function openManualSubjectSearch() {
-            if (manualSubjectSearch.disabled || manualSubjectSearch.readOnly) return;
+            if (manualSubjectSearch.disabled) return;
             if (manualSubject.value) manualSubjectSearch.value = '';
             showManualSubjectOptions();
         }
 
         manualSubjectSearch.addEventListener('focus', openManualSubjectSearch);
-        manualSubjectSearch.addEventListener('click', () => {
-            if (manualSubjectSearch.readOnly) editManualClass(manualSubjectSearch);
-            else openManualSubjectSearch();
-        });
+        manualSubjectSearch.addEventListener('click', openManualSubjectSearch);
         manualSubjectSearch.addEventListener('input', () => {
             if (manualSubject.value) {
                 manualSubject.value = '';
@@ -609,11 +673,6 @@
             if (!manualSubjectPicker.contains(event.relatedTarget)) closeManualSubjectOptions();
         });
         manualSubjectPicker.addEventListener('keydown', (event) => {
-            if (manualSubjectSearch.readOnly && (event.key === 'Enter' || event.key === 'ArrowDown')) {
-                event.preventDefault();
-                editManualClass(manualSubjectSearch);
-                return;
-            }
             if (event.key === 'Escape' && !manualSubjectOptions.hidden) {
                 event.preventDefault();
                 manualSubjectSearch.focus({ preventScroll: true });
@@ -646,51 +705,21 @@
             manualRosterVersion += 1;
             activeManualPcOptions?.close();
             manualRoster.replaceChildren();
+            showManualRosterPage(0);
             manualRosterData = undefined;
-            setManualDetailsLocked(false);
             addManualStudent.disabled = true;
-            editManualData.disabled = true;
-            manualStudentSubmit.disabled = false;
             manualStudentForm.reset();
             manualStudentForm.hidden = true;
             addManualStudent.setAttribute('aria-expanded', 'false');
-            manualStudentStatus.hidden = true;
             manualSaveStatus.textContent = 'Vista previa. El guardado de la lista aún no está habilitado.';
         }
 
-        function setManualDetailsLocked(locked) {
-            if (locked === manualDetailsLocked) return;
-            manualDetailsLocked = locked;
-            [manualTeacher, manualTeacherSearch, manualCareer, manualGroup].forEach((field) => {
-                field.disabled = locked;
-            });
-            manualSubjectSearch.readOnly = locked;
-            if (locked) closeManualSubjectOptions();
-        }
-
-        async function editManualClass(field) {
-            const version = manualRosterVersion;
-            if (manualDetailsLocked) {
-                try {
-                    const confirmed = await window.confirmarAccion(
-                        'Si cambias los datos de la clase, se reiniciará la lista y se perderán las asistencias, las PCs asignadas y los alumnos adicionales.',
-                        { title: '¿Editar datos de la clase?', acceptText: 'Editar datos' },
-                    );
-                    if (!confirmed || version !== manualRosterVersion) return;
-                    setManualDetailsLocked(false);
-                } catch (error) {
-                    if (version === manualRosterVersion) manualRosterStatus.textContent = error.message;
-                    return;
-                }
-            }
-            field.focus();
-            if (field === manualSubjectSearch) openManualSubjectSearch();
-        }
-
-        editManualData.addEventListener('click', () => editManualClass(manualTeacher));
-
-        function groupCode(groupLabel) {
-            return groupLabel?.split(/\s+[-–—]\s+/, 1)[0].trim() || '—';
+        function showManualPreview(show) {
+            searchSection.toggleAttribute('data-manual-confirmed', show);
+            manualClass.hidden = show;
+            manualClass.inert = show;
+            if (show) closeManualSubjectOptions();
+            manualSummarySection.hidden = !show;
         }
 
         function formatManualTime(value) {
@@ -701,11 +730,15 @@
 
         function updateManualSummary() {
             const schedule = manualTimeFields.map((field) => field.value);
+            const groupLabel = manualGroup.value ? manualGroup.selectedOptions[0].textContent.trim() : '';
+            const [group, semester] = groupLabel.split(/ - Semestre (?=\d)/);
             const values = {
                 teacher: manualTeacherName,
                 career: manualCareer.value && manualCareer.selectedOptions[0]?.textContent.trim(),
-                group: groupCode(manualGroup.value && manualGroup.selectedOptions[0]?.textContent),
+                group,
+                semester,
                 subject: manualSubject.value && manualSubject.selectedOptions[0]?.textContent.trim(),
+                date: manualDate.value.split('-').reverse().join('/'),
                 schedule: schedule.every(Boolean) ? schedule.map(formatManualTime).join(' – ') : '—',
             };
             manualSummary.querySelectorAll('[data-manual-summary]').forEach((field) => {
@@ -716,6 +749,7 @@
         }
 
         async function reviewManualClass() {
+            if (searchSection.hasAttribute('data-manual-confirmed')) return;
             const [start, end] = manualTimeFields.map((field) => field.value);
             const fields = [manualTeacherName, manualCareer.value, manualGroup.value, manualSubject.value, manualDate.value, start, end];
             if (!fields.every(Boolean) || selectedType !== 'Clase' || searchSection.hidden) {
@@ -739,7 +773,7 @@
             const date = manualDate.value.split('-').reverse().join('/');
             const subject = manualSubject.selectedOptions[0].textContent;
             const career = manualCareer.selectedOptions[0].textContent;
-            const group = groupCode(manualGroup.selectedOptions[0].textContent);
+            const group = manualGroup.selectedOptions[0].textContent.trim();
             try {
                 const confirmed = await window.confirmarAccion(
                     'Revisa los datos de la clase antes de continuar.',
@@ -756,9 +790,15 @@
                         ],
                     },
                 );
-                if (key !== manualReviewKey) return;
-                setMessage(manualReviewStatus, confirmed ? 'Datos de la clase confirmados.' : 'Revisa los datos de la clase y vuelve a confirmarlos.', false);
-                manualReviewButton.hidden = confirmed;
+                if (key !== manualReviewKey || selectedType !== 'Clase' || searchSection.hidden) return;
+                if (confirmed) {
+                    showManualPreview(true);
+                    manualSummarySection.querySelector('h4').focus({ preventScroll: true });
+                    loadManualRoster();
+                } else {
+                    setMessage(manualReviewStatus, 'Revisa los datos de la clase y vuelve a confirmarlos.', false);
+                    manualReviewButton.hidden = false;
+                }
             } catch (error) {
                 if (key === manualReviewKey) {
                     setMessage(manualReviewStatus, 'No se pudo abrir la confirmación. Intenta de nuevo.', true);
@@ -785,25 +825,20 @@
         }
 
         manualTeacher.addEventListener('input', resetManualTeacher);
-        manualDate.addEventListener('change', reviewManualClass);
+        manualDate.addEventListener('change', updateManualSummary);
         manualTimeFields.forEach((field) => field.addEventListener('change', updateManualSummary));
-        manualGroup.addEventListener('change', loadManualRoster);
-        manualSubject.addEventListener('change', loadManualRoster);
+        manualGroup.addEventListener('change', updateManualSummary);
+        manualSubject.addEventListener('change', updateManualSummary);
 
         async function loadManualRoster() {
-            updateManualSummary();
             resetManualRoster();
             const version = manualRosterVersion;
-            if (!manualTeacherName || !manualCareer.value || !manualGroup.value || !manualSubject.value) {
-                manualRosterStatus.textContent = 'Selecciona el grupo y la materia para cargar los alumnos.';
-                return;
-            }
             manualRosterStatus.textContent = 'Cargando alumnos y equipos…';
             try {
                 const [roster, equipment] = await Promise.all([
-                    requestJson(apiUrl('{% url "alumnos_autoacceso_grupo" %}', {
+                    requestJson(apiUrl('{% url "alumnos_clase_manual_sala" %}', {
                         carrera: manualCareer.value,
-                        grupo: manualGroup.selectedOptions[0].textContent.trim(),
+                        grupo: manualGroup.value,
                         materia: manualSubject.value,
                     })),
                     requestJson('{% url "equipos_sala" %}'),
@@ -812,12 +847,11 @@
                 manualRosterData = {
                     pcs: equipment.equipos,
                     assignedPcs: new Set(),
-                    studentIds: new Set(roster.alumnos.map((alumno) => String(alumno.id))),
                 };
                 const rows = roster.alumnos.map((alumno, index) => createManualStudentRow(alumno, index + 1));
                 manualRoster.replaceChildren(...rows);
+                showManualRosterPage(0);
                 addManualStudent.disabled = false;
-                editManualData.disabled = false;
                 manualRosterStatus.textContent = rows.length ? `Alumnos del grupo: ${rows.length}.` : 'El grupo no tiene alumnos registrados.';
             } catch (error) {
                 if (version === manualRosterVersion) manualRosterStatus.textContent = error.message;
@@ -826,7 +860,10 @@
 
         function createManualStudentRow(alumno, number) {
             const row = document.createElement('tr');
-            [number, alumno.matricula || '—', alumno.nombre, groupCode(alumno.grupo)].forEach((value) => {
+            const career = manualCareer.selectedOptions[0].textContent.trim();
+            const group = manualGroup.selectedOptions[0].textContent.trim();
+            const subject = manualSubject.selectedOptions[0].textContent.trim();
+            [number, alumno.matricula || '—', alumno.nombre, career, group, subject].forEach((value) => {
                 row.insertCell().textContent = value;
             });
             const attendance = document.createElement('div');
@@ -847,47 +884,30 @@
             row.insertCell().append(pcPicker.element);
             attendance.addEventListener('change', (event) => {
                 pcPicker.setEnabled(event.target.value === 'Asistió');
-                setManualDetailsLocked(true);
             });
             return row;
         }
 
+        function showManualRosterPage(page) {
+            const rows = Array.from(manualRoster.rows);
+            const totalPages = Math.max(1, Math.ceil(rows.length / manualPageSize));
+            manualPage = Math.min(Math.max(0, page), totalPages - 1);
+            rows.forEach((row, index) => {
+                row.hidden = Math.floor(index / manualPageSize) !== manualPage;
+            });
+            manualRosterCount.textContent = rows.length;
+            manualPagination.hidden = totalPages === 1;
+            manualPrevPage.disabled = manualPage === 0;
+            manualNextPage.disabled = manualPage === totalPages - 1;
+            manualPageStatus.textContent = `Página ${manualPage + 1} de ${totalPages}`;
+        }
+
+        manualPrevPage.addEventListener('click', () => showManualRosterPage(manualPage - 1));
+        manualNextPage.addEventListener('click', () => showManualRosterPage(manualPage + 1));
+
         addManualStudent.addEventListener('click', () => {
             manualStudentForm.hidden = !manualStudentForm.hidden;
             addManualStudent.setAttribute('aria-expanded', String(!manualStudentForm.hidden));
-            if (!manualStudentForm.hidden) manualStudentAccount.focus();
-        });
-
-        manualStudentForm.addEventListener('submit', async (event) => {
-            event.preventDefault();
-            if (!manualRosterData || manualStudentSubmit.disabled) return;
-            const version = manualRosterVersion;
-            const cuenta = manualStudentAccount.value.trim();
-            manualStudentSubmit.disabled = true;
-            setMessage(manualStudentStatus, 'Buscando alumno…', false);
-            try {
-                const alumno = await requestJson(apiUrl('{% url "buscar_alumno_sala" %}', { cuenta }));
-                if (version !== manualRosterVersion) return;
-                const id = String(alumno.persona_id);
-                if (manualRosterData.studentIds.has(id)) {
-                    setMessage(manualStudentStatus, 'El alumno ya está en la lista.', true);
-                    manualStudentAccount.focus();
-                    return;
-                }
-                manualRoster.append(createManualStudentRow({ id, matricula: cuenta, nombre: alumno.nombre }, manualRoster.rows.length + 1));
-                manualRosterData.studentIds.add(id);
-                setManualDetailsLocked(true);
-                manualRosterStatus.textContent = `Alumnos en la lista: ${manualRoster.rows.length}.`;
-                setMessage(manualStudentStatus, `${alumno.nombre} se agregó al final de la lista.`, false);
-                manualStudentForm.reset();
-                manualStudentForm.hidden = true;
-                addManualStudent.setAttribute('aria-expanded', 'false');
-                addManualStudent.focus();
-            } catch (error) {
-                if (version === manualRosterVersion) setMessage(manualStudentStatus, error.message, true);
-            } finally {
-                if (version === manualRosterVersion) manualStudentSubmit.disabled = false;
-            }
         });
 
         manualSaveButton.addEventListener('click', async () => {
@@ -897,12 +917,11 @@
                 return;
             }
             const version = manualRosterVersion;
-            const retention = manualRetention.value;
             manualSaveButton.disabled = true;
             try {
                 const confirmed = await window.confirmarAccion(
-                    `La lista contiene ${total} ${total === 1 ? 'alumno' : 'alumnos'}. El periodo elegido es de ${retention}. Esta es una vista previa.`,
-                    { title: 'Confirmar guardado de lista', acceptText: 'Confirmar' },
+                    `La lista contiene ${total} ${total === 1 ? 'alumno' : 'alumnos'}. Esta es una vista previa del registro.`,
+                    { title: 'Confirmar entrada de clase', acceptText: 'Confirmar vista previa' },
                 );
                 if (version !== manualRosterVersion) return;
                 manualSaveStatus.textContent = confirmed
@@ -1090,8 +1109,13 @@
             selectedClassId = '';
             rosterBody.replaceChildren();
             classSubmit.disabled = true;
-            classFeedback.textContent = '';
+            classFeedback.textContent = 'Selecciona una clase para cargar la lista de alumnos.';
             classFeedback.classList.remove('is-error');
+            scheduledAttendance.hidden = true;
+            scheduledAddStudent.hidden = true;
+            scheduledAddStudent.open = false;
+            scheduledStudentForm.reset();
+            scheduledEquipment = [];
         }
 
         function resetEntry() {
@@ -1115,6 +1139,7 @@
             document.querySelectorAll('input[name="clase_agendada"]').forEach(function (radio) {
                 radio.checked = radio.value === 'si';
             });
+            classTab = 'active';
             updateAgendaMode();
             selectedStudentId = '';
             document.querySelector('[data-visit-account]').value = '';
@@ -1187,69 +1212,91 @@
             });
         });
 
+        function closeModeHelp() {
+            window.clearTimeout(modeHelpTimer);
+            modeHelp.forEach((help) => {
+                help.open = false;
+                help.classList.remove('is-temporary', 'is-pinned');
+            });
+        }
+
         function updateAgendaMode() {
+            closeModeHelp();
+            showManualPreview(false);
+            resetManualRoster();
+            manualReviewKey = '';
             const isScheduled = scheduledMode.checked;
             agendaSection.hidden = !isScheduled;
             searchSection.hidden = isScheduled;
             queueMicrotask(reviewManualClass);
             clearRoster();
-            scheduledClasses.replaceChildren();
+            scheduledClasses.hidden = true;
             scheduledStatus.textContent = '';
             classOptionsVersion += 1;
             if (isScheduled && selectedType === 'Clase') loadClassOptions();
         }
         agendaModes.forEach(function (radio) {
-            radio.addEventListener('change', updateAgendaMode);
+            radio.addEventListener('change', function () {
+                updateAgendaMode();
+                const help = radio.closest('.registros-mode-option').querySelector('.registros-mode-help');
+                help.classList.add('is-temporary');
+                help.open = true;
+                modeHelpTimer = window.setTimeout(function () {
+                    help.open = false;
+                    help.classList.remove('is-temporary');
+                }, 4300);
+            });
+        });
+        modeHelp.forEach(function (help) {
+            const icon = help.querySelector('summary');
+            help.addEventListener('pointerenter', function (event) {
+                if (event.pointerType !== 'mouse' || help.open) return;
+                closeModeHelp();
+                help.open = true;
+            });
+            help.addEventListener('pointerleave', function (event) {
+                if (event.pointerType === 'mouse' && !help.matches('.is-pinned, .is-temporary')) help.open = false;
+            });
+            icon.addEventListener('click', function (event) {
+                event.preventDefault();
+                const pin = !help.classList.contains('is-pinned');
+                closeModeHelp();
+                help.classList.toggle('is-pinned', pin);
+                help.open = pin;
+            });
+            icon.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && help.open) closeModeHelp();
+            });
+        });
+        document.addEventListener('click', function (event) {
+            if (!event.target.closest('.registros-mode-field')) closeModeHelp();
         });
         updateAgendaMode();
 
-        async function loadRoster(classId) {
+        async function loadRoster(clase) {
             clearRoster();
-            if (!classId) return;
+            const classId = String(clase.id);
             const version = rosterVersion;
             selectedClassId = classId;
+            selectedClassSubject.textContent = clase.materia;
+            scheduledAttendance.querySelector('[data-selected-class-group]').textContent = clase.grupo;
+            scheduledAttendance.querySelector('[data-selected-class-teacher]').textContent = clase.docente;
+            scheduledAttendance.querySelector('[data-selected-class-career]').textContent = clase.carrera;
+            scheduledAttendance.querySelector('[data-selected-class-time]').textContent = clase.hora_inicio + ' – ' + clase.hora_fin;
+            agendaSection.hidden = true;
+            scheduledAttendance.hidden = false;
+            scheduledAttendance.querySelector('.registros-table-wrap').scrollTop = 0;
+            selectedClassSubject.focus({ preventScroll: true });
             classFeedback.textContent = 'Cargando alumnos y equipos...';
             try {
                 const result = await requestJson(apiUrl('{% url "alumnos_clase_registro" %}', { clase: classId }));
                 if (version !== rosterVersion) return;
-                result.alumnos.forEach(function (alumno) {
-                    const row = document.createElement('tr');
-                    const accountCell = document.createElement('td');
-                    const nameCell = document.createElement('td');
-                    const attendanceCell = document.createElement('td');
-                    const equipmentCell = document.createElement('td');
-                    const attendance = document.createElement('select');
-                    const equipment = document.createElement('select');
-
-                    accountCell.textContent = alumno.matricula || '—';
-                    nameCell.textContent = alumno.nombre;
-                    attendance.className = 'sala-form-control';
-                    attendance.dataset.attendanceState = '';
-                    attendance.dataset.alumnoId = alumno.id;
-                    attendance.add(new Option('Selecciona', ''));
-                    attendance.add(new Option('Asistió', 'Asistió'));
-                    attendance.add(new Option('Falta', 'Falta'));
-                    equipment.className = 'sala-form-control';
-                    equipment.dataset.attendanceEquipment = '';
-                    equipment.add(new Option('Sin equipo', ''));
-                    result.equipos.forEach(function (item) {
-                        equipment.add(new Option(item.nombre, item.id));
-                    });
-                    equipment.disabled = true;
-                    attendance.addEventListener('change', function () {
-                        equipment.disabled = attendance.value !== 'Asistió';
-                        if (equipment.disabled) equipment.value = '';
-                        updateEquipmentAvailability();
-                    });
-                    equipment.addEventListener('change', () => updateEquipmentAvailability());
-                    attendanceCell.appendChild(attendance);
-                    equipmentCell.appendChild(equipment);
-                    row.append(accountCell, nameCell, attendanceCell, equipmentCell);
-                    rosterBody.appendChild(row);
-                });
+                scheduledEquipment = result.equipos;
+                result.alumnos.forEach((alumno) => appendScheduledStudent(alumno));
+                scheduledAddStudent.hidden = false;
                 classFeedback.textContent = result.alumnos.length
                     ? 'Selecciona asistencia para cada alumno. El equipo es opcional.'
-                    : 'La clase no tiene alumnos registrados en su grupo.';
+                    : 'El grupo no tiene alumnos registrados.';
                 classSubmit.disabled = result.alumnos.length === 0;
                 updateEquipmentAvailability();
             } catch (error) {
@@ -1257,6 +1304,53 @@
                 selectedClassId = '';
                 setMessage(classFeedback, error.message, true);
             }
+        }
+
+        function appendScheduledStudent(alumno) {
+            const row = document.createElement('tr');
+            const accountCell = document.createElement('td');
+            const nameCell = document.createElement('td');
+            const attendanceCell = document.createElement('td');
+            const equipmentCell = document.createElement('td');
+            const attendance = document.createElement('fieldset');
+            const equipment = document.createElement('select');
+
+            row.dataset.alumnoId = alumno.id;
+            accountCell.textContent = alumno.matricula || '—';
+            nameCell.textContent = alumno.nombre;
+            attendance.className = 'registros-attendance-radios';
+            const legend = document.createElement('legend');
+            legend.className = 'sala-sr-only';
+            legend.textContent = 'Asistencia de ' + alumno.nombre;
+            attendance.appendChild(legend);
+            ['Asistió', 'Falta'].forEach(function (estado) {
+                const label = document.createElement('label');
+                const radio = document.createElement('input');
+                radio.type = 'radio';
+                radio.name = 'asistencia_clase_' + alumno.id;
+                radio.value = estado;
+                radio.dataset.attendanceState = '';
+                label.append(radio, estado);
+                attendance.appendChild(label);
+            });
+            equipment.className = 'sala-form-control';
+            equipment.dataset.attendanceEquipment = '';
+            equipment.setAttribute('aria-label', 'Equipo de ' + alumno.nombre);
+            equipment.add(new Option('Sin equipo', ''));
+            scheduledEquipment.forEach(function (item) {
+                equipment.add(new Option(item.nombre, item.id));
+            });
+            equipment.disabled = true;
+            attendance.addEventListener('change', function (event) {
+                equipment.disabled = event.target.value !== 'Asistió';
+                if (equipment.disabled) equipment.value = '';
+                updateEquipmentAvailability();
+            });
+            equipment.addEventListener('change', () => updateEquipmentAvailability());
+            attendanceCell.appendChild(attendance);
+            equipmentCell.appendChild(equipment);
+            row.append(accountCell, nameCell, attendanceCell, equipmentCell);
+            rosterBody.appendChild(row);
         }
 
         function updateEquipmentAvailability(container = rosterBody) {
@@ -1270,36 +1364,101 @@
         }
 
         scheduledClasses.addEventListener('change', function (event) {
-            loadRoster(event.target.value);
+            const clase = scheduledData.find((item) => item.en_horario && String(item.id) === event.target.value);
+            if (clase) loadRoster(clase);
         });
+
+        function scheduledCard(clase, group, selectedId) {
+            const option = document.createElement('label');
+            option.className = 'registros-scheduled-option';
+            const radio = document.createElement('input');
+            radio.type = 'radio';
+            radio.name = 'clase_agendada_seleccionada';
+            radio.value = clase.id;
+            radio.disabled = group !== 'active';
+            radio.checked = !radio.disabled && radio.value === selectedId;
+
+            const details = document.createElement('span');
+            details.className = 'registros-scheduled-details';
+            const title = document.createElement('strong');
+            title.textContent = clase.materia;
+            const groupLabel = document.createElement('small');
+            groupLabel.textContent = 'Grupo ' + clase.grupo;
+            const time = document.createElement('span');
+            time.className = 'registros-scheduled-time';
+            const teacher = document.createElement('small');
+            teacher.className = 'registros-scheduled-teacher';
+            [[time, 'fa-clock', clase.hora_inicio + ' – ' + clase.hora_fin],
+             [teacher, 'fa-user', clase.docente]].forEach(([row, iconClass, label]) => {
+                const icon = document.createElement('i');
+                icon.className = 'fa-regular ' + iconClass;
+                icon.setAttribute('aria-hidden', 'true');
+                row.append(icon, label);
+            });
+            details.append(title, groupLabel, time, teacher);
+            option.append(radio, details);
+            if (group === 'upcoming') {
+                const badge = document.createElement('small');
+                badge.className = 'registros-scheduled-badge';
+                badge.textContent = 'Inicia a las ' + clase.hora_inicio;
+                option.append(badge);
+            }
+            return option;
+        }
+
+        function renderScheduledClasses() {
+            const groups = {
+                active: scheduledData.filter((clase) => clase.en_horario),
+                upcoming: scheduledData.filter((clase) => !clase.en_horario && clase.proxima),
+            };
+            classTabs.forEach((button) => {
+                button.setAttribute('aria-pressed', String(button.dataset.classTab === classTab));
+                button.querySelector('span').textContent = groups[button.dataset.classTab].length;
+            });
+            if (selectedClassId && classTab === 'upcoming') clearRoster();
+
+            scheduledClasses.querySelectorAll('[data-class-group]').forEach((section) => {
+                const group = section.dataset.classGroup;
+                const classes = groups[group];
+                const options = section.querySelector('.registros-scheduled-options');
+                section.hidden = classTab !== group;
+                if (section.hidden) {
+                    options.replaceChildren();
+                    return;
+                }
+                section.querySelector('[data-group-count]').textContent = classes.length + (classes.length === 1 ? ' clase' : ' clases');
+                if (classes.length) {
+                    options.replaceChildren(...classes.map((clase) => scheduledCard(clase, group, selectedClassId)));
+                } else {
+                    const empty = document.createElement('p');
+                    empty.className = 'registros-scheduled-empty';
+                    empty.textContent = group === 'active' ? 'No hay clases disponibles en este momento.' : 'No hay próximas clases para hoy.';
+                    options.replaceChildren(empty);
+                }
+            });
+            scheduledStatus.textContent = '';
+            scheduledClasses.hidden = false;
+        }
+
+        classTabs.forEach((button) => button.addEventListener('click', function () {
+            classTab = button.dataset.classTab;
+            renderScheduledClasses();
+        }));
 
         async function loadClassOptions() {
             const version = ++classOptionsVersion;
+            classTabs.forEach((button) => {
+                button.disabled = true;
+                button.setAttribute('aria-pressed', String(button.dataset.classTab === classTab));
+                button.querySelector('span').textContent = '0';
+            });
             scheduledStatus.textContent = 'Cargando clases de hoy…';
             try {
                 const result = await requestJson('{% url "clases_registro" %}');
                 if (version !== classOptionsVersion) return;
-                const classes = result.clases;
-                scheduledStatus.textContent = classes.some((clase) => clase.en_horario)
-                    ? 'Selecciona una clase para cargar su lista de alumnos.'
-                    : classes.length ? 'Por ahora, ninguna clase está en horario de registro.' : 'No hay clases agendadas para hoy.';
-                scheduledClasses.replaceChildren(...classes.map((clase) => {
-                    const option = document.createElement('label');
-                    option.className = 'registros-scheduled-option';
-                    const radio = document.createElement('input');
-                    radio.type = 'radio';
-                    radio.name = 'clase_agendada_seleccionada';
-                    radio.value = clase.id;
-                    radio.disabled = !clase.en_horario;
-                    const text = document.createElement('span');
-                    const title = document.createElement('strong');
-                    title.textContent = clase.nombre;
-                    const detail = document.createElement('small');
-                    detail.textContent = clase.en_horario ? clase.docente : clase.docente + ' · Fuera de horario';
-                    text.append(title, detail);
-                    option.append(radio, text);
-                    return option;
-                }));
+                scheduledData = result.clases;
+                classTabs.forEach((button) => { button.disabled = false; });
+                renderScheduledClasses();
             } catch (error) {
                 if (version !== classOptionsVersion) return;
                 scheduledStatus.textContent = error.message || 'No fue posible cargar las clases.';
@@ -1338,8 +1497,8 @@
             const rows = Array.from(rosterBody.querySelectorAll('tr'));
             const attendance = rows.map(function (row) {
                 return {
-                    alumno_id: row.querySelector('[data-attendance-state]').dataset.alumnoId,
-                    estado: row.querySelector('[data-attendance-state]').value,
+                    alumno_id: row.dataset.alumnoId,
+                    estado: row.querySelector('[data-attendance-state]:checked')?.value || '',
                     equipo_id: row.querySelector('[data-attendance-equipment]').value,
                 };
             });
@@ -1361,10 +1520,13 @@
                 setMessage(classFeedback, 'Se guardó la asistencia de ' + result.total + ' alumnos.', false);
                 rosterBody.replaceChildren();
                 selectedClassId = '';
+                scheduledAddStudent.hidden = true;
             } catch (error) {
                 if (version === rosterVersion) setMessage(classFeedback, error.message, true);
             } finally {
-                if (version === rosterVersion) this.disabled = !selectedClassId || !rosterBody.querySelector('tr');
+                if (version === rosterVersion) {
+                    this.disabled = !selectedClassId || !rosterBody.querySelector('tr');
+                }
             }
         });
 

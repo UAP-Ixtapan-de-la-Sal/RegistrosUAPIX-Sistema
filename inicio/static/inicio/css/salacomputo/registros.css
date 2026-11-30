@@ -802,10 +802,46 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     border: 0;
 }
 
-.registros-scheduled-classes legend {
-    padding: 0;
-    color: var(--color-green-hover);
+.registros-class-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 4px 0 22px;
+}
+
+.registros-class-tabs > button {
+    position: relative;
+    flex: 1 1 175px;
+    min-height: 42px;
+    padding: 8px 12px;
+    border: 1px solid #d8e1d8;
+    border-radius: 13px;
+    background: #f3f5f1;
+    color: #344050;
+    font: inherit;
     font-weight: 700;
+    cursor: pointer;
+}
+
+.registros-class-tabs i {
+    margin-right: 4px;
+}
+
+.registros-class-tabs > button[aria-pressed="true"] {
+    background: #375d37;
+    border-color: #375d37;
+    color: #fff;
+}
+
+.registros-class-tabs > button[aria-pressed="true"]::after {
+    position: absolute;
+    bottom: -5px;
+    left: calc(50% - 5px);
+    width: 10px;
+    height: 10px;
+    background: inherit;
+    transform: rotate(45deg);
+    content: "";
 }
 
 .registros-scheduled-status {
@@ -814,25 +850,104 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     font-size: 0.875rem;
 }
 
+.registros-scheduled-status:empty {
+    display: none;
+}
+
+.registros-scheduled-group {
+    margin: 0 0 10px;
+    border: 1px solid #d8e1d8;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.registros-scheduled-group h4 {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 14px;
+    background: #edf3e9;
+    color: #203e23;
+    font-size: 1rem;
+}
+
+.registros-scheduled-group h4 span {
+    margin-left: auto;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #dce9d8;
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
+.registros-scheduled-group[data-class-group="upcoming"] h4 {
+    background: #faf2e5;
+    color: #754509;
+}
+
+.registros-scheduled-group[data-class-group="upcoming"] h4 span {
+    background: #fae7c6;
+}
+
 .registros-scheduled-options {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
-    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+    padding: 8px 12px;
+}
+
+.registros-scheduled-empty {
+    grid-column: 1 / -1;
+    margin: 6px;
+    color: var(--muted);
 }
 
 .registros-scheduled-option {
+    position: relative;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
+    gap: 8px 14px;
+    padding: 10px 14px;
+    overflow: hidden;
     border: 1px solid #d8e1d8;
-    border-radius: 10px;
+    border-radius: 13px;
+    background: #fff;
+    box-shadow: 0 2px 4px #243d2412;
     cursor: pointer;
 }
 
-.registros-scheduled-option span {
+.registros-scheduled-details {
     display: grid;
-    gap: 4px;
+    flex: 1 1 160px;
+    min-width: 0;
+    gap: 3px;
+    overflow-wrap: anywhere;
+}
+
+.registros-scheduled-time {
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.registros-scheduled-details i {
+    margin-right: 6px;
+}
+
+.registros-scheduled-teacher {
+    margin-top: 2px;
+    padding-top: 5px;
+    border-top: 1px solid #d8e1d8;
+}
+
+.registros-scheduled-badge {
+    margin-left: auto;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #e2e5e7;
+    color: #344050;
 }
 
 .registros-scheduled-option input {
@@ -840,8 +955,20 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
 }
 
 .registros-scheduled-option:has(:checked) {
-    border-color: #718a72;
-    background: #e2ebdf;
+    border-color: #477847;
+    background: #eff5eb;
+}
+
+.registros-scheduled-option:has(:checked)::after {
+    position: absolute;
+    inset: 0 0 auto auto;
+    width: 28px;
+    padding: 2px 0 8px 9px;
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+    background: #375d37;
+    color: #fff;
+    text-align: center;
+    content: "✓" / "";
 }
 
 .registros-scheduled-option:focus-within {
@@ -850,9 +977,253 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
 }
 
 .registros-scheduled-option:has(:disabled) {
-    color: var(--muted);
-    background: #f5f7f5;
+    color: #495463;
+    background: #f5f6f6;
     cursor: default;
+}
+
+.registros-roster-heading i {
+    color: #375d37;
+}
+
+.registros-scheduled-add-student {
+    margin-bottom: 10px;
+}
+
+.registros-scheduled-add-student > summary {
+    width: fit-content;
+    margin-inline-start: auto;
+    list-style: none;
+}
+
+.registros-scheduled-add-student > summary::-webkit-details-marker {
+    display: none;
+}
+
+.registros-class-attendance .registros-table th {
+    background: #edf3e9;
+}
+
+.registros-class-attendance [data-class-feedback] {
+    margin: 12px;
+    padding: 8px 12px;
+    border: 1px solid #ead5b5;
+    border-radius: 10px;
+    background: #faf5eb;
+    text-align: center;
+}
+
+.registros-class-attendance .registros-form-actions {
+    justify-content: center;
+}
+
+.registros-class-intro,
+[data-class-attendance-title] {
+    display: none;
+}
+
+[data-operation-view="entrada"]:has([data-registro-fields="Clase"]:not([hidden])):not(:has([data-scheduled-attendance]:not([hidden]), [data-manual-confirmed])) .registros-class-intro {
+    display: block;
+    margin: 0 0 clamp(16px, 2vw, 24px);
+}
+
+.registros-class-intro header {
+    margin-bottom: clamp(14px, 2vw, 24px);
+    text-align: center;
+}
+
+.registros-class-intro h2 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(10px, 2vw, 18px);
+    margin: 0;
+    color: #202826;
+    font-size: clamp(1.45rem, 3vw, 2.2rem);
+    line-height: 1.15;
+}
+
+.registros-class-intro header p {
+    margin: 6px 0 0;
+    color: #344050;
+}
+
+.registros-class-intro h2 span {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 40px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #f0e6cd;
+    color: #886319;
+    font-size: 1.2rem;
+}
+
+.registros-mode-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.registros-mode-help {
+    position: relative;
+}
+
+.registros-mode-help > summary {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 32px;
+    color: var(--color-green-hover);
+    list-style: none;
+    cursor: pointer;
+}
+
+.registros-mode-help > summary::-webkit-details-marker {
+    display: none;
+}
+
+.registros-mode-help > p {
+    position: absolute;
+    z-index: 3;
+    inset: calc(100% + 2px) auto auto -12px;
+    width: 240px;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 8px 10px;
+    border: 1px solid #a8bda5;
+    border-radius: 8px;
+    background: #fff;
+    color: #344539;
+    box-shadow: 0 4px 12px #203e2326;
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
+.registros-mode-help > p::before {
+    position: absolute;
+    top: -5px;
+    left: 22px;
+    width: 8px;
+    height: 8px;
+    border-top: 1px solid #a8bda5;
+    border-left: 1px solid #a8bda5;
+    background: #fff;
+    transform: rotate(45deg);
+    content: "";
+}
+
+.registros-mode-option:last-child .registros-mode-help > p {
+    right: -12px;
+    left: auto;
+}
+
+.registros-mode-option:last-child .registros-mode-help > p::before {
+    right: 22px;
+    left: auto;
+}
+
+@media (max-width: 500px) {
+    .registros-mode-help > p {
+        right: -12px;
+        left: auto;
+        width: 165px;
+    }
+
+    .registros-mode-help > p::before {
+        right: 22px;
+        left: auto;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .registros-mode-help.is-temporary > p {
+        animation: registros-mode-help-fade 300ms ease-out 4000ms forwards;
+    }
+}
+
+@keyframes registros-mode-help-fade {
+    to { opacity: 0; }
+}
+
+.registros-panel:has([data-scheduled-attendance]:not([hidden])) {
+    padding: clamp(12px, 2vw, 20px);
+}
+
+.registros-kiosk-content:has([data-scheduled-attendance]:not([hidden])) {
+    padding-block: clamp(12px, 2vw, 22px);
+}
+
+[data-registro-fields="Clase"]:has([data-scheduled-attendance]:not([hidden])) .registros-mode-field,
+[data-registro-fields="Clase"]:has([data-scheduled-attendance]:not([hidden])) [data-class-mode-title] {
+    display: none;
+}
+
+[data-registro-fields="Clase"]:has([data-scheduled-attendance]:not([hidden])) [data-class-attendance-title] {
+    display: inline;
+}
+
+.registros-selected-class {
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border: 1px solid #d8e1d8;
+    border-radius: 12px;
+    background: #f5f8f4;
+}
+
+.registros-selected-class h4 {
+    margin: 0 0 8px;
+    color: var(--color-green-hover);
+    overflow-wrap: anywhere;
+}
+
+.registros-selected-class .registros-manual-summary {
+    gap: 8px 16px;
+    padding: 8px 0 0;
+    border: 0;
+    border-top: 1px solid #d8e1d8;
+    border-radius: 0;
+    background: transparent;
+}
+
+.registros-class-attendance .registros-table-wrap {
+    max-height: clamp(10rem, 36vh, 24rem);
+    overflow: auto;
+}
+
+.registros-class-attendance .registros-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+.registros-attendance-radios {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.registros-attendance-radios label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+}
+
+.registros-attendance-radios input {
+    margin: 0;
+    accent-color: var(--color-green);
+}
+
+@media (max-width: 680px) {
+    .registros-scheduled-options {
+        grid-template-columns: 1fr;
+    }
 }
 
 .registros-mode-field label {
@@ -1047,11 +1418,74 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
 .app-confirm-details dt { color: #526855; }
 .app-confirm-details dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
 
-.registros-manual-summary-help {
-    margin: 20px 0 10px;
-    color: var(--muted);
+.registros-manual-summary-details {
+    margin-top: 10px;
     font-size: 0.875rem;
-    text-align: center;
+}
+
+.registros-manual-class-grid[hidden],
+.registros-class-search[data-manual-confirmed] > #registrosManualClassTitle,
+[data-registro-fields="Clase"]:has([data-manual-confirmed]) > :is(.registros-section-title, .registros-mode-field) {
+    display: none;
+}
+
+.registros-class-search[data-manual-confirmed] .registros-manual-summary-details {
+    margin-top: 0;
+}
+
+.registros-class-search:not(:has([data-add-manual-student]:enabled)) :is(
+    .registros-manual-roster-toolbar,
+    .registros-manual-student-help,
+    .registros-manual-roster,
+    .registros-manual-save-actions,
+    .registros-manual-class-note
+) {
+    display: none;
+}
+
+.registros-kiosk-content:has([data-class-search]:not([hidden])):not(:has([data-registro-fields="Clase"][hidden])) {
+    padding-block: clamp(12px, 2vw, 22px);
+}
+
+[data-operation-view="entrada"]:has([data-registro-fields="Clase"]:not([hidden]) > [data-class-search]:not([hidden])) {
+    .registros-entry-actions,
+    .registros-class-intro,
+    .registros-class-intro header {
+        margin-bottom: 10px;
+    }
+
+    .registros-class-intro h2 {
+        font-size: clamp(1.2rem, 2.2vw, 1.65rem);
+    }
+
+    .registros-class-intro h2 span {
+        width: 34px;
+        font-size: 1rem;
+    }
+
+    .registros-class-intro [data-class-picker-instruction] {
+        display: none;
+    }
+
+    .registros-panel,
+    .registros-class-search {
+        padding: clamp(10px, 1.4vw, 16px);
+    }
+
+    #registrosManualClassTitle {
+        margin-bottom: 8px;
+    }
+
+    .registros-manual-heading > i {
+        width: 30px;
+        height: 30px;
+        flex-basis: 30px;
+    }
+
+    .registros-manual-class-grid,
+    .registros-manual-schedule-grid {
+        gap: 10px;
+    }
 }
 
 .registros-manual-summary {
@@ -1077,6 +1511,46 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     overflow-wrap: anywhere;
 }
 
+.registros-manual-summary-details .registros-manual-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    background: #f5f8f5;
+}
+
+.registros-manual-summary-details .registros-manual-summary > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 7px;
+    min-width: 0;
+}
+
+.registros-manual-summary-details dt::after {
+    content: ":";
+}
+
+.registros-manual-summary-details dd {
+    min-width: 0;
+    margin: 0;
+}
+
+.registros-manual-student-help {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+
+.registros-manual-extra-student {
+    display: block;
+    width: fit-content;
+    margin-top: 4px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #eaf0ea;
+    color: #344539;
+    font-size: 0.75rem;
+}
+
 .registros-manual-roster-toolbar,
 .registros-add-student,
 .registros-manual-save-actions {
@@ -1091,18 +1565,6 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
 }
 
 .registros-manual-roster-toolbar h4 { margin: 0 auto 0 0; }
-
-.registros-edit-manual-data {
-    min-height: 44px;
-    margin: 0;
-}
-
-.registros-edit-manual-data:disabled {
-    opacity: 0.6;
-    cursor: default;
-    transform: none;
-    box-shadow: none;
-}
 
 .registros-add-student,
 .registros-manual-save-actions {
@@ -1129,7 +1591,7 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
 }
 
 .registros-manual-roster .registros-table {
-    min-width: 760px;
+    min-width: 940px;
 }
 
 .registros-manual-roster .registros-table th {
@@ -1147,13 +1609,172 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     vertical-align: middle;
 }
 
-.registros-manual-roster .registros-table tbody tr:nth-child(even) {
-    background: #f8faf8;
+.registros-manual-roster .registros-table tbody tr:nth-child(odd) {
+    background: #f0f5ef;
 }
 
 .registros-manual-roster .registros-table tbody tr:focus-within,
 .registros-manual-roster .registros-table tbody tr:hover {
     background: #edf4ed;
+}
+
+.registros-class-search[data-manual-confirmed] {
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.registros-panel:has([data-manual-confirmed]) {
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+[data-manual-confirmed] .registros-manual-summary-details {
+    padding: 12px;
+    border: 1px solid #d8e1d8;
+    border-radius: 14px;
+    background: linear-gradient(120deg, #f0f6ed, #e7f0e6);
+}
+
+[data-manual-confirmed] .registros-manual-summary-details > h4,
+[data-manual-confirmed] .registros-manual-roster-toolbar h4 {
+    color: var(--color-green-hover);
+    font-size: clamp(1.05rem, 2vw, 1.3rem);
+    font-weight: 750;
+}
+
+.registros-manual-summary-details > h4 {
+    margin: 0 0 8px;
+}
+
+.registros-manual-pagination:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 12px;
+    margin-top: 10px;
+    font-size: 0.875rem;
+}
+
+.registros-manual-pagination > button {
+    margin: 0;
+}
+
+.registros-manual-pagination > button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.registros-manual-roster tr[hidden] {
+    display: none;
+}
+
+.registros-class-search:not([data-manual-confirmed]) [data-manual-roster-status] {
+    display: none;
+}
+
+.registros-manual-class-info {
+    display: grid;
+    gap: 8px;
+    padding-top: 6px;
+}
+
+[data-manual-confirmed] .registros-manual-class-info {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #ffffffa6;
+}
+
+[data-manual-confirmed] .registros-manual-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+[data-manual-confirmed] .registros-manual-summary > div {
+    display: block;
+}
+
+[data-manual-confirmed] .registros-manual-summary dt {
+    color: #243e29;
+    font-weight: 700;
+}
+
+[data-manual-confirmed] .registros-manual-summary dt i,
+[data-manual-confirmed] .registros-manual-roster-heading i {
+    margin-right: 5px;
+    color: #375d37;
+}
+
+[data-manual-confirmed] .registros-manual-summary dt::after {
+    content: none;
+}
+
+[data-manual-confirmed] .registros-manual-summary dd {
+    margin-top: 3px;
+    font-weight: 500;
+}
+
+[data-manual-confirmed] .registros-manual-summary .registros-manual-info-date,
+[data-manual-confirmed] .registros-manual-summary .registros-manual-info-time {
+    display: flex;
+    align-items: baseline;
+    padding-top: 6px;
+    border-top: 1px solid #d8e1d8;
+}
+
+[data-manual-confirmed] .registros-manual-roster-heading {
+    flex: 1 1 420px;
+}
+
+[data-manual-confirmed] .registros-manual-roster-toolbar {
+    gap: 8px 18px;
+    margin-top: 16px;
+}
+
+[data-manual-confirmed] .registros-manual-save-actions > button {
+    min-width: min(100%, 300px);
+}
+
+@media (min-width: 1050px) {
+    [data-manual-confirmed] .registros-manual-summary {
+        grid-template-columns: 1fr 1.25fr 1.35fr 0.8fr 0.85fr;
+    }
+
+    [data-manual-confirmed] .registros-manual-summary > div:nth-child(n + 2):nth-child(-n + 5) {
+        padding-inline-start: 10px;
+        border-inline-start: 1px solid #d8e1d8;
+    }
+
+    [data-manual-confirmed] .registros-manual-info-time {
+        grid-column: 2 / -1;
+    }
+}
+
+[data-manual-confirmed] .registros-manual-roster {
+    margin-top: 12px;
+}
+
+[data-manual-confirmed] .registros-manual-roster .registros-table {
+    min-width: 590px;
+}
+
+[data-manual-confirmed] .registros-table :is(th, td):nth-child(n + 4):nth-child(-n + 6) {
+    display: none;
+}
+
+[data-manual-confirmed] .registros-manual-attendance label {
+    padding: 4px 7px;
+    border-radius: 8px;
+}
+
+[data-manual-confirmed] .registros-manual-attendance label:has(:checked) {
+    background: #e0eedf;
 }
 
 .registros-manual-attendance,
