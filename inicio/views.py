@@ -774,7 +774,7 @@ def catalogos_clase_docente_view(request):
 
 def _clases_para_registro(fecha):
     return Clase.objects.filter(fecha=fecha).select_related(
-        'docente', 'materia', 'grupo',
+        'docente', 'materia', 'grupo__carrera',
     ).order_by('hora_inicio')
 
 
@@ -798,7 +798,14 @@ def _respuesta_clases_registro(clases, momento):
                 'materia': clase.materia.nombre_materia,
                 'grupo': str(clase.grupo),
                 'nombre_grupo': clase.grupo.nombre_grupo,
-                'en_horario': _clase_en_horario(clase, momento),
+                'grupo_id': clase.grupo_id,
+                'carrera': clase.grupo.carrera.nombre_carrera,
+                'semestre': clase.grupo.semestre,
+                'turno': clase.grupo.turno,
+                'hora_inicio': clase.hora_inicio.strftime('%H:%M'),
+                'hora_fin': clase.hora_fin.strftime('%H:%M'),
+                'en_horario': clase.fecha == momento.date() and _clase_en_horario(clase, momento),
+                'proxima': datetime.combine(clase.fecha, clase.hora_inicio) > momento.replace(tzinfo=None),
             }
             for clase in clases
         ],
@@ -810,7 +817,11 @@ def clases_registro_view(request):
         return JsonResponse({'error': 'Método no permitido.'}, status=405)
 
     momento = timezone.localtime(timezone=ZONA_HORARIA_CLASE_SALA)
-    return _respuesta_clases_registro(_clases_para_registro(momento.date()), momento)
+    try:
+        fecha = datetime.strptime(request.GET['fecha'], '%Y-%m-%d').date() if 'fecha' in request.GET else momento.date()
+    except ValueError:
+        return JsonResponse({'error': 'Selecciona una fecha válida.'}, status=400)
+    return _respuesta_clases_registro(_clases_para_registro(fecha), momento)
 
 
 def buscar_clases_registro_view(request):
@@ -857,21 +868,45 @@ def alumnos_clase_registro_view(request):
             'error': 'La clase no puede registrarse fuera de su horario.',
         }, status=409)
 
-    alumnos = Persona.objects.con_perfiles('Alumno').filter(
-        grupo_id=clase.grupo_id,
-    ).order_by('apellidos', 'nombre')
     equipos = _ordenar_equipos_por_numero(_equipos_disponibles('Sala'))
     return JsonResponse({
-        'alumnos': [
-            {
-                'id': alumno.pk,
-                'matricula': alumno.matricula or '',
-                'nombre': f'{alumno.nombre} {alumno.apellidos}'.strip(),
-            }
-            for alumno in alumnos
-        ],
+        'alumnos': _alumnos_grupo_sala(clase.grupo_id),
         'equipos': [{'id': equipo.pk, 'nombre': equipo.no_equipo} for equipo in equipos],
     })
+
+
+def _alumnos_grupo_sala(grupo_id):
+    alumnos = Persona.objects.con_perfiles('Alumno').filter(
+        grupo_id=grupo_id,
+    ).order_by('apellidos', 'nombre')
+    return [
+        {
+            'id': alumno.pk,
+            'matricula': alumno.matricula or '',
+            'nombre': f'{alumno.nombre} {alumno.apellidos}'.strip(),
+        }
+        for alumno in alumnos
+    ]
+
+
+def alumnos_clase_manual_sala_view(request):
+    if request.method != 'GET':
+        return JsonResponse({'error': 'Método no permitido.'}, status=405)
+
+    try:
+        carrera_id = _id_formulario(request.GET, 'carrera')
+        grupo_id = _id_formulario(request.GET, 'grupo')
+        materia_id = _id_formulario(request.GET, 'materia')
+    except ValidationError:
+        return JsonResponse({'error': 'Selecciona la carrera, el grupo y la materia.'}, status=400)
+
+    grupo = Grupo.objects.filter(pk=grupo_id, carrera_id=carrera_id).first()
+    if grupo is None:
+        return JsonResponse({'error': 'El grupo seleccionado no corresponde a la carrera.'}, status=400)
+    if not Materia.objects.filter(pk=materia_id, carrera_id=carrera_id).exists():
+        return JsonResponse({'error': 'La materia seleccionada no corresponde a la carrera.'}, status=400)
+
+    return JsonResponse({'alumnos': _alumnos_grupo_sala(grupo.pk)})
 
 
 def eventos_registro_view(request):
