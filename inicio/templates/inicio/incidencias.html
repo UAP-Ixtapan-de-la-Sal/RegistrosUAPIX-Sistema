@@ -6,7 +6,7 @@
 {% block body_class %}sala-computo-body{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'inicio/css/modulos.css' %}?v=20261022-9">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261106-background-paths">
 <style>
     .bitacora-container {
         max-width: 900px;
@@ -117,7 +117,7 @@
             <p style="color: #64748b; font-size: 0.875rem;">Registra daños técnicos en equipos de cómputo, proyectores o insumos tecnológicos.</p>
         </div>
 
-        <form method="POST" class="form-grid">
+        <form method="POST" class="form-grid" data-confirm-submit data-confirm-action="registrar la incidencia">
             {% csrf_token %}
 
             <!-- Tipo de Activo -->

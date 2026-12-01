@@ -1,17 +1,87 @@
 import os #Owen
-from django.shortcuts import render, redirect
+import json
+import re
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
+from django.db.models import Exists, OuterRef, Q
+from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
+from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.utils import timezone #Owen
 from django.conf import settings #Owen
-from django.http import HttpResponse #Owen
+from django.http import HttpResponse, JsonResponse #Owen
 from openpyxl import load_workbook #Owen
-from .models import UsuarioSistema
+from .models import (
+    Asistencia, Carrera, Clase, Equipo, EventoTallerConferencia, Externo, Grupo, BitacoraFalla,
+    Materia, Persona, Registro, UsuarioSistema,
+)
 from openpyxl.drawing.image import Image  # Para insertar imágenes en Excel
-from .forms import RegistroUsuarioForm  # Importamos tu nuevo escudo de seguridad
-from datetime import datetime
-from .models import (Registro) #Owen
+from .forms import AutoAccesoForm, RegistroUsuarioForm  # Importamos tu nuevo escudo de seguridad
+from .forms import (
+    EditarClaseAgendadaForm, EditarEventoAgendadoForm, EditarSerieClaseForm,
+    RegistroClaseForm, RegistroEventoForm,
+)
+
+
+ZONA_HORARIA_CLASE_SALA = ZoneInfo('America/Mexico_City')
+
+
+def _ordenar_equipos_por_numero(equipos):
+    def clave(equipo):
+        numero = equipo.no_equipo.strip()
+        if numero.isdecimal():
+            return (0, int(numero), numero.casefold())
+        return (1, 0, numero.casefold())
+
+    return sorted(equipos, key=clave)
+
+
+def _es_numero_cuenta(cuenta):
+    return bool(re.fullmatch(r'[0-9]+', cuenta))
+
+
+def _registros_abiertos_de_equipo(*, fecha=None, fecha_antes_de=None):
+    registros = Registro.objects.filter(
+        equipo_id=OuterRef('pk'),
+        hora_salida__isnull=True,
+    )
+    if fecha is not None:
+        registros = registros.filter(fecha=fecha)
+    if fecha_antes_de is not None:
+        registros = registros.filter(fecha__lt=fecha_antes_de)
+    return registros
+
+
+def _equipos_disponibles(lugar):
+    hoy = timezone.localdate()
+    registros_hoy = _registros_abiertos_de_equipo(fecha=hoy)
+    registros_anteriores = _registros_abiertos_de_equipo(fecha_antes_de=hoy)
+    return (
+        Equipo.objects.filter(
+            lugar=lugar,
+            estado__in=('Disponible', 'Ocupado'),
+        )
+        .filter(~Exists(registros_hoy))
+        .filter(
+            Q(estado='Disponible')
+            | (Q(estado='Ocupado') & Exists(registros_anteriores))
+        )
+    )
+
+
+def _contar_equipos_ocupados(equipos):
+    hoy = timezone.localdate()
+    registros_hoy = _registros_abiertos_de_equipo(fecha=hoy)
+    registros_anteriores = _registros_abiertos_de_equipo(fecha_antes_de=hoy)
+    return equipos.filter(estado='Ocupado').filter(
+        Exists(registros_hoy) | ~Exists(registros_anteriores),
+    ).count()
+
 
 # AQUI EMPEZO A MODIFICAR OWEN
 def exportar_auditoria_excel(request):
@@ -85,6 +155,7 @@ def login_view(request):
         
         if user is not None:
             login(request, user)
+            request.session['mostrar_splash_inicio'] = True
             
             # Inicializamos el sello de tiempo estricto para el administrador
             request.session['ultima_actividad'] = datetime.now().timestamp()
@@ -110,8 +181,8 @@ def homePage(request):
             
         ultima_actividad = request.session.get('ultima_actividad')
         
-        # Evaluamos si han pasado más de 10 segundos (10 segundos)
-        if (ahora - ultima_actividad) > 10:
+        # Evaluamos si han pasado más de 300 segundos (5 minutos) desde la última actividad
+        if (ahora - ultima_actividad) > 300:
             logout(request)
             messages.error(request, "Sesión de administrador cerrada por inactividad de seguridad.")
             return redirect('login')
@@ -121,7 +192,62 @@ def homePage(request):
         request.session.modified = True
         
     # Los operadores comunes trabajan todo el día sin restricciones
-    return render(request, 'inicio/homePage.html')
+    mostrar_splash = request.session.pop('mostrar_splash_inicio', False)
+    return render(request, 'inicio/homePage.html', {'mostrar_splash': mostrar_splash})
+
+
+def puede_acceder_auto_acceso(user):
+    return user.is_superuser or user.mod_auto_acceso
+
+
+@login_required
+@user_passes_test(puede_acceder_auto_acceso, login_url='homePage')
+def auto_acceso_view(request):
+    form = AutoAccesoForm(request.POST if request.method == 'POST' else None)
+    if request.method == 'POST' and form.is_valid():
+        ahora = timezone.localtime()
+        registro = Registro(
+            modulo='Auto_Acceso',
+            motivo_uso=form.cleaned_data['motivo_uso'],
+            fecha=ahora.date(),
+            hora_entrada=ahora.time(),
+            persona=form.cleaned_data['alumno'],
+            registrado_por=request.user,
+        )
+        try:
+            with transaction.atomic():
+                registro.save()
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            messages.success(request, 'La entrada de Auto Acceso se registró correctamente.')
+            return redirect('auto_acceso')
+    return render(request, 'inicio/auto_acceso.html', {'form': form})
+
+
+@login_required
+@user_passes_test(puede_acceder_auto_acceso, login_url='homePage')
+def buscar_alumno_auto_acceso_view(request):
+    if request.method != 'GET':
+        return JsonResponse({'encontrado': False, 'error': 'Método no permitido.'}, status=405)
+
+    cuenta = request.GET.get('cuenta', '').strip()
+    if not cuenta:
+        return JsonResponse({'encontrado': False, 'error': 'Ingresa el número de cuenta del alumno.'}, status=400)
+
+    alumno = Persona.objects.con_perfiles('Alumno').select_related(
+        'carrera', 'grupo',
+    ).filter(matricula=cuenta).first()
+    if alumno is None:
+        return JsonResponse({'encontrado': False, 'error': 'No se encontró un alumno con ese número de cuenta.'}, status=404)
+    return JsonResponse({
+        'encontrado': True,
+        'nombre': alumno.nombre,
+        'apellidos': alumno.apellidos,
+        'carrera': alumno.carrera.nombre_carrera if alumno.carrera_id else '',
+        'grupo': str(alumno.grupo) if alumno.grupo_id else '',
+    })
+
 
 # 3. CANDADO DE SEGURIDAD
 def es_admin_general(user):
@@ -152,22 +278,1296 @@ def logout_view(request):
 
 #6. VISTA DE AUDITORÍA Y REPORTES
 @login_required
+@user_passes_test(es_admin_general, login_url='homePage')
 def auditoria_reportes_view(request):
     # Lógica para la vista de auditoría y reportes
     return render(request, 'inicio/auditoria_reportes.html')
 
 #7. VISTA DE RESPALDOS DE BASE DE DATOS
 @login_required
+@user_passes_test(es_admin_general, login_url='homePage')
 def respaldos_bd_view(request):
     # Lógica para la vista de respaldos de base de datos
     return render(request, 'inicio/respaldos_bd.html')
 
+
+#8. VISTAS DE SALA DE COMPUTO    --YES
+def puede_operar_sala(user):
+    return user.is_authenticated and (
+        user.is_superuser or (
+            getattr(user, 'rol', None) == 'operador'
+            and getattr(user, 'mod_sala_computo', False)
+        )
+    )
+
+
+@require_POST
+def confirmar_salida_registros_view(request):
+    username = (
+        request.user.get_username()
+        if puede_operar_sala(request.user)
+        else request.POST.get('username', '').strip()
+    )
+    password = request.POST.get('password', '')
+    admin = authenticate(request, username=username, password=password) if username and password else None
+    if admin is None or not puede_operar_sala(admin):
+        return JsonResponse({'error': 'Verifica las credenciales de un usuario autorizado.'}, status=403)
+    return JsonResponse({'autorizado': True})
+
+
 def sala_computo_view(request):
-    return render(request, 'inicio/sala_computo.html')
+    es_envio_clase = request.method == 'POST' and request.POST.get('categoria') == 'clase'
+    es_envio_evento = request.method == 'POST' and request.POST.get('categoria') == 'evento'
+    catalogos_clase = _catalogos_clase_por_carrera()
+    if es_envio_clase:
+        cuenta = request.POST.get('numero_cuenta_docente', '').strip()
+        carrera_id = request.POST.get('carrera', '')
+        docente = Persona.objects.con_perfiles('Docente').select_related('carrera').filter(
+            matricula=cuenta,
+        ).first()
+        if docente and docente.carrera_id:
+            catalogos_clase = _catalogos_clase_por_carrera(docente.carrera, docente)
+        elif docente:
+            carrera = Carrera.objects.filter(pk=carrera_id).first() if carrera_id.isdecimal() else None
+            catalogos_clase = _catalogos_clase_por_carrera(carrera, docente)
+
+    clase_form = RegistroClaseForm(
+        request.POST if es_envio_clase else None,
+        catalogos=catalogos_clase,
+    )
+    evento_form = RegistroEventoForm(request.POST if es_envio_evento else None)
+    if es_envio_clase and clase_form.is_valid():
+        datos = clase_form.cleaned_data
+        fechas = [
+            datos['fecha'] + timedelta(days=offset)
+            for offset in range((datos['fecha_fin_repeticion'] - datos['fecha']).days + 1)
+            if (datos['fecha'] + timedelta(days=offset)).weekday() in {
+                int(dia) for dia in datos['dias_repeticion']
+            }
+        ]
+        clases = [
+            Clase(
+                materia_id=datos['materia'],
+                grupo_id=datos['grupo'],
+                docente=datos['numero_cuenta_docente'],
+                fecha=fecha,
+                hora_inicio=datos['hora_inicio'],
+                hora_fin=datos['hora_fin'],
+            )
+            for fecha in fechas
+        ]
+        with transaction.atomic():
+            Clase.objects.bulk_create(clases)
+        messages.success(request, f'Se registraron {len(clases)} fechas de clase.')
+        return redirect('sala_computo')
+    if es_envio_evento and evento_form.is_valid():
+        datos = evento_form.cleaned_data
+        with transaction.atomic():
+            ponente_externo = None
+            tipo_ponente = 'Interno'
+            if datos['pertenece_al_plantel'] == 'no':
+                tipo_ponente = 'Externo'
+                ponente_externo = Externo.objects.create(
+                    nombre=datos['nombre_ponente_externo'].strip(),
+                    apellidos=datos['apellidos_ponente_externo'].strip(),
+                    institucion=datos['institucion_ponente_externo'].strip() or None,
+                )
+            EventoTallerConferencia.objects.create(
+                tipo_evento=datos['tipo_evento'],
+                nombre_evento=datos['nombre_evento'].strip(),
+                tipo_ponente=tipo_ponente,
+                ponente_interno=datos.get('persona'),
+                ponente_externo=ponente_externo,
+                fecha=datos['fecha'],
+                hora_inicio=datos['hora_inicio'],
+                hora_fin=datos['hora_fin'],
+            )
+        messages.success(request, 'El evento se guardó correctamente.')
+        return redirect('sala_computo')
+
+    equipos_sala = Equipo.objects.filter(lugar='Sala')
+    equipos_sala_disponibles = _equipos_disponibles('Sala')
+    total_equipos = equipos_sala.count()
+    equipos_ocupados = _contar_equipos_ocupados(equipos_sala)
+    registros = Registro.objects.filter(modulo='Sala_Computo').select_related(
+        'persona', 'externo', 'equipo', 'clase__materia', 'clase__grupo', 'evento',
+    ).order_by('-fecha', '-hora_entrada')
+    contexto = {
+        'clase_form': clase_form,
+        'evento_form': evento_form,
+        'active_schedule_view': 'clase' if es_envio_clase else 'evento' if es_envio_evento else '',
+        'equipos_total': total_equipos,
+        'equipos_ocupados': equipos_ocupados,
+        'equipos_disponibles': equipos_sala_disponibles.count(),
+        'equipos_ocupados_porcentaje': round(equipos_ocupados * 100 / total_equipos) if total_equipos else 0,
+        'fecha_hoy': timezone.localdate().isoformat(),
+        'historial_registros': registros,
+    }
+    return render(request, 'inicio/sala_computo/sala_computo.html', contexto)
+
+
+def agenda_programada_sala_view(request):
+    hoy = timezone.localdate()
+    clases = Clase.objects.filter(fecha__gte=hoy).select_related(
+        'materia', 'grupo', 'docente', 'docente__carrera',
+    ).order_by('fecha', 'hora_inicio')
+    eventos = EventoTallerConferencia.objects.filter(fecha__gte=hoy).select_related(
+        'ponente_interno', 'ponente_externo',
+    ).order_by('fecha', 'hora_inicio')
+    return render(request, 'inicio/Sala_Computo/agenda_programada.html', {
+        'clases_agendadas': clases,
+        'eventos_agendados': eventos,
+        'fecha_hoy': hoy,
+    })
+
+
+def _serie_futura_de_clase(clase):
+    """Devuelve las sesiones futuras contiguas que la agenda agrupa como serie."""
+    sesiones = list(Clase.objects.filter(
+        materia_id=clase.materia_id,
+        grupo_id=clase.grupo_id,
+        docente_id=clase.docente_id,
+        hora_inicio=clase.hora_inicio,
+        hora_fin=clase.hora_fin,
+        fecha__gte=timezone.localdate(),
+    ).order_by('fecha', 'pk'))
+    bloques = []
+    bloque = []
+    anterior = None
+    for sesion in sesiones:
+        if anterior and (sesion.fecha - anterior.fecha).days > 7:
+            bloques.append(bloque)
+            bloque = []
+        bloque.append(sesion)
+        anterior = sesion
+    if bloque:
+        bloques.append(bloque)
+    return next((grupo for grupo in bloques if any(item.pk == clase.pk for item in grupo)), [clase])
+
+
+def _clases_serie_desde_ids(ids_texto):
+    try:
+        ids = list(dict.fromkeys(int(item) for item in ids_texto.split(',') if item.strip()))
+    except (AttributeError, TypeError, ValueError):
+        return []
+    if len(ids) < 2:
+        return []
+    clases = list(Clase.objects.filter(pk__in=ids).select_related('materia', 'grupo', 'docente').order_by('fecha', 'hora_inicio'))
+    if len(clases) != len(ids):
+        return []
+    firma = (clases[0].materia_id, clases[0].grupo_id, clases[0].docente_id, clases[0].hora_inicio, clases[0].hora_fin)
+    if any((clase.materia_id, clase.grupo_id, clase.docente_id, clase.hora_inicio, clase.hora_fin) != firma for clase in clases):
+        return []
+    if any((clases[index].fecha - clases[index - 1].fecha).days > 7 for index in range(1, len(clases))):
+        return []
+    return clases
+
+
+def editar_serie_clase_agendada_view(request):
+    ids_texto = request.POST.get('clases_ids', '') if request.method == 'POST' else request.GET.get('clases', '')
+    clases = _clases_serie_desde_ids(ids_texto)
+    if not clases:
+        messages.error(request, 'No se pudo identificar una serie recurrente válida para editar.')
+        return redirect('agenda_programada_sala')
+
+    dias_guardados = sorted({str(clase.fecha.weekday()) for clase in clases})
+    clase_base = clases[0]
+    sesion_id = request.POST.get('sesion_clase_id', '') if request.method == 'POST' else request.GET.get('sesion', '')
+    sesion_seleccionada = next((clase for clase in clases if str(clase.pk) == str(sesion_id)), clase_base)
+    catalogos = _catalogos_clase_por_carrera(clase_base.materia.carrera)
+    inicial = {
+        'numero_cuenta_docente': clase_base.docente.matricula,
+        'nombre_docente': str(clase_base.docente),
+        'docente_id': clase_base.docente_id,
+        'carrera': str(clase_base.materia.carrera_id),
+        'materia': str(clase_base.materia_id),
+        'grupo': str(clase_base.grupo_id),
+        'fecha': clase_base.fecha,
+        'fecha_fin_repeticion': clases[-1].fecha,
+        'hora_inicio': clase_base.hora_inicio,
+        'hora_fin': clase_base.hora_fin,
+        'dias_repeticion': dias_guardados,
+    }
+    if request.method == 'POST':
+        cuenta = request.POST.get('numero_cuenta_docente', '').strip()
+        docente_post = Persona.objects.con_perfiles('Docente').select_related('carrera').filter(matricula=cuenta).first()
+        carrera_id = request.POST.get('carrera', '')
+        carrera_post = Carrera.objects.filter(pk=carrera_id).first() if carrera_id.isdecimal() else None
+        catalogos = _catalogos_clase_por_carrera(docente_post.carrera if docente_post and docente_post.carrera_id else carrera_post)
+    form = EditarSerieClaseForm(request.POST or None, initial=inicial, catalogos=catalogos)
+    if request.method == 'POST' and form.is_valid():
+        datos = form.cleaned_data
+        dias = {int(dia) for dia in datos['dias_repeticion']}
+        fechas = [
+            datos['fecha'] + timedelta(days=offset)
+            for offset in range((datos['fecha_fin_repeticion'] - datos['fecha']).days + 1)
+            if (datos['fecha'] + timedelta(days=offset)).weekday() in dias
+        ]
+        existentes_por_fecha = {clase.fecha: clase for clase in clases}
+        fechas_conservadas = set(fechas)
+        obsoletas = [clase for clase in clases if clase.fecha not in fechas_conservadas]
+        try:
+            with transaction.atomic():
+                if any(clase.asistencias.exists() for clase in obsoletas):
+                    raise ValidationError(
+                        'No se puede quitar una fecha de la recurrencia porque tiene asistencias registradas.'
+                    )
+                planeadas = []
+                for fecha in fechas:
+                    clase = existentes_por_fecha.get(fecha) or Clase()
+                    clase.materia_id = datos['materia']
+                    clase.grupo_id = datos['grupo']
+                    clase.docente = datos['numero_cuenta_docente']
+                    clase.fecha = fecha
+                    clase.hora_inicio = datos['hora_inicio']
+                    clase.hora_fin = datos['hora_fin']
+                    clase.full_clean()
+                    planeadas.append(clase)
+                for clase in planeadas:
+                    clase.save()
+                if obsoletas:
+                    Clase.objects.filter(pk__in=[clase.pk for clase in obsoletas]).delete()
+        except ValidationError as error:
+            form.add_error(None, error.messages)
+        else:
+            messages.success(request, f'La serie quedó actualizada con {len(fechas)} fechas.')
+            return redirect('agenda_programada_sala')
+
+    return render(request, 'inicio/Sala_Computo/editar_agenda.html', {
+        'form': form,
+        'titulo': 'Editar serie de clase',
+        'tipo_edicion': 'serie_clase',
+        'clases_serie_ids': ','.join(str(clase.pk) for clase in clases),
+        'clases_serie_total': len(clases),
+        'sesion_clase_id': sesion_seleccionada.pk,
+        'fecha_sesion_seleccionada': sesion_seleccionada.fecha,
+        'editar_sesion_url': reverse('editar_clase_agendada', args=[sesion_seleccionada.pk]),
+        'fecha_fin_serie': clases[-1].fecha,
+        'dias_serie': dias_guardados,
+        'dias_serie_opciones': form.fields['dias_repeticion'].choices,
+    })
+
+
+@require_POST
+def eliminar_serie_clase_agendada_view(request):
+    clases = _clases_serie_desde_ids(request.POST.get('clases_ids', ''))
+    if not clases:
+        messages.error(request, 'No se pudo identificar una serie recurrente válida para eliminar.')
+    elif any(clase.asistencias.exists() for clase in clases):
+        messages.error(request, 'No se puede eliminar la serie completa porque una o más fechas tienen asistencias registradas.')
+    else:
+        ids = [clase.pk for clase in clases]
+        with transaction.atomic():
+            Clase.objects.filter(pk__in=ids).delete()
+        messages.success(request, f'Se eliminaron {len(ids)} fechas de la serie.')
+    return redirect('agenda_programada_sala')
+
+
+def editar_clase_agendada_view(request, clase_id):
+    clase = get_object_or_404(Clase.objects.select_related('materia__carrera', 'grupo', 'docente__carrera'), pk=clase_id)
+    clases_serie = _serie_futura_de_clase(clase)
+    catalogos = _catalogos_clase_por_carrera(clase.materia.carrera)
+    if request.method == 'POST':
+        cuenta = request.POST.get('numero_cuenta_docente', '').strip()
+        docente_post = Persona.objects.con_perfiles('Docente').select_related('carrera').filter(matricula=cuenta).first()
+        carrera_id = request.POST.get('carrera', '')
+        carrera_post = Carrera.objects.filter(pk=carrera_id).first() if carrera_id.isdecimal() else None
+        catalogos = _catalogos_clase_por_carrera(docente_post.carrera if docente_post and docente_post.carrera_id else carrera_post)
+    inicial = {
+        'numero_cuenta_docente': clase.docente.matricula,
+        'nombre_docente': str(clase.docente),
+        'docente_id': clase.docente_id,
+        'carrera': str(clase.materia.carrera_id),
+        'materia': str(clase.materia_id),
+        'grupo': str(clase.grupo_id),
+        'fecha': clase.fecha,
+        'hora_inicio': clase.hora_inicio,
+        'hora_fin': clase.hora_fin,
+    }
+    form = EditarClaseAgendadaForm(request.POST or None, initial=inicial, catalogos=catalogos)
+    if request.method == 'POST' and form.is_valid():
+        datos = form.cleaned_data
+        clase.materia_id = datos['materia']
+        clase.grupo_id = datos['grupo']
+        clase.docente = datos['numero_cuenta_docente']
+        clase.fecha = datos['fecha']
+        clase.hora_inicio = datos['hora_inicio']
+        clase.hora_fin = datos['hora_fin']
+        try:
+            clase.save()
+        except ValidationError as error:
+            form.add_error(None, error.messages)
+        else:
+            messages.success(request, 'La fecha de clase se actualizó correctamente.')
+            return redirect('agenda_programada_sala')
+    return render(request, 'inicio/Sala_Computo/editar_agenda.html', {
+        'form': form,
+        'titulo': 'Editar fecha de clase',
+        'tipo_edicion': 'clase',
+        'clases_serie_ids': ','.join(str(item.pk) for item in clases_serie),
+        'clases_serie_total': len(clases_serie),
+        'sesion_clase_id': clase.pk,
+        'fecha_sesion_seleccionada': clase.fecha,
+        'editar_sesion_url': request.path,
+        'editar_serie_url': reverse('editar_serie_clase_agendada'),
+        'fecha_fin_serie': clases_serie[-1].fecha,
+        'dias_serie': sorted({str(item.fecha.weekday()) for item in clases_serie}),
+        'dias_serie_opciones': EditarSerieClaseForm.base_fields['dias_repeticion'].choices,
+    })
+
+
+def editar_evento_agendado_view(request, evento_id):
+    evento = get_object_or_404(EventoTallerConferencia.objects.select_related('ponente_interno', 'ponente_externo'), pk=evento_id)
+    inicial = {
+        'tipo_evento': evento.tipo_evento,
+        'nombre_evento': evento.nombre_evento,
+        'pertenece_al_plantel': 'si' if evento.tipo_ponente == 'Interno' else 'no',
+        'numero_cuenta_ponente': evento.ponente_interno.matricula if evento.ponente_interno_id else '',
+        'nombre_ponente_interno': str(evento.ponente_interno) if evento.ponente_interno_id else '',
+        'persona_id': evento.ponente_interno_id,
+        'nombre_ponente_externo': evento.ponente_externo.nombre if evento.ponente_externo_id else '',
+        'apellidos_ponente_externo': evento.ponente_externo.apellidos if evento.ponente_externo_id else '',
+        'institucion_ponente_externo': evento.ponente_externo.institucion if evento.ponente_externo_id else '',
+        'fecha': evento.fecha,
+        'hora_inicio': evento.hora_inicio,
+        'hora_fin': evento.hora_fin,
+        'estado_bloque': evento.estado_bloque,
+    }
+    form = EditarEventoAgendadoForm(request.POST or None, initial=inicial)
+    if request.method == 'POST' and form.is_valid():
+        datos = form.cleaned_data
+        try:
+            with transaction.atomic():
+                evento.tipo_evento = datos['tipo_evento']
+                evento.nombre_evento = datos['nombre_evento'].strip()
+                evento.fecha = datos['fecha']
+                evento.hora_inicio = datos['hora_inicio']
+                evento.hora_fin = datos['hora_fin']
+                evento.estado_bloque = datos.get('estado_bloque', False)
+                if datos['pertenece_al_plantel'] == 'si':
+                    evento.tipo_ponente = 'Interno'
+                    evento.ponente_interno = datos['persona']
+                    evento.ponente_externo = None
+                else:
+                    externo = evento.ponente_externo or Externo()
+                    externo.nombre = datos['nombre_ponente_externo'].strip()
+                    externo.apellidos = datos['apellidos_ponente_externo'].strip()
+                    externo.institucion = datos.get('institucion_ponente_externo', '').strip() or None
+                    externo.save()
+                    evento.tipo_ponente = 'Externo'
+                    evento.ponente_interno = None
+                    evento.ponente_externo = externo
+                evento.save()
+        except ValidationError as error:
+            form.add_error(None, error.messages)
+        else:
+            messages.success(request, 'El evento se actualizó correctamente.')
+            return redirect('agenda_programada_sala')
+    return render(request, 'inicio/Sala_Computo/editar_agenda.html', {
+        'form': form,
+        'titulo': 'Editar evento',
+        'tipo_edicion': 'evento',
+    })
+
+
+@require_POST
+def eliminar_clase_agendada_view(request, clase_id):
+    clase = get_object_or_404(Clase, pk=clase_id)
+    if clase.asistencias.exists():
+        messages.error(request, 'No se puede borrar esta fecha porque ya tiene asistencias registradas.')
+    else:
+        clase.delete()
+        messages.success(request, 'La fecha de clase se eliminó correctamente.')
+    return redirect('agenda_programada_sala')
+
+
+@require_POST
+def eliminar_evento_agendado_view(request, evento_id):
+    evento = get_object_or_404(EventoTallerConferencia, pk=evento_id)
+    evento.delete()
+    messages.success(request, 'El evento se eliminó correctamente.')
+    return redirect('agenda_programada_sala')
 
 def buscar_docente_sala_view(request):
-    return render(request, 'inicio/buscar_docente_sala.html')
+    if request.method != 'GET':
+        return JsonResponse({'encontrado': False, 'error': 'Método no permitido.'}, status=405)
+
+    cuenta = request.GET.get('cuenta', '').strip()
+    if not cuenta:
+        return JsonResponse({'encontrado': False, 'error': 'Ingresa el número de cuenta del docente.'}, status=400)
+    if request.GET.get('numeric_only') == '1' and not _es_numero_cuenta(cuenta):
+        return JsonResponse({
+            'encontrado': False,
+            'error': 'El número de cuenta debe contener únicamente números.',
+        }, status=400)
+
+    docente = Persona.objects.con_perfiles('Docente').select_related('carrera').filter(
+        matricula=cuenta,
+    ).first()
+    if docente is None:
+        return JsonResponse({
+            'encontrado': False,
+            'error': 'No se encontró un docente con ese número de cuenta.',
+        }, status=404)
+
+    return JsonResponse({
+        'encontrado': True,
+        'persona_id': docente.pk,
+        'nombre': f'{docente.nombre} {docente.apellidos}'.strip(),
+        'carrera_id': docente.carrera_id,
+        'carrera': docente.carrera.nombre_carrera if docente.carrera_id else '',
+    })
+
+
+def _catalogos_clase_por_carrera(carrera=None, docente=None):
+    carreras = (
+        [docente.carrera]
+        if docente and docente.carrera_id
+        else Carrera.objects.order_by('nombre_carrera')
+    )
+    return {
+        'carreras': [{'id': item.pk, 'nombre': item.nombre_carrera} for item in carreras],
+        'materias': [
+            {'id': materia.pk, 'nombre': materia.nombre_materia}
+            for materia in Materia.objects.filter(carrera=carrera).order_by('nombre_materia')
+        ],
+        'grupos': [
+            {'id': grupo.pk, 'nombre': str(grupo)}
+            for grupo in Grupo.objects.filter(carrera=carrera).order_by(
+                'nombre_grupo', 'semestre', 'turno',
+            )
+        ],
+    }
+
+
 def catalogos_clase_docente_view(request):
-    return render(request, 'inicio/catalogos_clase_docente.html')  
+    if request.method != 'GET':
+        return JsonResponse({'error': 'Método no permitido.'}, status=405)
+
+    cuenta = request.GET.get('cuenta', '').strip()
+    carrera_id = request.GET.get('carrera', '').strip()
+    if not cuenta or not carrera_id:
+        return JsonResponse({
+            'error': 'Indica el número de cuenta del docente y la carrera.',
+        }, status=400)
+    if not _es_numero_cuenta(cuenta):
+        return JsonResponse({
+            'error': 'El número de cuenta debe contener únicamente números.',
+        }, status=400)
+
+    docente = Persona.objects.con_perfiles('Docente').select_related('carrera').filter(
+        matricula=cuenta,
+    ).first()
+    if docente is None:
+        return JsonResponse({'error': 'No se encontró un docente con ese número de cuenta.'}, status=404)
+    permitir_otra_carrera = request.GET.get('allow_other_career') == '1'
+    if docente.carrera_id and str(docente.carrera_id) != carrera_id and not permitir_otra_carrera:
+        return JsonResponse({'error': 'La carrera seleccionada no corresponde al docente.'}, status=400)
+    if not carrera_id.isdecimal():
+        return JsonResponse({'error': 'Selecciona una carrera válida.'}, status=400)
+    carrera = Carrera.objects.filter(pk=carrera_id).first()
+    if carrera is None:
+        return JsonResponse({'error': 'No se encontró la carrera seleccionada.'}, status=404)
+
+    return JsonResponse(_catalogos_clase_por_carrera(carrera, docente))
+
+
+def _clases_para_registro(fecha):
+    return Clase.objects.filter(fecha=fecha).select_related(
+        'docente', 'materia', 'grupo__carrera',
+    ).order_by('hora_inicio')
+
+
+def _clase_en_horario(clase, momento):
+    inicio = datetime.combine(clase.fecha, clase.hora_inicio) - timedelta(minutes=5)
+    fin = datetime.combine(clase.fecha, clase.hora_fin)
+    return inicio <= momento.replace(tzinfo=None) <= fin
+
+
+def _respuesta_clases_registro(clases, momento):
+    return JsonResponse({
+        'clases': [
+            {
+                'id': clase.pk,
+                'nombre': (
+                    f'{clase.materia.nombre_materia} · Grupo {clase.grupo} · '
+                    f'{clase.hora_inicio:%H:%M}–{clase.hora_fin:%H:%M}'
+                ),
+                'docente': f'{clase.docente.nombre} {clase.docente.apellidos}'.strip(),
+                'cuenta_docente': clase.docente.matricula or '',
+                'materia': clase.materia.nombre_materia,
+                'grupo': str(clase.grupo),
+                'nombre_grupo': clase.grupo.nombre_grupo,
+                'grupo_id': clase.grupo_id,
+                'carrera': clase.grupo.carrera.nombre_carrera,
+                'semestre': clase.grupo.semestre,
+                'turno': clase.grupo.turno,
+                'hora_inicio': clase.hora_inicio.strftime('%H:%M'),
+                'hora_fin': clase.hora_fin.strftime('%H:%M'),
+                'en_horario': clase.fecha == momento.date() and _clase_en_horario(clase, momento),
+                'proxima': datetime.combine(clase.fecha, clase.hora_inicio) > momento.replace(tzinfo=None),
+            }
+            for clase in clases
+        ],
+    })
+
+
+def clases_registro_view(request):
+    if request.method != 'GET':
+        return JsonResponse({'error': 'Método no permitido.'}, status=405)
+
+    momento = timezone.localtime(timezone=ZONA_HORARIA_CLASE_SALA)
+    try:
+        fecha = datetime.strptime(request.GET['fecha'], '%Y-%m-%d').date() if 'fecha' in request.GET else momento.date()
+    except ValueError:
+        return JsonResponse({'error': 'Selecciona una fecha válida.'}, status=400)
+    return _respuesta_clases_registro(_clases_para_registro(fecha), momento)
+
+
+def buscar_clases_registro_view(request):
+    if request.method != 'GET':
+        return JsonResponse({'error': 'Método no permitido.'}, status=405)
+
+    cuenta = request.GET.get('docente', '').strip()
+    grupo = request.GET.get('grupo', '').strip()
+    materia = request.GET.get('materia', '').strip()
+    if not any((cuenta, grupo, materia)):
+        return JsonResponse({'error': 'Indica al menos un dato para buscar la clase.'}, status=400)
+    if cuenta and not _es_numero_cuenta(cuenta):
+        return JsonResponse({
+            'error': 'El número de cuenta debe contener únicamente números.',
+        }, status=400)
+
+    momento = timezone.localtime(timezone=ZONA_HORARIA_CLASE_SALA)
+    clases = _clases_para_registro(momento.date())
+    if cuenta:
+        clases = clases.filter(docente__matricula__icontains=cuenta)
+    if grupo:
+        clases = clases.filter(grupo__nombre_grupo__icontains=grupo)
+    if materia:
+        clases = clases.filter(materia__nombre_materia__icontains=materia)
+    return _respuesta_clases_registro(clases, momento)
+
+
+def alumnos_clase_registro_view(request):
+    if request.method != 'GET':
+        return JsonResponse({'error': 'Método no permitido.'}, status=405)
+
+    try:
+        clase_id = int(request.GET.get('clase', ''))
+    except (TypeError, ValueError):
+        return JsonResponse({'error': 'Selecciona una clase válida.'}, status=400)
+    momento = timezone.localtime(timezone=ZONA_HORARIA_CLASE_SALA)
+    clase = Clase.objects.filter(
+        pk=clase_id, fecha=momento.date(),
+    ).select_related('grupo', 'materia', 'docente').first()
+    if clase is None:
+        return JsonResponse({'error': 'No se encontró una clase registrada para hoy.'}, status=404)
+    if not _clase_en_horario(clase, momento):
+        return JsonResponse({
+            'error': 'La clase no puede registrarse fuera de su horario.',
+        }, status=409)
+
+    equipos = _ordenar_equipos_por_numero(_equipos_disponibles('Sala'))
+    return JsonResponse({
+        'alumnos': _alumnos_grupo_sala(clase.grupo_id),
+        'equipos': [{'id': equipo.pk, 'nombre': equipo.no_equipo} for equipo in equipos],
+    })
+
+
+def _alumnos_grupo_sala(grupo_id):
+    alumnos = Persona.objects.con_perfiles('Alumno').filter(
+        grupo_id=grupo_id,
+    ).order_by('apellidos', 'nombre')
+    return [
+        {
+            'id': alumno.pk,
+            'matricula': alumno.matricula or '',
+            'nombre': f'{alumno.nombre} {alumno.apellidos}'.strip(),
+        }
+        for alumno in alumnos
+    ]
+
+
+def alumnos_clase_manual_sala_view(request):
+    if request.method != 'GET':
+        return JsonResponse({'error': 'Método no permitido.'}, status=405)
+
+    try:
+        carrera_id = _id_formulario(request.GET, 'carrera')
+        grupo_id = _id_formulario(request.GET, 'grupo')
+        materia_id = _id_formulario(request.GET, 'materia')
+    except ValidationError:
+        return JsonResponse({'error': 'Selecciona la carrera, el grupo y la materia.'}, status=400)
+
+    grupo = Grupo.objects.filter(pk=grupo_id, carrera_id=carrera_id).first()
+    if grupo is None:
+        return JsonResponse({'error': 'El grupo seleccionado no corresponde a la carrera.'}, status=400)
+    if not Materia.objects.filter(pk=materia_id, carrera_id=carrera_id).exists():
+        return JsonResponse({'error': 'La materia seleccionada no corresponde a la carrera.'}, status=400)
+
+    return JsonResponse({'alumnos': _alumnos_grupo_sala(grupo.pk)})
+
+
+def eventos_registro_view(request):
+    if request.method != 'GET':
+        return JsonResponse({'error': 'Método no permitido.'}, status=405)
+
+    eventos = [
+        evento
+        for evento in EventoTallerConferencia.objects.filter(
+            fecha=timezone.localdate(),
+        ).order_by('hora_inicio')
+        if _esta_en_horario(evento.hora_inicio, evento.hora_fin)
+    ]
+    return JsonResponse({
+        'eventos': [
+            {
+                'id': evento.pk,
+                'nombre': (
+                    f'{evento.nombre_evento} · '
+                    f'{evento.hora_inicio:%H:%M}–{evento.hora_fin:%H:%M}'
+                ),
+            }
+            for evento in eventos
+        ],
+    })
+
+
+def alumnos_busqueda_view(request):
+    if request.method != 'GET':
+        return JsonResponse({'encontrado': False, 'error': 'Método no permitido.'}, status=405)
+
+    cuenta = request.GET.get('cuenta', '').strip()
+    if not cuenta:
+        return JsonResponse({'encontrado': False, 'error': 'Ingresa el número de cuenta del alumno.'}, status=400)
+    if not _es_numero_cuenta(cuenta):
+        return JsonResponse({
+            'encontrado': False,
+            'error': 'El número de cuenta debe contener únicamente números.',
+        }, status=400)
+    alumno = Persona.objects.con_perfiles('Alumno').filter(matricula=cuenta).first()
+    if alumno is None:
+        return JsonResponse({'encontrado': False, 'error': 'No se encontró un alumno con ese número de cuenta.'}, status=404)
+    return JsonResponse({
+        'encontrado': True,
+        'persona_id': alumno.pk,
+        'nombre': f'{alumno.nombre} {alumno.apellidos}'.strip(),
+    })
+
+
+def equipos_sala_view(request):
+    if request.method != 'GET':
+        return JsonResponse({'error': 'Método no permitido.'}, status=405)
+    equipos = Equipo.objects.filter(lugar='Sala')
+    if request.GET.get('todos') != '1':
+        equipos = _equipos_disponibles('Sala')
+    equipos = _ordenar_equipos_por_numero(equipos)
+    return JsonResponse({
+        'equipos': [
+            {
+                'id': equipo.pk,
+                'nombre': equipo.no_equipo,
+                'bien_patrimonial': equipo.no_bien_patrimonial or '',
+            }
+            for equipo in equipos
+        ],
+    })
+
+
+def _id_formulario(data, campo, requerido=True):
+    valor = data.get(campo, '')
+    if not valor and not requerido:
+        return None
+    try:
+        return int(valor)
+    except (TypeError, ValueError):
+        raise ValidationError(f'El campo {campo} debe contener un identificador válido.')
+
+
+def _esta_en_horario(hora_inicio, hora_fin, margen_inicio_minutos=5):
+    ahora = timezone.localtime().time()
+    hoy = timezone.localdate()
+    inicio_permitido = (
+        datetime.combine(hoy, hora_inicio) - timedelta(minutes=margen_inicio_minutos)
+    ).time()
+    return inicio_permitido <= ahora <= hora_fin
+
+
+def _crear_registro(request, persona=None, externo=None, equipo=None, clase=None, evento=None,
+                    tipo_registro=None, motivo_uso=None):
+    momento = timezone.localtime()
+    registro = Registro(
+        modulo='Sala_Computo',
+        tipo_registro=tipo_registro,
+        motivo_uso=motivo_uso,
+        fecha=timezone.localdate(),
+        hora_entrada=momento.time(),
+        persona=persona,
+        externo=externo,
+        equipo=equipo,
+        clase=clase,
+        evento=evento,
+        registrado_por=request.user if request.user.is_authenticated else None,
+    )
+    registro.save()
+    return registro
+
+
+def _registros_sala_por_externo(nombre, apellidos, institucion):
+    registros = Registro.objects.filter(
+        modulo='Sala_Computo',
+        externo__nombre__iexact=nombre,
+        externo__apellidos__iexact=apellidos,
+    )
+    if institucion:
+        return registros.filter(externo__institucion__iexact=institucion)
+    return registros.filter(
+        Q(externo__institucion__isnull=True)
+        | Q(externo__institucion=''),
+    )
+
+
+def registrar_entrada_view(request):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Método no permitido.'}, status=405)
+
+    tipo = request.POST.get('tipo', '')
+    try:
+        equipo_id = _id_formulario(request.POST, 'equipo_id', requerido=False)
+        with transaction.atomic():
+            equipo = None
+
+            if tipo == 'visita':
+                persona_id = _id_formulario(request.POST, 'persona_id')
+                persona = Persona.objects.select_for_update().con_perfiles('Alumno').filter(pk=persona_id).first()
+                if persona is None:
+                    return JsonResponse({'error': 'No se encontró al alumno seleccionado.'}, status=404)
+                if Registro.objects.filter(
+                    modulo='Sala_Computo',
+                    persona=persona,
+                    fecha=timezone.localdate(),
+                    hora_salida__isnull=True,
+                ).exists():
+                    return JsonResponse({
+                        'error': 'La persona ya tiene una sesión activa en Sala de Cómputo.',
+                    }, status=409)
+                if equipo_id is not None:
+                    equipo = _equipos_disponibles('Sala').select_for_update().filter(
+                        pk=equipo_id,
+                    ).first()
+                    if equipo is None:
+                        return JsonResponse({
+                            'error': 'El equipo seleccionado ya no está disponible.',
+                        }, status=409)
+                registro = _crear_registro(
+                    request, persona=persona, equipo=equipo,
+                    tipo_registro='Visita', motivo_uso='Visita',
+                )
+            elif tipo == 'evento':
+                evento_id = _id_formulario(request.POST, 'evento_id')
+                evento = EventoTallerConferencia.objects.select_for_update().filter(
+                    pk=evento_id, fecha=timezone.localdate(),
+                ).first()
+                if evento is None:
+                    return JsonResponse({'error': 'No se encontró un evento vigente para hoy.'}, status=404)
+                if not _esta_en_horario(evento.hora_inicio, evento.hora_fin):
+                    return JsonResponse({
+                        'error': 'El evento no puede registrarse fuera de su horario.',
+                    }, status=409)
+                nombre = request.POST.get('nombre', '').strip()
+                apellidos = request.POST.get('apellidos', '').strip()
+                institucion = request.POST.get('institucion', '').strip()
+                if not nombre or not apellidos:
+                    return JsonResponse({'error': 'Captura nombre y apellidos del asistente.'}, status=400)
+                asistentes_previos = _registros_sala_por_externo(
+                    nombre,
+                    apellidos,
+                    institucion,
+                ).filter(evento=evento)
+                if asistentes_previos.exists():
+                    return JsonResponse({
+                        'error': 'Esta persona ya está registrada para el evento.',
+                    }, status=409)
+                sesiones_activas = _registros_sala_por_externo(
+                    nombre,
+                    apellidos,
+                    institucion,
+                ).filter(fecha=timezone.localdate(), hora_salida__isnull=True)
+                if sesiones_activas.exists():
+                    return JsonResponse({
+                        'error': 'La persona ya tiene una sesión activa en Sala de Cómputo.',
+                    }, status=409)
+                if equipo_id is not None:
+                    equipo = _equipos_disponibles('Sala').select_for_update().filter(
+                        pk=equipo_id,
+                    ).first()
+                    if equipo is None:
+                        return JsonResponse({
+                            'error': 'El equipo seleccionado ya no está disponible.',
+                        }, status=409)
+                externo = Externo(nombre=nombre, apellidos=apellidos, institucion=institucion or None)
+                externo.full_clean()
+                externo.save()
+                registro = _crear_registro(
+                    request, externo=externo, equipo=equipo,
+                    evento=evento, tipo_registro='Evento', motivo_uso='Visita',
+                )
+            else:
+                return JsonResponse({'error': 'El tipo de entrada no es válido.'}, status=400)
+    except ValidationError as error:
+        return JsonResponse({'error': '; '.join(error.messages)}, status=400)
+    except IntegrityError:
+        return JsonResponse({'error': 'No se pudo guardar la entrada por un conflicto de datos.'}, status=409)
+
+    return JsonResponse({'guardado': True, 'registro_id': registro.pk})
+
+
+def registrar_asistencia_view(request):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Método no permitido.'}, status=405)
+
+    try:
+        clase_id = _id_formulario(request.POST, 'clase_id')
+        asistencias = json.loads(request.POST.get('asistencias', ''))
+        if not isinstance(asistencias, list) or not asistencias:
+            raise ValidationError('Selecciona al menos un alumno para registrar.')
+        with transaction.atomic():
+            momento = timezone.localtime(timezone=ZONA_HORARIA_CLASE_SALA)
+            clase = Clase.objects.select_for_update().filter(
+                pk=clase_id, fecha=momento.date(),
+            ).select_related('grupo').first()
+            if clase is None:
+                return JsonResponse({'error': 'La clase seleccionada ya no está disponible.'}, status=404)
+            if not _clase_en_horario(clase, momento):
+                return JsonResponse({
+                    'error': 'La clase no puede registrarse fuera de su horario.',
+                }, status=409)
+
+            alumnos = {
+                alumno.pk: alumno
+                for alumno in Persona.objects.con_perfiles('Alumno').filter(grupo_id=clase.grupo_id)
+            }
+            marcados = {}
+            for item in asistencias:
+                alumno_id = int(item.get('alumno_id'))
+                if alumno_id in marcados or alumno_id not in alumnos:
+                    raise ValidationError('La lista contiene alumnos duplicados o ajenos al grupo.')
+                estado = item.get('estado')
+                if estado not in ('Asistió', 'Falta'):
+                    raise ValidationError('Selecciona Asistió o Falta para cada alumno.')
+                marcados[alumno_id] = (estado, item.get('equipo_id') or None)
+            if set(marcados) != set(alumnos):
+                raise ValidationError('Registra asistencia o falta para todos los alumnos del grupo.')
+            if Asistencia.objects.filter(clase=clase, alumno_id__in=marcados).exists():
+                return JsonResponse({'error': 'Ya existe asistencia registrada para esta clase.'}, status=409)
+            alumnos_presentes_ids = [
+                alumno_id
+                for alumno_id, (estado, _) in marcados.items()
+                if estado == 'Asistió'
+            ]
+            list(
+                Persona.objects.select_for_update()
+                .filter(pk__in=alumnos_presentes_ids)
+                .order_by('pk')
+            )
+            if Registro.objects.filter(
+                modulo='Sala_Computo',
+                persona_id__in=alumnos_presentes_ids,
+                fecha=timezone.localdate(),
+                hora_salida__isnull=True,
+            ).exists():
+                return JsonResponse({
+                    'error': 'Una o más personas ya tienen una sesión activa en Sala de Cómputo.',
+                }, status=409)
+
+            for alumno_id, (estado, equipo_id) in marcados.items():
+                alumno = alumnos[alumno_id]
+                equipo = None
+                registro = None
+                if estado == 'Asistió':
+                    if equipo_id:
+                        equipo = _equipos_disponibles('Sala').select_for_update().filter(
+                            pk=int(equipo_id),
+                        ).first()
+                        if equipo is None:
+                            raise ValidationError('Uno de los equipos seleccionados ya no está disponible.')
+                    registro = _crear_registro(
+                        request, persona=alumno, equipo=equipo, clase=clase,
+                        tipo_registro='Clase', motivo_uso='Clase',
+                    )
+                Asistencia.objects.create(
+                    clase=clase, alumno=alumno, estado=estado,
+                    equipo=equipo, registro=registro,
+                )
+    except (ValidationError, ValueError, TypeError, json.JSONDecodeError) as error:
+        mensaje = '; '.join(error.messages) if isinstance(error, ValidationError) else str(error)
+        return JsonResponse({'error': mensaje}, status=400)
+    except IntegrityError:
+        return JsonResponse({'error': 'No se pudo guardar la asistencia por un conflicto de datos.'}, status=409)
+
+    return JsonResponse({'guardado': True, 'total': len(asistencias)})
+
+
+def buscar_salida_view(request):
+    if request.method != 'GET':
+        return JsonResponse({'encontrado': False, 'error': 'Método no permitido.'}, status=405)
+    cuenta = request.GET.get('cuenta', '').strip()
+    folio = request.GET.get('folio', '').strip()
+    filtros = Registro.objects.filter(
+        modulo='Sala_Computo',
+        fecha=timezone.localdate(),
+        hora_salida__isnull=True,
+    )
+    if folio:
+        try:
+            if folio[:2].lower() == 'r-':
+                folio = folio[2:]
+            filtros = filtros.filter(pk=int(folio))
+        except ValueError:
+            return JsonResponse({'encontrado': False, 'error': 'Ingresa un folio válido, por ejemplo R-123.'}, status=400)
+    elif cuenta:
+        if not _es_numero_cuenta(cuenta):
+            return JsonResponse({
+                'encontrado': False,
+                'error': 'El número de cuenta debe contener únicamente números.',
+            }, status=400)
+        filtros = filtros.filter(persona__matricula=cuenta)
+    else:
+        return JsonResponse({'encontrado': False, 'error': 'Ingresa tu número de cuenta o folio de entrada.'}, status=400)
+
+    registros = list(
+        filtros.select_related('persona', 'externo', 'equipo').order_by('-fecha', '-hora_entrada')[:2]
+    )
+    if not registros:
+        return JsonResponse({'encontrado': False, 'error': 'No se encontró una entrada activa para esos datos.'}, status=404)
+    if len(registros) > 1:
+        return JsonResponse({'encontrado': False, 'error': 'Hay más de una entrada activa; solicita apoyo al encargado.'}, status=409)
+    registro = registros[0]
+    return JsonResponse({
+        'encontrado': True,
+        'registro_id': registro.pk,
+        'nombre': (
+            f'{registro.persona.nombre} {registro.persona.apellidos}'.strip()
+            if registro.persona_id else
+            f'{registro.externo.nombre} {registro.externo.apellidos}'.strip()
+        ),
+        'cuenta': registro.persona.matricula or '' if registro.persona_id else '',
+        'entrada': registro.hora_entrada.strftime('%H:%M'),
+        'tipo': registro.tipo_registro or 'Sin tipo',
+        'equipo': registro.equipo.no_equipo if registro.equipo else 'Sin equipo',
+    })
+
+
+def registrar_salida_view(request):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Método no permitido.'}, status=405)
+    try:
+        registro_id = _id_formulario(request.POST, 'registro_id')
+        with transaction.atomic():
+            registro = Registro.objects.select_for_update().filter(
+                pk=registro_id, modulo='Sala_Computo',
+                fecha=timezone.localdate(), hora_salida__isnull=True,
+            ).first()
+            if registro is None:
+                return JsonResponse({'error': 'La entrada ya fue cerrada o no existe.'}, status=404)
+            registro.hora_salida = timezone.localtime().time()
+            registro.save()
+    except ValidationError as error:
+        return JsonResponse({'error': '; '.join(error.messages)}, status=400)
+    return JsonResponse({'guardado': True, 'hora_salida': registro.hora_salida.strftime('%H:%M')})
+
+
+def historial_equipo_view(request):
+    if request.method != 'GET':
+        return JsonResponse({'error': 'Método no permitido.'}, status=405)
+    try:
+        equipo_id = _id_formulario(request.GET, 'equipo_id')
+    except ValidationError as error:
+        return JsonResponse({'error': '; '.join(error.messages)}, status=400)
+    fecha = request.GET.get('fecha', '')
+    fecha_desde = request.GET.get('fecha_desde', fecha)
+    fecha_hasta = request.GET.get('fecha_hasta', fecha)
+    tipo = request.GET.get('tipo', '').strip()
+    try:
+        inicio = datetime.fromisoformat(fecha_desde).date()
+        fin = datetime.fromisoformat(fecha_hasta).date()
+    except (TypeError, ValueError):
+        return JsonResponse({'error': 'Selecciona un rango de fechas válido.'}, status=400)
+    if inicio > fin:
+        return JsonResponse({'error': 'La fecha inicial debe ser anterior o igual a la fecha final.'}, status=400)
+
+    registros = Registro.objects.filter(
+        modulo='Sala_Computo',
+        equipo_id=equipo_id,
+        fecha__range=(inicio, fin),
+    ).select_related('persona', 'externo').order_by('fecha', 'hora_entrada', 'pk')
+    if tipo:
+        registros = registros.filter(tipo_registro=tipo.title())
+    return JsonResponse({
+        'registros': [
+            {
+                'id': registro.pk,
+                'tipo': registro.tipo_registro or '',
+                'persona': (
+                    f'{registro.persona.nombre} {registro.persona.apellidos}'.strip()
+                    if registro.persona_id else
+                    f'{registro.externo.nombre} {registro.externo.apellidos}'.strip()
+                ),
+                'cuenta': registro.persona.matricula if registro.persona_id else '',
+                'fecha': registro.fecha.isoformat(),
+                'hora': registro.hora_entrada.strftime('%H:%M'),
+            }
+            for registro in registros
+        ],
+    })
+
+
+def registrar_incidencia_view(request):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Método no permitido.'}, status=405)
+    try:
+        equipo_id = _id_formulario(request.POST, 'equipo_id')
+        equipo = Equipo.objects.filter(pk=equipo_id, lugar='Sala').first()
+        if equipo is None:
+            return JsonResponse({'error': 'No se encontró el equipo afectado en la Sala de Cómputo.'}, status=404)
+        # La pantalla actual solo captura equipo y descripción. Los datos del
+        # objeto no capturados permanecen NULL; no se deducen del uso anterior.
+        falla = BitacoraFalla(
+            equipo=equipo,
+            usuario_sistema=request.user if request.user.is_authenticated else None,
+            descripcion_falla=request.POST.get('descripcion', '').strip(),
+        )
+        falla.save()
+    except ValidationError as error:
+        return JsonResponse({'error': '; '.join(error.messages)}, status=400)
+    return JsonResponse({'guardado': True, 'incidencia_id': falla.pk})
+
+
 def buscar_ponente_sala_view(request):
-    return render(request, 'inicio/buscar_ponente_sala.html')   
+    if request.method != 'GET':
+        return JsonResponse({'encontrado': False, 'error': 'Método no permitido.'}, status=405)
+
+    cuenta = request.GET.get('cuenta', '').strip()
+    if not cuenta:
+        return JsonResponse({'encontrado': False, 'error': 'Ingresa el número de cuenta del ponente.'}, status=400)
+    if not _es_numero_cuenta(cuenta):
+        return JsonResponse({
+            'encontrado': False,
+            'error': 'El número de cuenta debe contener únicamente números.',
+        }, status=400)
+
+    persona = Persona.objects.con_perfiles('Administrador', 'Docente').filter(
+        matricula=cuenta,
+    ).first()
+    if persona is None:
+        return JsonResponse({
+            'encontrado': False,
+            'error': 'No se encontró un administrador o docente con ese número de cuenta.',
+        }, status=404)
+
+    return JsonResponse({
+        'encontrado': True,
+        'persona_id': persona.pk,
+        'nombre': f'{persona.nombre} {persona.apellidos}'.strip(),
+    })
+
+@login_required
+@user_passes_test(es_admin_general, login_url='homePage')
+def auditoria_reportes_view(request):
+    # Lógica para la vista de auditoría y reportes
+    return render(request, 'inicio/auditoria_reportes.html')
+# ==================================================
+# MÓDULO AUTOACCESO
+# ==================================================
+
+@login_required
+def autoacceso_view(request):
+
+    if not (
+        request.user.is_superuser
+        or request.user.mod_auto_acceso
+    ):
+        messages.error(
+            request,
+            "No tienes permisos para acceder al módulo AutoAcceso."
+        )
+        return redirect('homePage')
+
+    if request.method == 'POST':
+        datos_formulario = request.POST.copy()
+        motivo_ui = datos_formulario.get('motivo_uso', '')
+        datos_formulario['motivo_uso'] = {
+            'visita': 'Visita',
+            'conversacion': 'Conversacion',
+        }.get(motivo_ui, motivo_ui)
+        form = AutoAccesoForm(datos_formulario)
+
+        if not form.is_valid():
+            errores = [
+                str(error)
+                for errores_campo in form.errors.values()
+                for error in errores_campo
+            ]
+            return JsonResponse({'error': ' '.join(errores)}, status=400)
+
+        necesita_equipo = request.POST.get('aaNecesitaEquipo')
+        if necesita_equipo not in ('si', 'no'):
+            return JsonResponse(
+                {'error': 'Indica si necesitas equipo de cómputo.'},
+                status=400,
+            )
+
+        equipo_id = request.POST.get('numero_equipo', '').strip()
+        if necesita_equipo == 'si' and not equipo_id.isdecimal():
+            return JsonResponse(
+                {'error': 'Selecciona un equipo disponible.'},
+                status=400,
+            )
+
+        equipo = None
+        try:
+            with transaction.atomic():
+                if necesita_equipo == 'si':
+                    equipo = _equipos_disponibles('Auto Acceso').select_for_update().filter(
+                        pk=equipo_id,
+                    ).first()
+                    if equipo is None:
+                        return JsonResponse(
+                            {'error': 'El equipo seleccionado ya no está disponible.'},
+                            status=409,
+                        )
+
+                ahora = timezone.localtime()
+                registro = Registro(
+                    modulo='Auto_Acceso',
+                    motivo_uso=form.cleaned_data['motivo_uso'],
+                    fecha=ahora.date(),
+                    hora_entrada=ahora.time(),
+                    persona=form.cleaned_data['alumno'],
+                    equipo=equipo,
+                    observaciones=request.POST.get(
+                        'descripcion_actividad',
+                        '',
+                    ).strip(),
+                    registrado_por=request.user,
+                )
+                registro.save()
+        except ValidationError as error:
+            return JsonResponse(
+                {'error': ' '.join(error.messages)},
+                status=409 if equipo is not None else 400,
+            )
+
+        return JsonResponse(
+            {'message': 'La entrada de Auto Acceso se registró correctamente.'},
+            status=201,
+        )
+
+    equipos_autoacceso = Equipo.objects.filter(lugar='Auto Acceso')
+    equipos_disponibles = _ordenar_equipos_por_numero(
+        _equipos_disponibles('Auto Acceso')
+    )
+    equipos_total = equipos_autoacceso.count()
+    equipos_ocupados = _contar_equipos_ocupados(equipos_autoacceso)
+
+    return render(
+        request,
+        'inicio/AutoAcceso/autoacceso.html',
+        {
+            'equipos_autoacceso': equipos_disponibles,
+            'carreras': Carrera.objects.order_by('nombre_carrera'),
+            'materias': Materia.objects.select_related('carrera').order_by('nombre_materia'),
+            'grupos': Grupo.objects.order_by(
+                'carrera_id', 'nombre_grupo', 'semestre', 'turno',
+            ),
+            'equipos_total': equipos_total,
+            'equipos_ocupados': equipos_ocupados,
+            'equipos_disponibles': len(equipos_disponibles),
+            'equipos_ocupados_porcentaje': (
+                round(equipos_ocupados * 100 / equipos_total)
+                if equipos_total else 0
+            ),
+        },
+    )
+
+
+@login_required
+@user_passes_test(puede_acceder_auto_acceso, login_url='homePage')
+def materias_autoacceso_carrera_view(request):
+    if request.method != 'GET':
+        return JsonResponse({'error': 'Método no permitido.'}, status=405)
+
+    carrera_id = request.GET.get('carrera', '').strip()
+    if not carrera_id.isdecimal():
+        return JsonResponse({'error': 'Selecciona una carrera válida.'}, status=400)
+
+    carrera = Carrera.objects.filter(pk=carrera_id).first()
+    if carrera is None:
+        return JsonResponse({'error': 'No se encontró la carrera seleccionada.'}, status=404)
+
+    return JsonResponse({
+        'materias': [
+            {'id': materia.pk, 'nombre': materia.nombre_materia}
+            for materia in Materia.objects.filter(carrera=carrera).order_by(
+                'nombre_materia',
+            )
+        ],
+    })
+
+
+@login_required
+@user_passes_test(puede_acceder_auto_acceso, login_url='homePage')
+def alumnos_autoacceso_grupo_view(request):
+    if request.method != 'GET':
+        return JsonResponse({'error': 'Método no permitido.'}, status=405)
+
+    carrera_id = request.GET.get('carrera', '').strip()
+    materia_id = request.GET.get('materia', '').strip()
+    grupo_texto = request.GET.get('grupo', '').strip()
+    if not carrera_id.isdecimal() or not materia_id.isdecimal() or not grupo_texto:
+        return JsonResponse({
+            'error': 'Selecciona carrera y materia e indica el grupo.',
+        }, status=400)
+
+    carrera = Carrera.objects.filter(pk=carrera_id).first()
+    materia = Materia.objects.filter(pk=materia_id, carrera_id=carrera_id).first()
+    if carrera is None or materia is None:
+        return JsonResponse({
+            'error': 'La materia seleccionada no corresponde a la carrera.',
+        }, status=400)
+
+    grupos = list(Grupo.objects.filter(carrera=carrera))
+    grupos_coincidentes = [
+        grupo for grupo in grupos
+        if grupo.nombre_grupo.casefold() == grupo_texto.casefold()
+        or str(grupo).casefold() == grupo_texto.casefold()
+    ]
+    if not grupos_coincidentes:
+        return JsonResponse({'error': 'No se encontró el grupo en esa carrera.'}, status=404)
+    if len(grupos_coincidentes) > 1:
+        return JsonResponse({
+            'error': 'Hay varios grupos con ese nombre. Especifica semestre y turno.',
+        }, status=409)
+
+    grupo = grupos_coincidentes[0]
+    alumnos = Persona.objects.con_perfiles('Alumno').filter(
+        grupo=grupo,
+    ).select_related('carrera', 'grupo').order_by(
+        'apellidos', 'nombre',
+    ).distinct()
+    return JsonResponse({
+        'alumnos': [
+            {
+                'id': alumno.pk,
+                'matricula': alumno.matricula or '',
+                'nombre': f'{alumno.nombre} {alumno.apellidos}'.strip(),
+                'carrera': alumno.carrera.nombre_carrera if alumno.carrera_id else '',
+                'grupo': str(grupo),
+            }
+            for alumno in alumnos
+        ],
+        'grupo': str(grupo),
+        'carrera': carrera.nombre_carrera,
+        'materia': materia.nombre_materia,
+    })

@@ -1,0 +1,681 @@
+<header class="sala-computo-heading sala-view-heading">
+    <div>
+        <p class="sala-computo-eyebrow">Registro de clase</p>
+        <h1 id="claseFormTitle" tabindex="-1">Agendar clase</h1>
+        <p class="sala-computo-subtitle">Selecciona la carrera, materia, grupo y horario que se reservará.</p>
+    </div>
+    <button class="sala-back-btn" type="button" onclick="volverASeleccionAgendar()">
+        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Elegir otra opción
+    </button>
+</header>
+
+<section class="sala-form-panel sala-form-panel--class sala-form-panel--schedule" aria-labelledby="claseFormTitle">
+    <form class="sala-registration-form" method="post" data-confirm-submit data-confirm-action="registrar la clase" data-confirm-message="¿Confirmas que deseas registrar la clase?">
+        {% csrf_token %}
+        <input type="hidden" name="categoria" value="clase">
+        <div class="sala-class-type-badge"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Tipo: Clase regular</div>
+        {% if clase_form.non_field_errors %}
+        <div class="sala-form-errors" role="alert">{{ clase_form.non_field_errors }}</div>
+        {% endif %}
+        <div class="sala-form-grid">
+            {% for field in clase_form %}
+                {% if field.name == 'fecha' or field.name == 'fecha_fin_repeticion' %}
+                <div class="sala-form-field{% if field.errors %} has-error{% endif %}" data-date-picker>
+                    {{ field }}
+                    <label class="sala-form-label" for="{{ field.id_for_label }}-trigger">
+                        {% if field.name == 'fecha' %}Fecha de inicio{% else %}Repetir hasta{% endif %}
+                    </label>
+                    <button id="{{ field.id_for_label }}-trigger" class="sala-date-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" data-date-trigger>
+                        <span data-date-label>Selecciona una fecha</span>
+                        <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+                    </button>
+                    <div class="sala-calendar-popover" role="dialog" aria-label="Seleccionar fecha" hidden>
+                        <div class="sala-calendar-heading">
+                            <button class="sala-calendar-nav" type="button" aria-label="Mes anterior" data-calendar-prev><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+                            <strong data-calendar-title></strong>
+                            <button class="sala-calendar-nav" type="button" aria-label="Mes siguiente" data-calendar-next><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                        </div>
+                        <div class="sala-calendar-weekdays" aria-hidden="true">
+                            <span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>
+                        </div>
+                        <div class="sala-calendar-days" data-calendar-days></div>
+                    </div>
+                    <span class="sala-field-error" data-date-error hidden></span>
+                    {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
+                </div>
+                {% elif field.is_hidden %}
+                {{ field }}
+                {% elif field.name == 'carrera' or field.name == 'grupo' %}
+                <div class="sala-form-field{% if field.errors %} has-error{% endif %}">
+                    <label for="{{ field.name }}Busqueda">{{ field.label }}</label>
+                    <div class="sala-search-select" data-search-select>
+                        <input id="{{ field.name }}Busqueda" class="sala-form-control" type="search" placeholder="Primero busca al docente" autocomplete="off" disabled required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ field.name }}Opciones">
+                        <div id="{{ field.name }}Opciones" class="sala-search-select-options" role="listbox" hidden></div>
+                    </div>
+                    <div hidden aria-hidden="true">{{ field }}</div>
+                    {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
+                </div>
+                {% elif field.name == 'materia' %}
+                <div class="sala-form-field{% if field.errors %} has-error{% endif %}">
+                    <label for="materiaBusqueda">{{ field.label }}</label>
+                    <div class="sala-search-select" data-materia-search-select>
+                        <input id="materiaBusqueda" class="sala-form-control" type="search" placeholder="Primero busca al docente" autocomplete="off" disabled required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="materiasDisponibles" aria-describedby="materiaBusquedaAyuda">
+                        <div id="materiasDisponibles" class="sala-search-select-options" role="listbox" hidden></div>
+                    </div>
+                    <span id="materiaBusquedaAyuda" class="sala-field-hint">Escribe para buscar y selecciona una materia.</span>
+                    <div hidden aria-hidden="true">{{ field }}</div>
+                    {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
+                </div>
+                {% elif field.name == 'hora_inicio' or field.name == 'hora_fin' %}
+                <div class="sala-form-field{% if field.errors %} has-error{% endif %}">
+                    <span class="sala-form-label">{{ field.label }}</span>
+                    <div class="sala-time-picker" data-time-picker>
+                        {{ field }}
+                        {% include 'inicio/Sala_Computo/selector_hora.html' with titulo=field.label only %}
+                    </div>
+                    <span class="sala-field-error" data-time-error hidden></span>
+                    {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
+                </div>
+                {% elif field.name == 'dias_repeticion' %}
+                <fieldset class="sala-form-field sala-weekday-field{% if field.errors %} has-error{% endif %}">
+                    <legend class="sala-form-label">{{ field.label }}</legend>
+                    <p class="sala-field-hint">La clase se reservará cada semana en los días seleccionados.</p>
+                    <div class="sala-weekday-options">
+                        {% for checkbox in field %}
+                        <label class="sala-weekday-option">
+                            {{ checkbox.tag }}
+                            <span>{{ checkbox.choice_label }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
+                </fieldset>
+                {% else %}
+                <div class="sala-form-field{% if field.name == 'numero_cuenta_docente' %} sala-teacher-lookup-field{% endif %}{% if field.errors %} has-error{% endif %}">
+                    {{ field.label_tag }}
+                    {% if field.name == 'numero_cuenta_docente' %}<div class="sala-account-search-row">{% endif %}
+                    {{ field }}
+                    {% if field.name == 'numero_cuenta_docente' %}
+                    <button class="sala-search-teacher-btn" type="button" data-buscar-docente aria-label="Buscar docente" title="Buscar docente">
+                        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    </button>
+                    </div>
+                    <div class="sala-docente-name-field">
+                        <label for="docenteNombre">Nombre del docente</label>
+                        <input id="docenteNombre" class="sala-form-control" type="text" data-docente-name readonly placeholder="Se completará al buscar por cuenta" aria-live="polite">
+                    </div>
+                    <span id="docenteLookupFeedback" class="sala-field-hint" role="status" aria-live="polite">Busca al docente por su número de cuenta.</span>
+                    {% endif %}
+                    {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
+                </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+        <div class="sala-form-actions">
+            <button class="sala-form-submit" type="submit">
+                <i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Registrar clase
+            </button>
+        </div>
+    </form>
+</section>
+
+<script>
+    (function() {
+        const cuentaInput = document.querySelector('[data-docente-lookup]');
+        const buscarDocenteButton = document.querySelector('[data-buscar-docente]');
+        const docenteInput = document.querySelector('[data-docente-id]');
+        const nombreDocenteInput = document.querySelector('[data-docente-name]');
+        const carreraSelect = document.querySelector('[data-carrera-select]');
+        const carreraBusqueda = document.getElementById('carreraBusqueda');
+        const carreraOpciones = document.getElementById('carreraOpciones');
+        const materiaSelect = document.querySelector('[data-materia-select]');
+        const materiaBusqueda = document.getElementById('materiaBusqueda');
+        const materiasDisponibles = document.getElementById('materiasDisponibles');
+        const grupoSelect = document.querySelector('[data-grupo-select]');
+        const grupoBusqueda = document.getElementById('grupoBusqueda');
+        const grupoOpciones = document.getElementById('grupoOpciones');
+        const feedback = document.getElementById('docenteLookupFeedback');
+        if (!cuentaInput || !docenteInput || !nombreDocenteInput || !carreraSelect || !materiaSelect || !grupoSelect || !feedback) return;
+
+        materiaSelect.required = false;
+        materiaSelect.tabIndex = -1;
+        materiaSelect.setAttribute('aria-hidden', 'true');
+
+        function crearBuscador(select, input, lista, placeholder, textoBusqueda) {
+            select.required = false;
+            select.tabIndex = -1;
+            select.setAttribute('aria-hidden', 'true');
+            function cerrar() {
+                lista.hidden = true;
+                input.setAttribute('aria-expanded', 'false');
+            }
+            function actualizar() {
+                const valorSeleccionado = select.value;
+                lista.replaceChildren();
+                Array.from(select.options).forEach(function(option) {
+                    if (!option.value) return;
+                    const boton = document.createElement('button');
+                    boton.type = 'button';
+                    boton.className = 'sala-search-select-option';
+                    boton.setAttribute('role', 'option');
+                    boton.dataset.value = option.value;
+                    boton.textContent = option.textContent;
+                    boton.addEventListener('mousedown', function(event) { event.preventDefault(); });
+                    boton.addEventListener('click', function() {
+                        select.value = boton.dataset.value;
+                        input.value = boton.textContent;
+                        input.setCustomValidity('');
+                        cerrar();
+                        select.dispatchEvent(new Event('change', { bubbles: true }));
+                    });
+                    lista.appendChild(boton);
+                });
+                input.disabled = !Array.from(select.options).some(function(option) { return option.value; });
+                input.placeholder = input.disabled ? placeholder : textoBusqueda;
+                select.value = valorSeleccionado;
+                const seleccion = Array.from(select.options).find(function(option) {
+                    return option.value && option.value === select.value;
+                });
+                input.value = seleccion ? seleccion.textContent : '';
+                filtrar();
+            }
+            function filtrar() {
+                const consulta = input.value.trim().toLocaleLowerCase();
+                let visibles = 0;
+                lista.querySelectorAll('[role="option"]').forEach(function(option) {
+                    option.hidden = !option.textContent.toLocaleLowerCase().includes(consulta);
+                    if (!option.hidden) visibles += 1;
+                });
+                let vacio = lista.querySelector('[data-no-results]');
+                if (!vacio) {
+                    vacio = document.createElement('div');
+                    vacio.dataset.noResults = 'true';
+                    vacio.className = 'sala-search-select-empty';
+                    vacio.textContent = 'No se encontraron opciones.';
+                    lista.appendChild(vacio);
+                }
+                vacio.hidden = visibles > 0;
+            }
+            function abrir() {
+                if (input.disabled) return;
+                lista.hidden = false;
+                input.setAttribute('aria-expanded', 'true');
+                filtrar();
+            }
+            input.addEventListener('focus', abrir);
+            input.addEventListener('click', abrir);
+            input.addEventListener('input', function() {
+                abrir();
+                filtrar();
+                const match = Array.from(select.options).find(function(option) {
+                    return option.value && option.textContent === input.value;
+                });
+                select.value = match ? match.value : '';
+                input.setCustomValidity(input.value && !match ? 'Selecciona una opción de la lista.' : '');
+            });
+            input.addEventListener('keydown', function(event) {
+                if (event.key === 'Escape') cerrar();
+                if (event.key === 'ArrowDown' && lista.hidden) abrir();
+                if (event.key === 'Enter' && !lista.hidden) {
+                    const primera = lista.querySelector('[role="option"]:not([hidden])');
+                    if (primera) {
+                        event.preventDefault();
+                        primera.click();
+                    }
+                }
+            });
+            document.addEventListener('click', function(event) {
+                if (!event.target.closest('[data-search-select]')) cerrar();
+            });
+            return actualizar;
+        }
+
+        const actualizarCarrera = crearBuscador(carreraSelect, carreraBusqueda, carreraOpciones, 'Primero busca al docente', 'Busca una carrera');
+        const actualizarGrupo = crearBuscador(grupoSelect, grupoBusqueda, grupoOpciones, 'Primero busca al docente', 'Busca un grupo');
+
+        function sincronizarBuscadorMateria() {
+            materiasDisponibles.replaceChildren();
+            Array.from(materiaSelect.options).forEach(function(option) {
+                if (!option.value) return;
+                const opcion = document.createElement('button');
+                opcion.type = 'button';
+                opcion.className = 'sala-search-select-option';
+                opcion.setAttribute('role', 'option');
+                opcion.dataset.value = option.value;
+                opcion.textContent = option.textContent;
+                opcion.addEventListener('mousedown', function(event) { event.preventDefault(); });
+                opcion.addEventListener('click', function() {
+                    materiaSelect.value = opcion.dataset.value;
+                    materiaBusqueda.value = opcion.textContent;
+                    materiaBusqueda.setCustomValidity('');
+                    cerrarOpcionesMateria();
+                });
+                materiasDisponibles.appendChild(opcion);
+            });
+            materiaBusqueda.disabled = materiaSelect.options.length < 2;
+            materiaBusqueda.value = '';
+            materiaSelect.value = '';
+            materiaBusqueda.placeholder = materiaBusqueda.disabled ? 'Primero busca al docente' : 'Busca una materia';
+            filtrarOpcionesMateria();
+        }
+
+        function abrirOpcionesMateria() {
+            if (materiaBusqueda.disabled) return;
+            materiasDisponibles.hidden = false;
+            materiaBusqueda.setAttribute('aria-expanded', 'true');
+            filtrarOpcionesMateria();
+        }
+
+        function cerrarOpcionesMateria() {
+            materiasDisponibles.hidden = true;
+            materiaBusqueda.setAttribute('aria-expanded', 'false');
+        }
+
+        function filtrarOpcionesMateria() {
+            const consulta = materiaBusqueda.value.trim().toLocaleLowerCase();
+            let visibles = 0;
+            materiasDisponibles.querySelectorAll('[role="option"]').forEach(function(opcion) {
+                const coincide = opcion.textContent.toLocaleLowerCase().includes(consulta);
+                opcion.hidden = !coincide;
+                if (coincide) visibles += 1;
+            });
+            let vacio = materiasDisponibles.querySelector('[data-no-results]');
+            if (!vacio) {
+                vacio = document.createElement('div');
+                vacio.dataset.noResults = 'true';
+                vacio.className = 'sala-search-select-empty';
+                vacio.textContent = 'No se encontraron materias.';
+                materiasDisponibles.appendChild(vacio);
+            }
+            vacio.hidden = visibles > 0;
+        }
+
+        materiaBusqueda.addEventListener('focus', abrirOpcionesMateria);
+        materiaBusqueda.addEventListener('click', abrirOpcionesMateria);
+        materiaBusqueda.addEventListener('input', function() {
+            abrirOpcionesMateria();
+            filtrarOpcionesMateria();
+            const opcion = Array.from(materiaSelect.options).find(function(item) {
+                return item.value && item.textContent === materiaBusqueda.value;
+            });
+            materiaSelect.value = opcion ? opcion.value : '';
+            materiaBusqueda.setCustomValidity(materiaBusqueda.value && !opcion ? 'Selecciona una materia de la lista.' : '');
+        });
+
+        materiaBusqueda.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') cerrarOpcionesMateria();
+            if (event.key === 'ArrowDown' && materiasDisponibles.hidden) abrirOpcionesMateria();
+            if (event.key === 'Enter' && !materiasDisponibles.hidden) {
+                const primeraOpcion = materiasDisponibles.querySelector('[role="option"]:not([hidden])');
+                if (primeraOpcion) {
+                    event.preventDefault();
+                    primeraOpcion.click();
+                }
+            }
+        });
+
+        document.addEventListener('click', function(event) {
+            if (!event.target.closest('[data-materia-search-select]')) cerrarOpcionesMateria();
+        });
+
+        const carrerasDisponibles = Array.from(carreraSelect.options)
+            .filter(function(option) { return option.value; })
+            .map(function(option) { return { id: option.value, nombre: option.textContent }; });
+        actualizarGrupo();
+        let solicitudActual = 0;
+
+        function restaurarCarrerasDisponibles() {
+            carreraSelect.replaceChildren(new Option('Selecciona la carrera', ''));
+            carrerasDisponibles.forEach(function(carrera) {
+                carreraSelect.add(new Option(carrera.nombre, carrera.id));
+            });
+            actualizarCarrera();
+        }
+
+        function resetCatalogos() {
+            materiaSelect.replaceChildren(new Option('Primero busca al docente', ''));
+            sincronizarBuscadorMateria();
+            grupoSelect.replaceChildren(new Option('Primero busca al docente', ''));
+            actualizarGrupo();
+        }
+
+        async function cargarCatalogos(cuenta, carreraId) {
+            resetCatalogos();
+            if (!cuenta || !carreraId) return;
+
+            try {
+                const url = new URL('{% url "catalogos_clase_docente" %}', window.location.origin);
+                url.searchParams.set('cuenta', cuenta);
+                url.searchParams.set('carrera', carreraId);
+                const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                const resultado = await response.json();
+                if (!response.ok) {
+                    feedback.textContent = resultado.error || 'No fue posible cargar las materias y grupos.';
+                    return;
+                }
+
+                materiaSelect.replaceChildren(new Option('Selecciona una materia', ''));
+                resultado.materias.forEach(function(materia) {
+                    materiaSelect.add(new Option(materia.nombre, materia.id));
+                });
+                sincronizarBuscadorMateria();
+                grupoSelect.replaceChildren(new Option('Selecciona un grupo', ''));
+                resultado.grupos.forEach(function(grupo) {
+                    grupoSelect.add(new Option(grupo.nombre, grupo.id));
+                });
+                actualizarGrupo();
+
+                if (!resultado.materias.length || !resultado.grupos.length) {
+                    feedback.textContent = 'El catálogo de esta carrera aún no tiene materias o grupos registrados.';
+                } else {
+                    feedback.textContent = 'Docente, carrera, materias y grupos cargados.';
+                }
+            } catch (error) {
+                feedback.textContent = 'No fue posible cargar las materias y grupos. Intenta nuevamente.';
+            }
+        }
+
+        cuentaInput.addEventListener('input', function() {
+            const soloNumeros = cuentaInput.value.replace(/[^0-9]/g, '');
+            if (cuentaInput.value !== soloNumeros) cuentaInput.value = soloNumeros;
+        });
+
+        cuentaInput.addEventListener('change', async function() {
+            const cuenta = cuentaInput.value.trim();
+            const solicitud = ++solicitudActual;
+            docenteInput.value = '';
+            nombreDocenteInput.value = '';
+            restaurarCarrerasDisponibles();
+            carreraSelect.value = '';
+            resetCatalogos();
+            cuentaInput.setCustomValidity('Ingresa el número de cuenta de un docente registrado.');
+
+            if (!cuenta) {
+                cuentaInput.setCustomValidity('');
+                feedback.textContent = 'Busca al docente por su número de cuenta.';
+                return;
+            }
+
+            feedback.textContent = 'Buscando docente...';
+            try {
+                const url = new URL('{% url "buscar_docente_sala" %}', window.location.origin);
+                url.searchParams.set('cuenta', cuenta);
+                url.searchParams.set('numeric_only', '1');
+                const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                const resultado = await response.json();
+                if (solicitud !== solicitudActual) return;
+
+                if (!response.ok || !resultado.encontrado) {
+                    feedback.textContent = resultado.error || 'No se encontró un docente con ese número de cuenta.';
+                    return;
+                }
+
+                nombreDocenteInput.value = resultado.nombre || '';
+                docenteInput.value = resultado.persona_id;
+                cuentaInput.setCustomValidity('');
+                if (!resultado.carrera_id || !resultado.carrera) {
+                    feedback.textContent = 'Docente encontrado. Selecciona una carrera para cargar sus materias y grupos.';
+                    return;
+                }
+
+                carreraSelect.replaceChildren(new Option(resultado.carrera, resultado.carrera_id));
+                carreraSelect.value = String(resultado.carrera_id);
+                actualizarCarrera();
+                feedback.textContent = 'Docente encontrado: ' + resultado.nombre + '. Cargando su carrera...';
+                await cargarCatalogos(cuenta, resultado.carrera_id);
+            } catch (error) {
+                if (solicitud !== solicitudActual) return;
+                feedback.textContent = 'No fue posible buscar el docente. Intenta nuevamente.';
+            }
+        });
+
+        buscarDocenteButton.addEventListener('click', function() {
+            cuentaInput.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+
+        carreraSelect.addEventListener('change', function() {
+            const cuenta = cuentaInput.value.trim();
+            const carreraId = carreraSelect.value;
+            cargarCatalogos(cuenta, carreraId);
+        });
+    })();
+</script>
+
+<script>
+    (function() {
+        const dateFormat = new Intl.DateTimeFormat('es-MX', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+        });
+        const monthFormat = new Intl.DateTimeFormat('es-MX', {
+            month: 'long',
+            year: 'numeric'
+        });
+
+        function parseDate(value) {
+            if (!value) return null;
+            const parts = value.split('-').map(Number);
+            return new Date(parts[0], parts[1] - 1, parts[2]);
+        }
+
+        function formatIso(date) {
+            return [
+                date.getFullYear(),
+                String(date.getMonth() + 1).padStart(2, '0'),
+                String(date.getDate()).padStart(2, '0')
+            ].join('-');
+        }
+
+        function cerrarPopoverFecha(popover) {
+            if (!popover) return;
+            const trigger = document.querySelector('[aria-controls="' + popover.id + '"]');
+            const pickerField = trigger && trigger.closest('[data-date-picker]');
+            if (!pickerField) return;
+            popover.hidden = true;
+            popover.setAttribute('hidden', '');
+            popover.style.setProperty('display', 'none', 'important');
+            popover.classList.remove('is-viewport-positioned');
+            popover.style.removeProperty('left');
+            popover.style.removeProperty('top');
+            if (popover.parentElement !== pickerField) pickerField.appendChild(popover);
+            trigger.setAttribute('aria-expanded', 'false');
+        }
+
+        function closePicker(picker) {
+            const popover = picker.matches('.sala-calendar-popover')
+                ? picker
+                : document.getElementById(picker.dataset.calendarPopoverId) ||
+                    picker.querySelector('.sala-calendar-popover');
+            cerrarPopoverFecha(popover);
+        }
+
+        function cerrarCalendariosExcepto(popoverActivo) {
+            document.querySelectorAll('.sala-calendar-popover').forEach(function(popover) {
+                if (popover !== popoverActivo) cerrarPopoverFecha(popover);
+            });
+        }
+
+        window.cerrarCalendariosSala = function() {
+            cerrarCalendariosExcepto(null);
+        };
+
+        window.inicializarCalendariosSala = function() {
+        document.querySelectorAll('[data-date-picker]').forEach(function(picker) {
+            if (picker.dataset.calendarInitialized) return;
+            picker.dataset.calendarInitialized = 'true';
+            const input = picker.querySelector('[data-calendar-value]');
+            const trigger = picker.querySelector('[data-date-trigger]');
+            const label = picker.querySelector('[data-date-label]');
+            const popover = picker.querySelector('.sala-calendar-popover');
+            const title = picker.querySelector('[data-calendar-title]');
+            const days = picker.querySelector('[data-calendar-days]');
+            popover.id = input.id + '-calendar-popover';
+            picker.dataset.calendarPopoverId = popover.id;
+            trigger.setAttribute('aria-controls', popover.id);
+            const fieldName = input.name;
+            let visibleMonth = parseDate(input.value) || new Date();
+            visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1);
+
+            function positionPopover() {
+                if (popover.hidden) return;
+
+                const triggerRect = trigger.getBoundingClientRect();
+                const popoverRect = popover.getBoundingClientRect();
+                const margin = 12;
+                const gap = 8;
+                const viewportWidth = document.documentElement.clientWidth;
+                const viewportHeight = window.innerHeight;
+                const left = Math.max(margin, Math.min(triggerRect.left, viewportWidth - popoverRect.width - margin));
+                const belowTop = triggerRect.bottom + gap;
+                const aboveTop = triggerRect.top - popoverRect.height - gap;
+                const top = belowTop + popoverRect.height <= viewportHeight - margin
+                    ? belowTop
+                    : aboveTop >= margin
+                        ? aboveTop
+                        : Math.max(margin, viewportHeight - popoverRect.height - margin);
+
+                popover.style.left = left + 'px';
+                popover.style.top = top + 'px';
+            }
+
+            function minimumDate() {
+                if (picker.hasAttribute('data-allow-past')) return null;
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                if (fieldName !== 'fecha_fin_repeticion') return today;
+
+                const startDate = parseDate(picker.closest('form').querySelector('input[name="fecha"]').value);
+                return startDate && startDate > today ? startDate : today;
+            }
+
+            function renderCalendar() {
+                title.textContent = monthFormat.format(visibleMonth);
+                days.replaceChildren();
+                const firstDay = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1);
+                const offset = (firstDay.getDay() + 6) % 7;
+                const selected = parseDate(input.value);
+                const minDate = minimumDate();
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+
+                for (let index = 0; index < 42; index += 1) {
+                    const date = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), index - offset + 1);
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'sala-calendar-day';
+                    button.textContent = String(date.getDate());
+                    button.setAttribute('aria-label', dateFormat.format(date));
+                    if (date.getMonth() !== visibleMonth.getMonth()) button.classList.add('is-outside-month');
+                    if (date.toDateString() === today.toDateString()) button.classList.add('is-today');
+                    if (minDate && date < minDate) {
+                        button.disabled = true;
+                        button.setAttribute('aria-disabled', 'true');
+                    }
+                    if (selected && date.toDateString() === selected.toDateString()) {
+                        button.classList.add('is-selected');
+                        button.setAttribute('aria-pressed', 'true');
+                    }
+
+                    button.addEventListener('click', function(event) {
+                        if (button.disabled) return;
+                        event.preventDefault();
+                        input.value = formatIso(date);
+                        const field = picker.closest('.sala-form-field');
+                        field.classList.remove('has-error');
+                        const error = field.querySelector('[data-date-error]');
+                        if (error) error.hidden = true;
+                        popover.hidden = true;
+                        popover.setAttribute('hidden', '');
+                        popover.style.setProperty('display', 'none', 'important');
+                        popover.classList.remove('is-viewport-positioned');
+                        popover.style.removeProperty('left');
+                        popover.style.removeProperty('top');
+                        if (popover.parentElement !== picker) picker.appendChild(popover);
+                        trigger.setAttribute('aria-expanded', 'false');
+                        document.querySelectorAll('[data-date-picker]').forEach(function(otherPicker) {
+                            if (otherPicker !== picker) closePicker(otherPicker);
+                        });
+                        trigger.focus();
+                        input.dispatchEvent(new Event('change', { bubbles: true }));
+                    });
+                    days.appendChild(button);
+                }
+            }
+
+            function syncDateLabel() {
+                const date = parseDate(input.value);
+                label.textContent = date ? dateFormat.format(date) : 'Selecciona una fecha';
+            }
+
+            input.addEventListener('change', syncDateLabel);
+            syncDateLabel();
+            window.addEventListener('resize', positionPopover);
+            window.addEventListener('scroll', positionPopover, true);
+            picker.querySelector('[data-calendar-prev]').addEventListener('click', function() {
+                visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() - 1, 1);
+                renderCalendar();
+            });
+            picker.querySelector('[data-calendar-next]').addEventListener('click', function() {
+                visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 1);
+                renderCalendar();
+            });
+            trigger.addEventListener('click', function() {
+                const isOpening = popover.hidden;
+                if (isOpening && window.cerrarRelojesSala) window.cerrarRelojesSala();
+                cerrarCalendariosExcepto(isOpening ? popover : null);
+                if (isOpening) {
+                    const chosenDate = parseDate(input.value);
+                    if (chosenDate) visibleMonth = new Date(chosenDate.getFullYear(), chosenDate.getMonth(), 1);
+                    renderCalendar();
+                    document.body.appendChild(popover);
+                    popover.classList.add('is-viewport-positioned');
+                    popover.hidden = false;
+                    popover.removeAttribute('hidden');
+                    popover.style.removeProperty('display');
+                    positionPopover();
+                    trigger.setAttribute('aria-expanded', 'true');
+                }
+            });
+            popover.addEventListener('keydown', function(event) {
+                if (event.key === 'Escape' && !popover.hidden) {
+                    closePicker(picker);
+                    trigger.focus();
+                }
+            });
+        });
+        };
+        window.inicializarCalendariosSala();
+
+        document.addEventListener('click', function(event) {
+            document.querySelectorAll('[data-date-picker]').forEach(function(picker) {
+                const popover = document.getElementById(picker.dataset.calendarPopoverId);
+                if (popover && !picker.contains(event.target) && !popover.contains(event.target)) closePicker(picker);
+            });
+        });
+
+        function cerrarPopoversAlCambiarCampo(event) {
+            const target = event.target;
+            if (!target || typeof target.closest !== 'function') return;
+            const dateTrigger = target.closest('[data-date-trigger]');
+            const timeTrigger = target.closest('[data-time-trigger]');
+            const datePopover = target.closest('.sala-calendar-popover');
+            const timePopover = target.closest('.sala-time-popover');
+            const dateTriggerId = dateTrigger && dateTrigger.getAttribute('aria-controls');
+            const timeTriggerId = timeTrigger && timeTrigger.getAttribute('aria-controls');
+            const activeDatePopover = datePopover || (dateTriggerId && document.getElementById(dateTriggerId));
+            cerrarCalendariosExcepto(activeDatePopover || null);
+
+            document.querySelectorAll('.sala-time-popover').forEach(function(popover) {
+                if (timePopover === popover || (timeTriggerId && timeTriggerId === popover.id) || popover.hidden) return;
+                popover.hidden = true;
+                const trigger = document.querySelector('[aria-controls="' + popover.id + '"]');
+                if (trigger) trigger.setAttribute('aria-expanded', 'false');
+            });
+        }
+
+        document.addEventListener('pointerdown', cerrarPopoversAlCambiarCampo, true);
+        document.addEventListener('focusin', cerrarPopoversAlCambiarCampo, true);
+
+    })();
+</script>
