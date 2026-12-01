@@ -1,0 +1,18 @@
+<template id="salaToastTemplate">
+    <article class="sala-toast">
+        <i class="sala-toast-icon fa-solid" aria-hidden="true"></i>
+        <div class="sala-toast-text">
+            <strong></strong>
+            <p></p>
+        </div>
+        <button type="button" class="sala-toast-close" aria-label="Cerrar notificación">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+    </article>
+</template>
+<div class="sala-toast-stack">
+    <div class="sala-toast-announcer" role="status" aria-atomic="false" aria-relevant="additions"></div>
+</div>
+{% for message in messages %}
+    <span hidden data-sala-toast-level="{{ message.level_tag }}" data-sala-toast-message="{{ message }}"></span>
+{% endfor %}

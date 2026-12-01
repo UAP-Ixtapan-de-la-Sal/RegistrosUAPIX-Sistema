@@ -8,7 +8,8 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261127-reloj-estilo">
 <script src="{% static 'inicio/js/sala_time_picker.js' %}?v=20261127-reloj-estilo" defer></script>
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros.css' %}?v=20261130-lista-paginada">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros.css' %}?v=20261201-lista-manual-continua">
+{% include 'inicio/Sala_Computo/toast_assets.html' %}
 <link rel="stylesheet" href="{% static 'inicio/vendor/flatpickr/flatpickr.min.css' %}">
 <script src="{% static 'inicio/vendor/flatpickr/flatpickr.min.js' %}" defer></script>
 <script src="{% static 'inicio/vendor/flatpickr/es.js' %}" defer></script>
@@ -35,16 +36,7 @@
         </button>
     </header>
 
-    {% if messages %}
-    <div class="sala-page-messages" aria-live="polite">
-        {% for message in messages %}
-        <p class="sala-form-success{% if 'error' in message.tags %} sala-form-error-notice{% endif %}" role="{% if 'error' in message.tags %}alert{% else %}status{% endif %}">
-            {% if 'error' in message.tags %}<i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>{% else %}<i class="fa-solid fa-circle-check" aria-hidden="true"></i>{% endif %}
-            {{ message }}
-        </p>
-        {% endfor %}
-    </div>
-    {% endif %}
+    {% include 'inicio/Sala_Computo/toasts.html' %}
 
     <!-- ================= VISTA PRINCIPAL DEL PANEL ================= -->
     <div id="mainOperatorDashboard">
@@ -354,7 +346,6 @@
                         </div>
                     </div>
                 </section>
-                <p id="incidentDemoMessage" class="sala-incident-message" role="status" aria-live="polite"></p>
             </form>
         </section>
     </div>
@@ -421,14 +412,7 @@
 
 <!-- Script para la transición dinámica de vistas -->
 <script>
-    function ocultarAvisosSala() {
-        document.querySelectorAll('.sala-page-messages').forEach(function(aviso) {
-            aviso.remove();
-        });
-    }
-
     function mostrarSelectorAgendar() {
-        ocultarAvisosSala();
         document.body.classList.add('sala-subview-active');
         document.body.classList.add('sala-scheduler-selector-active');
         document.body.classList.remove('sala-class-form-active');
@@ -456,7 +440,6 @@
     }
 
     function mostrarRegistros() {
-        ocultarAvisosSala();
         document.body.classList.add('sala-subview-active', 'sala-registros-active');
         document.getElementById('mainOperatorDashboard').classList.add('sala-view-hidden');
         document.getElementById('registrosView').classList.remove('sala-view-hidden');
@@ -475,7 +458,6 @@
     }
 
     function mostrarBitacora() {
-        ocultarAvisosSala();
         document.body.classList.add('sala-subview-active');
         document.getElementById('mainOperatorDashboard').classList.add('sala-view-hidden');
         document.getElementById('bitacoraView').classList.remove('sala-view-hidden');
@@ -494,7 +476,6 @@
     }
 
     function mostrarIncidencias() {
-        ocultarAvisosSala();
         document.body.classList.add('sala-subview-active');
         document.getElementById('mainOperatorDashboard').classList.add('sala-view-hidden');
         document.getElementById('incidenciasView').classList.remove('sala-view-hidden');
@@ -748,7 +729,6 @@
     const incidentHistoryResults = document.getElementById('incidentHistoryResults');
     const incidentContinueUnknown = document.getElementById('incidentContinueUnknown');
     const incidentRelatedRecord = document.getElementById('incidentRelatedRecord');
-    const incidentMessage = document.getElementById('incidentDemoMessage');
     const incidentSteps = Array.from(document.querySelectorAll('[data-incident-step]'));
     const incidentStepSummaries = incidentSteps.map((step) => step.querySelector('[data-incident-step-summary]'));
     const incidentStepUnlocked = [true, false, false];
@@ -796,7 +776,6 @@
         incidentDetectionMoment.value = '';
         incidentDetectionMoment.dispatchEvent(new Event('input'));
         incidentDescription.value = '';
-        incidentMessage.textContent = '';
         incidentSteps[1].classList.remove('is-complete');
         incidentSteps[2].classList.remove('is-complete');
         incidentStepUnlocked[1] = Boolean(incidentEquipment.value);
@@ -942,7 +921,6 @@
     incidentForm.addEventListener('submit', async (event) => {
         if (event.defaultPrevented) return;
         event.preventDefault();
-        incidentMessage.textContent = '';
         if (!incidentForm.reportValidity()) return;
 
         const submitButton = incidentForm.querySelector('button[type="submit"]');
@@ -955,11 +933,11 @@
                 headers: { 'X-Requested-With': 'XMLHttpRequest' },
             });
             const resultado = await response.json();
-            if (!response.ok) {
-                incidentMessage.textContent = resultado.error || 'No fue posible guardar la incidencia.';
+            if (!response.ok || resultado.guardado !== true) {
+                window.salaToast('error', resultado.error || 'No fue posible guardar la incidencia.');
                 return;
             }
-            incidentMessage.textContent = 'La incidencia se guardó correctamente.';
+            window.salaToast('success', 'La incidencia se guardó correctamente.', 'Incidencia registrada');
             incidentForm.reset();
             incidentEquipment.dispatchEvent(new Event('input'));
             incidentModule.dispatchEvent(new Event('input'));
@@ -980,7 +958,7 @@
             incidentStepSummaries[2].textContent = 'Completa el reporte';
             activateIncidentStep(1);
         } catch (error) {
-            incidentMessage.textContent = 'No fue posible guardar la incidencia. Intenta nuevamente.';
+            window.salaToast('error', 'No fue posible guardar la incidencia. Intenta nuevamente.');
         } finally {
             submitButton.disabled = false;
         }

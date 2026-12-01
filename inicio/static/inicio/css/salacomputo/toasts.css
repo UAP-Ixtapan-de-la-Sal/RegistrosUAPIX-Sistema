@@ -1,0 +1,122 @@
+.sala-toast-stack {
+    position: fixed;
+    z-index: 2000;
+    inset-block-start: max(16px, env(safe-area-inset-top));
+    inset-inline-end: max(16px, env(safe-area-inset-right));
+    display: grid;
+    gap: 10px;
+    width: min(430px, calc(100% - 32px));
+    pointer-events: none;
+}
+
+.sala-toast-announcer {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.sala-toast {
+    --toast-accent: #386584;
+    --toast-background: #f0f7fc;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--toast-accent);
+    border-inline-start-width: 5px;
+    border-radius: 14px;
+    background: var(--toast-background);
+    color: var(--text-main, #263629);
+    box-shadow: 0 6px 18px rgba(31, 48, 35, 0.14);
+    pointer-events: auto;
+    animation: sala-toast-enter 180ms ease-out both;
+}
+
+.sala-toast--success {
+    --toast-accent: #3d743d;
+    --toast-background: #f3f8f0;
+}
+
+.sala-toast--warning {
+    --toast-accent: #805b14;
+    --toast-background: #fff7e3;
+}
+
+.sala-toast--error {
+    --toast-accent: #a23830;
+    --toast-background: #fff5f4;
+}
+
+.sala-toast--closing {
+    pointer-events: none;
+    animation: sala-toast-exit 180ms ease-in both;
+}
+
+.sala-toast-icon {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--toast-accent);
+    color: #fff;
+}
+
+.sala-toast-text {
+    overflow-wrap: anywhere;
+}
+
+.sala-toast-text strong {
+    font-weight: 700;
+}
+
+.sala-toast-text p {
+    margin: 3px 0 0;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.sala-toast-close {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--toast-accent);
+    font: inherit;
+    cursor: pointer;
+}
+
+.sala-toast-close:hover {
+    background: #fff;
+}
+
+.sala-toast-close:focus-visible {
+    outline: 2px solid var(--toast-accent);
+}
+
+@keyframes sala-toast-enter {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes sala-toast-exit {
+    to { opacity: 0; transform: translateY(-8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sala-toast {
+        animation: none;
+    }
+
+    .sala-toast--closing {
+        opacity: 0;
+    }
+}

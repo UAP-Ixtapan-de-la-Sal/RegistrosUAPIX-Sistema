@@ -38,7 +38,7 @@
                     <button class="sala-back-btn" type="button" data-back-menu>
                         <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver al menú
                     </button>
-                    <button class="registros-view-back" type="button" data-change-entry-type>
+                    <button class="registros-view-back" type="button" data-change-entry-type aria-haspopup="dialog">
                         <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Cambiar tipo de ingreso
                     </button>
                 </div>
@@ -226,7 +226,7 @@
                     </label>
                     <button class="sala-form-submit" type="submit" disabled>Agregar a la lista</button>
                 </form>
-                <div class="registros-manual-roster registros-table-wrap">
+                <div class="registros-manual-roster registros-table-wrap" tabindex="0" role="region" aria-label="Lista de alumnos para captura manual">
                     <table class="registros-table" aria-label="Alumnos del grupo para captura manual">
                         <thead>
                             <tr><th scope="col">No.</th><th scope="col">No. cuenta</th><th scope="col">Nombre del alumno</th><th scope="col">Carrera</th><th scope="col">Grupo</th><th scope="col">Materia</th><th scope="col">Asistencia</th><th scope="col">No. equipo</th></tr>
@@ -234,18 +234,13 @@
                         <tbody data-manual-roster></tbody>
                     </table>
                 </div>
-                <nav class="registros-manual-pagination" aria-label="Páginas de la lista de alumnos" data-manual-pagination hidden>
-                    <button class="registros-view-back" type="button" data-manual-prev-page>Anterior</button>
-                    <span data-manual-page-status role="status"></span>
-                    <button class="registros-view-back" type="button" data-manual-next-page>Siguiente</button>
-                </nav>
                 <p class="registros-manual-roster-status" data-manual-roster-status role="status">Selecciona el grupo y la materia para cargar los alumnos.</p>
                 <div class="registros-manual-save-actions">
                     <button class="sala-form-submit" type="button" data-preview-manual-save>
                         <i class="fa-solid fa-check" aria-hidden="true"></i> Registrar entrada de clase
                     </button>
                 </div>
-                <p class="registros-manual-class-note" data-manual-save-status role="status">Vista previa. El guardado de la lista aún no está habilitado.</p>
+                <p class="registros-manual-roster-status" data-manual-save-status role="status"></p>
             </section>
 
             <div class="registros-class-attendance" data-scheduled-attendance hidden>
@@ -279,7 +274,7 @@
                     </thead>
                     <tbody data-class-roster></tbody>
                 </table>
-                <p class="registros-demo-feedback" data-class-feedback role="status" aria-live="polite"></p>
+                <div class="registros-demo-feedback" data-class-feedback role="status"></div>
             </div>
             <div class="registros-form-actions">
                 <button class="sala-form-submit" type="button" data-register-attendance disabled>
@@ -294,20 +289,35 @@
                 <h3>Registro de asistente a evento</h3>
                 <p>Captura los datos de la persona externa y selecciona el evento al que asiste.</p>
             </div>
-            <div class="registros-form-grid">
+            <div class="registros-form-grid registros-event-grid">
+            <section class="registros-event-panel" aria-labelledby="registroAsistenteTitle">
+                <h4 id="registroAsistenteTitle"><i class="fa-regular fa-user" aria-hidden="true"></i> Datos del asistente</h4>
                 <label class="sala-form-field"><span>Nombre</span><input class="sala-form-control" type="text" data-event-first-name required placeholder="Nombre(s)"></label>
                 <label class="sala-form-field"><span>Apellidos</span><input class="sala-form-control" type="text" data-event-last-name required placeholder="Apellidos"></label>
-                <label class="sala-form-field">
-                    <span>Evento al que asiste</span>
-                    <select class="sala-form-control" data-event-select required><option value="">Cargando eventos de hoy...</option></select>
-                </label>
                 <label class="sala-form-field"><span>Institución de procedencia</span><input class="sala-form-control" type="text" data-event-institution placeholder="Institución (opcional)"></label>
                 <label class="sala-form-field">
                     <span>No. de equipo</span>
                     <select class="sala-form-control" data-event-equipment></select>
                 </label>
+            </section>
+            <section class="registros-event-panel" aria-labelledby="registroTallerTitle">
+                <h4 id="registroTallerTitle"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i> Selecciona tu taller o evento</h4>
+                <p class="registros-event-status" data-event-status role="status">Cargando eventos de hoy...</p>
+                <div class="registros-event-options" data-event-options role="radiogroup" aria-labelledby="registroTallerTitle"></div>
+                <template data-event-card>
+                    <label class="registros-event-option">
+                        <input type="radio" name="evento_asistente" required>
+                        <strong></strong>
+                        <span class="registros-event-time"><i class="fa-regular fa-clock" aria-hidden="true"></i> <span></span></span>
+                        <small>Disponible ahora</small>
+                    </label>
+                </template>
+            </section>
             </div>
-            <p class="registros-demo-feedback" data-event-feedback role="status" aria-live="polite"></p>
+            <p class="registros-event-summary" data-event-summary role="status" hidden>
+                <i class="fa-solid fa-clipboard-check" aria-hidden="true"></i><strong></strong><span></span>
+            </p>
+            <div class="registros-demo-feedback" data-event-feedback role="status"></div>
             <div class="registros-form-actions">
                 <button class="sala-form-submit" type="button" data-register-event>
                     <i class="fa-solid fa-check" aria-hidden="true"></i> Registrar asistente
@@ -329,7 +339,7 @@
                     <select class="sala-form-control" data-visit-equipment></select>
                 </label>
             </div>
-            <p class="registros-demo-feedback" data-visit-feedback role="status" aria-live="polite"></p>
+            <div class="registros-demo-feedback" data-visit-feedback role="status"></div>
             <div class="registros-form-actions">
                 <button class="sala-form-submit" type="button" data-register-visit disabled>
                     <i class="fa-solid fa-check" aria-hidden="true"></i> Registrar visita
@@ -391,12 +401,10 @@
                 </tbody>
             </table>
         </div>
-        <p class="registros-demo-feedback" data-exit-feedback role="status" hidden></p>
     </section>
             </section>
         </main>
     </div>
-    <p class="registros-demo-feedback registros-global-feedback" data-global-feedback role="status" hidden></p>
     <dialog class="app-confirm-dialog" data-kiosk-exit aria-labelledby="kioskExitTitle" aria-describedby="kioskExitMessage">
         <div class="app-confirm-icon" aria-hidden="true"><i class="fa-solid fa-lock"></i></div>
         <h2 id="kioskExitTitle">¿Salir de los registros?</h2>
@@ -516,12 +524,6 @@
         let manualReviewPending = false;
         const manualRoster = searchSection.querySelector('[data-manual-roster]');
         const manualRosterCount = searchSection.querySelector('[data-manual-roster-count]');
-        const manualPagination = searchSection.querySelector('[data-manual-pagination]');
-        const manualPrevPage = manualPagination.querySelector('[data-manual-prev-page]');
-        const manualNextPage = manualPagination.querySelector('[data-manual-next-page]');
-        const manualPageStatus = manualPagination.querySelector('[data-manual-page-status]');
-        const manualPageSize = 3;
-        let manualPage = 0;
         const manualRosterStatus = searchSection.querySelector('[data-manual-roster-status]');
         const addManualStudent = searchSection.querySelector('[data-add-manual-student]');
         const manualStudentForm = searchSection.querySelector('[data-manual-student-form]');
@@ -549,6 +551,8 @@
         const classFeedback = document.querySelector('[data-class-feedback]');
         const classSubmit = document.querySelector('[data-register-attendance]');
         const eventFeedback = document.querySelector('[data-event-feedback]');
+        const eventOptions = document.querySelector('[data-event-options]');
+        const eventSummary = document.querySelector('[data-event-summary]');
         const visitFeedback = document.querySelector('[data-visit-feedback]');
         const visitAccount = document.querySelector('[data-visit-account]');
         let selectedType = null;
@@ -593,6 +597,19 @@
             element.textContent = message;
             element.classList.toggle('is-error', Boolean(isError));
             if (element.hasAttribute('hidden')) element.hidden = false;
+        }
+
+        async function saveRegistration(url, values) {
+            const result = await requestJson(url, postData(values));
+            if (result.guardado !== true) {
+                throw new Error(result.error || 'El servidor no confirmó el guardado del registro.');
+            }
+            return result;
+        }
+
+        function completeRegistration(message, isCurrent) {
+            if (isCurrent) showOperationMenu();
+            window.salaToast('success', message, 'Registro exitoso');
         }
 
         function fillSelect(select, items, placeholder, valueKey, labelKey) {
@@ -705,13 +722,13 @@
             manualRosterVersion += 1;
             activeManualPcOptions?.close();
             manualRoster.replaceChildren();
-            showManualRosterPage(0);
+            refreshManualRoster();
             manualRosterData = undefined;
             addManualStudent.disabled = true;
             manualStudentForm.reset();
             manualStudentForm.hidden = true;
             addManualStudent.setAttribute('aria-expanded', 'false');
-            manualSaveStatus.textContent = 'Vista previa. El guardado de la lista aún no está habilitado.';
+            manualSaveStatus.textContent = '';
         }
 
         function showManualPreview(show) {
@@ -850,11 +867,16 @@
                 };
                 const rows = roster.alumnos.map((alumno, index) => createManualStudentRow(alumno, index + 1));
                 manualRoster.replaceChildren(...rows);
-                showManualRosterPage(0);
+                refreshManualRoster();
                 addManualStudent.disabled = false;
-                manualRosterStatus.textContent = rows.length ? `Alumnos del grupo: ${rows.length}.` : 'El grupo no tiene alumnos registrados.';
+                manualRosterStatus.textContent = rows.length ? '' : 'El grupo no tiene alumnos registrados.';
+                if (rows.length) {
+                    window.salaToast('info', 'Puedes revisar la lista y capturar la asistencia.', 'Lista de alumnos cargada');
+                }
             } catch (error) {
-                if (version === manualRosterVersion) manualRosterStatus.textContent = error.message;
+                if (version !== manualRosterVersion) return;
+                manualRosterStatus.textContent = '';
+                window.salaToast('error', error.message);
             }
         }
 
@@ -888,22 +910,10 @@
             return row;
         }
 
-        function showManualRosterPage(page) {
-            const rows = Array.from(manualRoster.rows);
-            const totalPages = Math.max(1, Math.ceil(rows.length / manualPageSize));
-            manualPage = Math.min(Math.max(0, page), totalPages - 1);
-            rows.forEach((row, index) => {
-                row.hidden = Math.floor(index / manualPageSize) !== manualPage;
-            });
-            manualRosterCount.textContent = rows.length;
-            manualPagination.hidden = totalPages === 1;
-            manualPrevPage.disabled = manualPage === 0;
-            manualNextPage.disabled = manualPage === totalPages - 1;
-            manualPageStatus.textContent = `Página ${manualPage + 1} de ${totalPages}`;
+        function refreshManualRoster() {
+            manualRoster.closest('.registros-table-wrap').scrollTop = 0;
+            manualRosterCount.textContent = manualRoster.rows.length;
         }
-
-        manualPrevPage.addEventListener('click', () => showManualRosterPage(manualPage - 1));
-        manualNextPage.addEventListener('click', () => showManualRosterPage(manualPage + 1));
 
         addManualStudent.addEventListener('click', () => {
             manualStudentForm.hidden = !manualStudentForm.hidden;
@@ -913,7 +923,7 @@
         manualSaveButton.addEventListener('click', async () => {
             const total = manualRoster.rows.length;
             if (!total) {
-                manualSaveStatus.textContent = 'Carga o agrega al menos un alumno antes de guardar la lista.';
+                window.salaToast('warning', 'Carga o agrega al menos un alumno antes de guardar la lista.');
                 return;
             }
             const version = manualRosterVersion;
@@ -924,11 +934,12 @@
                     { title: 'Confirmar entrada de clase', acceptText: 'Confirmar vista previa' },
                 );
                 if (version !== manualRosterVersion) return;
-                manualSaveStatus.textContent = confirmed
-                    ? 'Vista previa confirmada. El guardado aún no está habilitado.'
-                    : 'Guardado cancelado. La lista sigue en pantalla.';
+                manualSaveStatus.textContent = confirmed ? '' : 'Guardado cancelado. La lista sigue en pantalla.';
+                if (confirmed) {
+                    window.salaToast('info', 'El guardado de esta lista aún no está habilitado.', 'Vista previa confirmada');
+                }
             } catch (error) {
-                if (version === manualRosterVersion) manualSaveStatus.textContent = error.message;
+                if (version === manualRosterVersion) window.salaToast('error', error.message);
             } finally {
                 manualSaveButton.disabled = false;
             }
@@ -1110,7 +1121,6 @@
             rosterBody.replaceChildren();
             classSubmit.disabled = true;
             classFeedback.textContent = 'Selecciona una clase para cargar la lista de alumnos.';
-            classFeedback.classList.remove('is-error');
             scheduledAttendance.hidden = true;
             scheduledAddStudent.hidden = true;
             scheduledAddStudent.open = false;
@@ -1148,7 +1158,10 @@
             document.querySelector('[data-event-first-name]').value = '';
             document.querySelector('[data-event-last-name]').value = '';
             document.querySelector('[data-event-institution]').value = '';
-            document.querySelectorAll('[data-event-select], [data-event-equipment], [data-visit-equipment]').forEach(function (select) {
+            const selectedEvent = eventOptions.querySelector(':checked');
+            if (selectedEvent) selectedEvent.checked = false;
+            updateEventSummary();
+            document.querySelectorAll('[data-event-equipment], [data-visit-equipment]').forEach(function (select) {
                 select.value = '';
             });
             [eventFeedback, visitFeedback].forEach(function (feedback) {
@@ -1162,7 +1175,6 @@
             resetEntry();
             exitSearchForm.reset();
             resetExitResults();
-            exitFeedback.hidden = true;
             operationMenu.hidden = false;
             operationViews.forEach(function (view) {
                 view.hidden = true;
@@ -1178,8 +1190,17 @@
         document.querySelectorAll('[data-back-menu]').forEach(function (button) {
             button.addEventListener('click', showOperationMenu);
         });
-        changeEntryType.addEventListener('click', function () {
+        changeEntryType.addEventListener('click', async function () {
             const previousType = selectedType;
+            const confirmed = await window.confirmarAccion(
+                'Si cambias el tipo de ingreso, se perderán los datos del registro que estás capturando.',
+                {
+                    title: '¿Cambiar tipo de ingreso?',
+                    acceptText: 'Descartar y cambiar',
+                    danger: true,
+                }
+            );
+            if (!confirmed) return;
             resetEntry();
             typeButtons.find((button) => button.dataset.registroType === previousType)?.focus();
         });
@@ -1302,7 +1323,8 @@
             } catch (error) {
                 if (version !== rosterVersion) return;
                 selectedClassId = '';
-                setMessage(classFeedback, error.message, true);
+                classFeedback.textContent = '';
+                window.salaToast('error', error.message);
             }
         }
 
@@ -1465,13 +1487,33 @@
             }
         }
 
+        function updateEventSummary() {
+            const card = eventOptions.querySelector(':checked')?.closest('label');
+            eventSummary.hidden = !card;
+            eventSummary.querySelector('strong').textContent = card?.querySelector('strong').textContent || '';
+            eventSummary.querySelector('span').textContent = card?.querySelector('.registros-event-time span').textContent || '';
+        }
+
+        eventOptions.addEventListener('change', updateEventSummary);
+
         async function loadInitialOptions() {
+            const eventStatus = document.querySelector('[data-event-status]');
+            const eventCard = document.querySelector('[data-event-card]').content.firstElementChild;
             try {
                 const result = await requestJson('{% url "eventos_registro" %}');
-                fillSelect(document.querySelector('[data-event-select]'), result.eventos, 'Selecciona el evento de hoy', 'id', 'nombre');
+                eventOptions.replaceChildren(...result.eventos.map((evento) => {
+                    const card = eventCard.cloneNode(true);
+                    const match = evento.nombre.match(/^(.*) · (\d{2}:\d{2})–(\d{2}:\d{2})$/);
+                    card.querySelector('input').value = evento.id;
+                    card.querySelector('strong').textContent = match ? match[1] : evento.nombre;
+                    const time = card.querySelector('.registros-event-time');
+                    time.hidden = !match;
+                    if (match) time.querySelector('span').textContent = match[2] + ' – ' + match[3];
+                    return card;
+                }));
+                eventStatus.textContent = result.eventos.length ? '' : 'No hay talleres ni eventos disponibles en este momento.';
             } catch (error) {
-                fillSelect(document.querySelector('[data-event-select]'), [], 'No fue posible cargar eventos', 'id', 'nombre');
-                setMessage(eventFeedback, error.message, true);
+                eventStatus.textContent = error.message || 'No fue posible cargar eventos';
             }
             try {
                 const result = await requestJson('{% url "equipos_sala" %}');
@@ -1503,7 +1545,7 @@
                 };
             });
             if (!classId || !rows.length || attendance.some(function (item) { return !item.estado; })) {
-                setMessage(classFeedback, 'Selecciona asistencia o falta para cada alumno antes de registrar.', true);
+                window.salaToast('warning', 'Selecciona asistencia o falta para cada alumno antes de registrar.');
                 return;
             }
             this.disabled = true;
@@ -1512,17 +1554,13 @@
                     title: 'Confirmar asistencia', acceptText: 'Registrar asistencia',
                 });
                 if (!confirmed || version !== rosterVersion) return;
-                const result = await requestJson('{% url "registrar_asistencia_sala" %}', postData({
+                const result = await saveRegistration('{% url "registrar_asistencia_sala" %}', {
                     clase_id: classId,
                     asistencias: JSON.stringify(attendance),
-                }));
-                if (version !== rosterVersion) return;
-                setMessage(classFeedback, 'Se guardó la asistencia de ' + result.total + ' alumnos.', false);
-                rosterBody.replaceChildren();
-                selectedClassId = '';
-                scheduledAddStudent.hidden = true;
+                });
+                completeRegistration('Se guardó la asistencia de ' + result.total + ' alumnos.', version === rosterVersion);
             } catch (error) {
-                if (version === rosterVersion) setMessage(classFeedback, error.message, true);
+                if (version === rosterVersion) window.salaToast('error', error.message);
             } finally {
                 if (version === rosterVersion) {
                     this.disabled = !selectedClassId || !rosterBody.querySelector('tr');
@@ -1535,6 +1573,7 @@
             if (visitAccount.value !== soloNumeros) visitAccount.value = soloNumeros;
         });
         document.querySelector('[data-search-student]').addEventListener('click', async function () {
+            const version = entryVersion;
             const account = visitAccount.value.trim();
             selectedStudentId = '';
             document.querySelector('[data-visit-name]').value = '';
@@ -1546,17 +1585,17 @@
                 selectedStudentId = result.persona_id;
                 document.querySelector('[data-visit-name]').value = result.nombre;
                 document.querySelector('[data-register-visit]').disabled = false;
-                setMessage(visitFeedback, 'Alumno encontrado.', false);
+                window.salaToast('info', 'Ya puedes registrar la entrada de la visita.', 'Alumno encontrado');
             } catch (error) {
                 if (version !== entryVersion) return;
-                setMessage(visitFeedback, error.message, true);
+                window.salaToast('error', error.message);
             }
         });
 
         document.querySelector('[data-register-visit]').addEventListener('click', async function () {
             const version = entryVersion;
             if (!selectedStudentId) {
-                setMessage(visitFeedback, 'Busca primero al alumno por su número de cuenta.', true);
+                window.salaToast('warning', 'Busca primero al alumno por su número de cuenta.');
                 return;
             }
             this.disabled = true;
@@ -1564,18 +1603,14 @@
                 if (!await window.confirmarAccion('¿Confirmas que deseas registrar la entrada de esta visita?', {
                     title: 'Confirmar entrada', acceptText: 'Registrar entrada',
                 })) return;
-                const result = await requestJson('{% url "registrar_entrada_sala" %}', postData({
+                const result = await saveRegistration('{% url "registrar_entrada_sala" %}', {
                     tipo: 'visita',
                     persona_id: selectedStudentId,
                     equipo_id: equipmentValue('[data-visit-equipment]'),
-                }));
-                if (version !== entryVersion) return;
-                setMessage(visitFeedback, 'Entrada registrada. Folio: R-' + result.registro_id + '.', false);
-                selectedStudentId = '';
-                visitAccount.value = '';
-                document.querySelector('[data-visit-name]').value = '';
+                });
+                completeRegistration('Entrada registrada. Folio: R-' + result.registro_id + '.', version === entryVersion);
             } catch (error) {
-                if (version === entryVersion) setMessage(visitFeedback, error.message, true);
+                if (version === entryVersion) window.salaToast('error', error.message);
             } finally {
                 this.disabled = !selectedStudentId;
             }
@@ -1585,9 +1620,9 @@
             const version = entryVersion;
             const nombre = document.querySelector('[data-event-first-name]').value.trim();
             const apellidos = document.querySelector('[data-event-last-name]').value.trim();
-            const evento = document.querySelector('[data-event-select]').value;
+            const evento = eventOptions.querySelector(':checked')?.value;
             if (!nombre || !apellidos || !evento) {
-                setMessage(eventFeedback, 'Completa nombre, apellidos y selecciona el evento.', true);
+                window.salaToast('warning', 'Completa nombre, apellidos y selecciona el evento.');
                 return;
             }
             this.disabled = true;
@@ -1595,28 +1630,23 @@
                 if (!await window.confirmarAccion('¿Confirmas que deseas registrar la entrada a este evento?', {
                     title: 'Confirmar entrada', acceptText: 'Registrar entrada',
                 })) return;
-                const result = await requestJson('{% url "registrar_entrada_sala" %}', postData({
+                const result = await saveRegistration('{% url "registrar_entrada_sala" %}', {
                     tipo: 'evento',
                     evento_id: evento,
                     nombre: nombre,
                     apellidos: apellidos,
                     institucion: document.querySelector('[data-event-institution]').value.trim(),
                     equipo_id: equipmentValue('[data-event-equipment]'),
-                }));
-                if (version !== entryVersion) return;
-                setMessage(eventFeedback, 'Entrada registrada. Entrega este folio para registrar la salida: R-' + result.registro_id + '.', false);
-                document.querySelector('[data-event-first-name]').value = '';
-                document.querySelector('[data-event-last-name]').value = '';
-                document.querySelector('[data-event-institution]').value = '';
+                });
+                completeRegistration('Entrada registrada. Entrega este folio para registrar la salida: R-' + result.registro_id + '.', version === entryVersion);
             } catch (error) {
-                if (version === entryVersion) setMessage(eventFeedback, error.message, true);
+                if (version === entryVersion) window.salaToast('error', error.message);
             } finally {
                 this.disabled = false;
             }
         });
 
         const exitResult = document.querySelector('[data-exit-result]');
-        const exitFeedback = document.querySelector('[data-exit-feedback]');
         const exitSearchForm = document.querySelector('[data-exit-search-form]');
         const exitIdentifier = document.querySelector('[data-exit-identifier]');
         const exitType = document.querySelector('[data-exit-type]');
@@ -1645,18 +1675,16 @@
 
         exitIdentifier.addEventListener('input', () => {
             resetExitResults();
-            exitFeedback.hidden = true;
         });
         exitType.addEventListener('change', renderExitResults);
         exitSearchForm.addEventListener('submit', async function (event) {
             event.preventDefault();
             resetExitResults();
-            exitFeedback.hidden = true;
             const version = exitLookupVersion;
             const identifier = exitIdentifier.value.trim();
             const folio = identifier.match(/^R-(\d+)$/i);
             if (!folio && !/^[0-9]+$/.test(identifier)) {
-                setMessage(exitFeedback, 'Ingresa una cuenta con solo números o un folio como R-123.', true);
+                window.salaToast('warning', 'Ingresa una cuenta con solo números o un folio como R-123.');
                 return;
             }
             const params = folio ? { folio: folio[1] } : { cuenta: identifier };
@@ -1669,7 +1697,7 @@
                 document.querySelector('[data-exit-equipment]').textContent = result.equipo;
                 renderExitResults();
             } catch (error) {
-                if (version === exitLookupVersion) setMessage(exitFeedback, error.message, true);
+                if (version === exitLookupVersion) window.salaToast('error', error.message);
             }
         });
 
@@ -1682,15 +1710,12 @@
                     title: 'Confirmar salida', acceptText: 'Marcar salida',
                 });
                 if (!confirmed || version !== exitLookupVersion) return;
-                const result = await requestJson('{% url "registrar_salida_sala" %}', postData({
+                const result = await saveRegistration('{% url "registrar_salida_sala" %}', {
                     registro_id: selectedExitRecordId,
-                }));
-                if (version !== exitLookupVersion) return;
-                exitIdentifier.value = '';
-                resetExitResults();
-                setMessage(exitFeedback, 'Salida registrada a las ' + result.hora_salida + '. El equipo quedó disponible.', false);
+                });
+                completeRegistration('Salida registrada a las ' + result.hora_salida + '. El equipo quedó disponible.', version === exitLookupVersion);
             } catch (error) {
-                if (version === exitLookupVersion) setMessage(exitFeedback, error.message, true);
+                if (version === exitLookupVersion) window.salaToast('error', error.message);
             } finally {
                 this.disabled = false;
             }

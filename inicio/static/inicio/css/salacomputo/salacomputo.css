@@ -2568,18 +2568,6 @@ body.sala-subview-active .sala-form-panel--class .sala-form-heading {
     display: none;
 }
 
-.sala-incident-message {
-    min-height: 1.2em;
-    margin: 0;
-    color: #76571e;
-    font-size: 0.85rem;
-    text-align: center;
-}
-
-.sala-incident-message:empty {
-    display: none;
-}
-
 body.sala-subview-active .sala-computo-heading {
     margin-bottom: clamp(10px, 1.5vh, 16px);
 }
@@ -2828,10 +2816,6 @@ body.sala-subview-active .sala-computo-heading {
     .sala-incident-submit,
     .sala-incident-submit .sala-form-submit {
         width: 100%;
-    }
-
-    .sala-incident-message {
-        text-align: center;
     }
 
     .sala-equipment-status {
