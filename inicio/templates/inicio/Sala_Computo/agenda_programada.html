@@ -5,6 +5,7 @@
 {% block body_class %}sala-computo-body{% endblock %}
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261124-controles-agenda">
+{% include 'inicio/Sala_Computo/toast_assets.html' %}
 {% endblock %}
 
 {% block content %}
@@ -79,13 +80,7 @@
         </div>
     </div>
 
-    {% if messages %}
-    <div class="sala-page-messages" aria-live="polite">
-        {% for message in messages %}
-        <p class="sala-form-success{% if 'error' in message.tags %} sala-form-error-notice{% endif %}" role="status">{{ message }}</p>
-        {% endfor %}
-    </div>
-    {% endif %}
+    {% include 'inicio/Sala_Computo/toasts.html' %}
 
     <div class="sala-agenda-calendar-view" data-agenda-calendar-view hidden>
         <div class="sala-agenda-calendar-toolbar">

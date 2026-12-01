@@ -5,10 +5,12 @@
 {% block body_class %}sala-computo-body sala-edit-booking-body{% endblock %}
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261127-reloj-estilo">
+{% include 'inicio/Sala_Computo/toast_assets.html' %}
 <script src="{% static 'inicio/js/sala_time_picker.js' %}?v=20261127-reloj-estilo" defer></script>
 {% endblock %}
 
 {% block content %}
+{% include 'inicio/Sala_Computo/toasts.html' %}
 <section class="sala-computo-page sala-agenda-page sala-edit-booking-page"
     data-edit-type="{{ tipo_edicion }}"
     data-series-edit-url="{% if editar_serie_url %}{{ editar_serie_url }}{% else %}{% url 'editar_serie_clase_agendada' %}{% endif %}"

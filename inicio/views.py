@@ -531,7 +531,11 @@ def editar_serie_clase_agendada_view(request):
             form.add_error(None, error.messages)
         else:
             messages.success(request, f'La serie quedó actualizada con {len(fechas)} fechas.')
-            return redirect('agenda_programada_sala')
+            sesion_actual = next((item for item in planeadas if item.pk == sesion_seleccionada.pk), planeadas[0])
+            return redirect(reverse('editar_serie_clase_agendada', query={
+                'clases': ','.join(str(item.pk) for item in planeadas),
+                'sesion': sesion_actual.pk,
+            }))
 
     return render(request, 'inicio/Sala_Computo/editar_agenda.html', {
         'form': form,
@@ -599,7 +603,7 @@ def editar_clase_agendada_view(request, clase_id):
             form.add_error(None, error.messages)
         else:
             messages.success(request, 'La fecha de clase se actualizó correctamente.')
-            return redirect('agenda_programada_sala')
+            return redirect('editar_clase_agendada', clase_id=clase.pk)
     return render(request, 'inicio/Sala_Computo/editar_agenda.html', {
         'form': form,
         'titulo': 'Editar fecha de clase',
@@ -662,7 +666,7 @@ def editar_evento_agendado_view(request, evento_id):
             form.add_error(None, error.messages)
         else:
             messages.success(request, 'El evento se actualizó correctamente.')
-            return redirect('agenda_programada_sala')
+            return redirect('editar_evento_agendado', evento_id=evento.pk)
     return render(request, 'inicio/Sala_Computo/editar_agenda.html', {
         'form': form,
         'titulo': 'Editar evento',
