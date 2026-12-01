@@ -8,7 +8,7 @@
     <link rel="icon" type="image/png" href="{% static 'inicio/images/icono-pag.png' %}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'inicio/css/estilos.css' %}?v=20261124-cancelar-blanco">
+    <link rel="stylesheet" href="{% static 'inicio/css/estilos.css' %}?v=20261019-3">
     {% block extra_css %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
@@ -18,8 +18,8 @@
     <!-- Contenido Principal Dinámico -->
     <main class="main-container">
         <div class="header-branding">
-            <img src="{% static 'inicio/images/LOGOS-UAEM/escudo_w.png' %}" alt="Escudo UAEMéx" class="escudo-img">
-            <img src="{% static 'inicio/images/HEADER-FOOTER/header-flor-up.png' %}" alt="Flor decorativa" class="branding-flor">
+            <img src="{% static 'inicio/images/escudo_w.png' %}" alt="Escudo UAEMéx" class="escudo-img">
+            <img src="{% static 'inicio/images/footer-flor-up.png.png' %}" alt="Flor decorativa" class="branding-flor">
             <div class="divider-line"></div>
         </div>
 
@@ -33,9 +33,6 @@
 
     <!-- Incluir el Footer -->
     {% include 'inicio/partials/footer.html' %}
-
-    {% include 'inicio/partials/confirmacion_dialog.html' %}
-    <script src="{% static 'inicio/js/confirmaciones.js' %}?v=20261127-detalles-confirmacion"></script>
 
     <!-- Scripts de Interacción del Menú -->
     <script>
@@ -70,117 +67,7 @@
                 if (usersButton) usersButton.setAttribute('aria-expanded', 'false');
             }
         });
-
-        function confirmationFor(form, submitter) {
-            const actionLabel = (submitter?.textContent || submitter?.value || form.dataset.confirmAction || 'guardar cambios')
-                .replace(/\s+/g, ' ')
-                .trim()
-                .toLocaleLowerCase('es');
-            const isDelete = form.hasAttribute('data-confirm-delete') || /\b(eliminar|borrar|dar de baja)\b/.test(actionLabel);
-            return form.dataset.confirmMessage || (
-                isDelete
-                    ? '¿Confirmas que deseas eliminar este registro? Esta acción puede ser permanente.'
-                    : `¿Confirmas que deseas ${actionLabel}?`
-            );
-        }
-
-        document.addEventListener('click', (event) => {
-            const target = event.target instanceof Element ? event.target : null;
-            const submitter = target?.closest('button[type="submit"], input[type="submit"], button:not([type])');
-            const form = submitter?.form;
-            if (
-                !form ||
-                form.hasAttribute('data-confirm-exempt') ||
-                (form.method.toLowerCase() !== 'post' && !form.hasAttribute('data-confirm-submit'))
-            ) return;
-
-            if (window.validarHorasSala && !window.validarHorasSala(form)) {
-                event.preventDefault();
-                event.stopImmediatePropagation();
-                return;
-            }
-        }, true);
-
-        document.addEventListener('invalid', (event) => {
-            const form = event.target instanceof Element ? event.target.closest('form') : null;
-            if (form) delete form.dataset.confirmAccepted;
-        }, true);
-
-        document.addEventListener('submit', (event) => {
-            const form = event.target;
-            if (
-                !(form instanceof HTMLFormElement) ||
-                form.hasAttribute('data-confirm-exempt') ||
-                (form.method.toLowerCase() !== 'post' && !form.hasAttribute('data-confirm-submit'))
-            ) return;
-
-            if (window.validarHorasSala && !window.validarHorasSala(form)) {
-                event.preventDefault();
-                event.stopImmediatePropagation();
-                return;
-            }
-
-            if (form.dataset.confirmAccepted === 'true') {
-                delete form.dataset.confirmAccepted;
-                return;
-            }
-
-            event.preventDefault();
-            if (form.dataset.confirmPending === 'true') return;
-
-            const submitter = event.submitter;
-            const submitLabel = (submitter?.textContent || submitter?.value || '')
-                .replace(/\s+/g, ' ')
-                .trim()
-                .toLocaleLowerCase('es');
-            const isDelete = form.hasAttribute('data-confirm-delete') ||
-                /\b(eliminar|borrar|dar de baja)\b/.test(submitLabel);
-            form.dataset.confirmPending = 'true';
-            window.confirmarAccion(confirmationFor(form, submitter), {
-                title: form.dataset.confirmTitle || (isDelete ? 'Confirmar eliminación' : 'Confirmar registro'),
-                acceptText: form.dataset.confirmAcceptText || (isDelete ? 'Eliminar' : 'Confirmar'),
-                danger: isDelete,
-            }).then((accepted) => {
-                delete form.dataset.confirmPending;
-                if (!accepted || !form.isConnected) return;
-
-                form.dataset.confirmAccepted = 'true';
-                if (submitter && submitter.form === form) form.requestSubmit(submitter);
-                else form.requestSubmit();
-            }).catch((error) => {
-                delete form.dataset.confirmPending;
-                console.error('No se pudo mostrar la confirmación del formulario.', error);
-            });
-        }, true);
-
-        document.addEventListener('click', (event) => {
-            const target = event.target instanceof Element ? event.target : null;
-            const deleteAction = target?.closest('[data-confirm-delete]');
-            if (!deleteAction || deleteAction.closest('form')) return;
-
-            if (deleteAction.dataset.confirmAccepted === 'true') {
-                delete deleteAction.dataset.confirmAccepted;
-                return;
-            }
-
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            const confirmation = deleteAction.dataset.confirmMessage ||
-                '¿Confirmas que deseas eliminar este registro? Esta acción puede ser permanente.';
-            window.confirmarAccion(confirmation, {
-                title: 'Confirmar eliminación',
-                acceptText: 'Eliminar',
-                danger: true,
-            }).then((accepted) => {
-                if (!accepted || !deleteAction.isConnected) return;
-                deleteAction.dataset.confirmAccepted = 'true';
-                deleteAction.click();
-            }).catch((error) => {
-                console.error('No se pudo mostrar la confirmación de eliminación.', error);
-            });
-        }, true);
     </script>
-    <script src="{% static 'inicio/js/sala_calendar_picker.js' %}?v=20261123-date-ranges"></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

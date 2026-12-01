@@ -1,7 +1,7 @@
 /* ==========================================================================
    Estilos generales del sitio: variables, estructura y vistas compartidas.
    La vista de Sala de Cómputo y el formulario de agendar clase/evento están
-   en inicio/static/inicio/css/salacomputo/salacomputo.css.
+   en inicio/static/inicio/css/modulos.css.
    1. VARIABLES GLOBALES Y CONFIGURACIÓN BÁSICA
    ========================================================================== */
 :root {
@@ -30,7 +30,7 @@ body {
     color: var(--text-main);
     position: relative;
     background-image: linear-gradient(rgba(248,250,252,0.72), rgba(248,250,252,0.72)),
-                        url('../images/HOMEPAGE/fondo-escuela.jpeg');
+                        url('../images/fondo-escuela.jpeg');
     background-repeat: no-repeat;
     background-position: center center;
     background-size: cover;
@@ -127,89 +127,40 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: linear-gradient(115deg, #526855 0%, #3e5040 100%);
+    background: linear-gradient(135deg, rgba(82, 104, 85, 0.96), rgba(62, 80, 64, 0.98));
     color: #fff;
-    padding: 14px clamp(16px, 4vw, 56px);
+    padding: 14px 4%;
     border-bottom: 4px solid var(--color-gold);
-    box-shadow: 0 8px 24px rgba(34, 48, 36, 0.18);
+    box-shadow: 0 4px 20px rgba(82, 104, 85, 0.2);
     z-index: 1000;
     position: relative;
-    min-height: 78px;
+    min-height: 76px;
     flex-wrap: wrap;
-    gap: 16px;
-}
-
-.header-title {
-    color: #fff;
-    font-size: clamp(0.95rem, 1.8vw, 1.1rem);
-    font-weight: 700;
-    letter-spacing: 0.055em;
-}
-
-.header-school-logo {
-    display: block;
-    width: clamp(190px, 24vw, 270px);
-    max-height: 42px;
-    object-fit: contain;
-    object-position: left center;
+    gap: 12px;
 }
 
 .user-links {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: 10px;
-    position: relative;
+    gap: 12px;
 }
 
-.header-action {
-    min-height: 42px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    padding: 9px 15px;
-    border: 1px solid rgba(255, 255, 255, 0.32);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.09);
+.user-links a {
     color: #fff;
     text-decoration: none;
     font-size: 0.9rem;
     font-weight: 500;
-    line-height: 1.2;
-    white-space: nowrap;
-    transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    padding: 9px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.38);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.1);
+    transition: background 0.2s ease, border-color 0.2s ease;
 }
 
-.header-action:hover {
+.user-links a:hover {
     text-decoration: none;
-    background: rgba(255, 255, 255, 0.17);
-    border-color: rgba(255, 255, 255, 0.7);
-    color: #fff;
-    transform: translateY(-1px);
-}
-
-.header-action:focus-visible {
-    outline: 3px solid #f4d28e;
-    outline-offset: 3px;
-}
-
-.header-action--home {
-    background: #f3e5c4;
-    border-color: #f3e5c4;
-    color: #344536;
-    font-weight: 700;
-}
-
-.header-action--home:hover {
-    background: #fff1d2;
-    border-color: #fff1d2;
-    color: #263629;
-}
-
-.header-action--logout:hover {
-    background: rgba(255, 255, 255, 0.17);
+    background: rgba(202, 158, 82, 0.26);
+    border-color: var(--color-gold);
 }
 
 
@@ -222,28 +173,31 @@ body {
 }
 
 .admin-btn {
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 8px;
     cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     font-family: 'DM Sans', sans-serif;
+    transition: background 0.2s ease;
 }
 
 .admin-btn:hover {
-    background: rgba(255, 255, 255, 0.17);
-}
-
-.admin-btn .admin-caret {
-    font-size: 0.7rem;
-    transition: transform 0.18s ease;
-}
-
-.admin-dropdown.is-open .admin-caret {
-    transform: rotate(180deg);
+    background: rgba(255, 255, 255, 0.25);
 }
 
 .dropdown-panel {
     display: none;
     position: absolute;
     top: calc(100% + 10px);
-    right: 0;
+    left: 50%;
+    transform: translateX(-50%);
     background: #ffffff;
     min-width: 260px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
@@ -280,18 +234,6 @@ body {
 .dropdown-item:hover {
     background: rgba(82, 104, 85, 0.1);
     color: var(--color-green-hover) !important;
-}
-
-.user-links .dropdown-item:focus-visible {
-    outline: 2px solid var(--color-green);
-    outline-offset: -2px;
-}
-
-@media (max-width: 600px) {
-    .header-school-logo {
-        width: min(220px, 56vw);
-        max-height: 34px;
-    }
 }
 
 .admin-dropdown.is-open .dropdown-panel {
@@ -441,16 +383,6 @@ body {
 
 .date-dropdown-panel.is-hidden {
     display: none;
-}
-
-.date-range-panel {
-    position: fixed;
-    right: auto;
-    max-width: calc(100vw - 24px);
-    max-height: calc(100dvh - 24px);
-    box-sizing: border-box;
-    overflow: auto;
-    overscroll-behavior: contain;
 }
 
 .date-quick-options {
@@ -787,33 +719,6 @@ body {
 }
 
 @media (max-width: 600px) {
-    .institutional-header {
-        justify-content: center;
-        padding: 14px 16px;
-    }
-
-    .header-title {
-        width: 100%;
-        text-align: center;
-    }
-
-    .user-links {
-        justify-content: center;
-        gap: 8px;
-    }
-
-    .header-action {
-        min-height: 40px;
-        padding: 8px 12px;
-        font-size: 0.84rem;
-    }
-
-    .dropdown-panel {
-        right: 0;
-        left: auto;
-        max-width: calc(100vw - 24px);
-    }
-
     .main-container {
         padding: 16px;
     }
@@ -953,7 +858,7 @@ body {
     color: var(--text-main);
     background-color: var(--bg-page);
     background-image: linear-gradient(rgba(82, 104, 85, 0.75), rgba(62, 80, 64, 0.85)),
-                        url('../images/FONDO-LOGIN/fondo-escuela.jpeg');
+                        url('../images/fondo-escuela.jpeg');
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
@@ -1099,7 +1004,7 @@ body {
 .audit-body {
     background-image:
         linear-gradient(rgba(248, 250, 252, 0.72), rgba(248, 250, 252, 0.72)),
-        url('../images/HOMEPAGE/fondo-panal.png');
+        url('../images/fondo-panal.png');
 }
 
 .btn-action-audit {
@@ -1407,220 +1312,3 @@ body.add-user-view {
 }
 
 .add-user-view .admin-link:hover { color: var(--color-gold); text-decoration: underline; }
-
-.app-confirm-dialog {
-    position: relative;
-    width: min(440px, calc(100vw - 32px));
-    max-width: none;
-    overflow: hidden;
-    padding: 28px;
-    border: 1px solid rgba(82, 104, 85, 0.2);
-    border-radius: 24px;
-    background:
-        radial-gradient(ellipse at 50% 0, rgba(202, 158, 82, 0.17), transparent 58%),
-        linear-gradient(145deg, #fff, #f8faf7);
-    color: var(--text-main);
-    text-align: center;
-    box-shadow: 0 28px 80px rgba(20, 32, 23, 0.34), 0 0 0 1px rgba(255, 255, 255, 0.7) inset;
-    animation: app-confirm-enter 0.32s cubic-bezier(0.2, 0.85, 0.25, 1) both;
-}
-
-.app-confirm-dialog::before {
-    position: absolute;
-    inset: 0 0 auto;
-    height: 5px;
-    background: linear-gradient(90deg, var(--color-green), var(--color-gold), var(--color-green));
-    content: "";
-}
-
-.app-confirm-dialog::backdrop {
-    background: rgba(23, 34, 26, 0.62);
-    backdrop-filter: blur(5px);
-}
-
-.app-confirm-icon {
-    position: relative;
-    width: 58px;
-    height: 58px;
-    margin: 0 auto 15px;
-    display: grid;
-    place-items: center;
-    border: 1px solid rgba(202, 158, 82, 0.25);
-    border-radius: 18px;
-    background: rgba(202, 158, 82, 0.13);
-    color: var(--color-green);
-    font-size: 1.55rem;
-    box-shadow: 0 0 0 7px rgba(202, 158, 82, 0.07), 0 8px 18px rgba(62, 80, 64, 0.12);
-    animation: app-confirm-icon-pop 0.48s 0.08s cubic-bezier(0.2, 0.85, 0.25, 1) both;
-}
-
-.app-confirm-icon::after {
-    position: absolute;
-    inset: -7px;
-    border: 1px solid rgba(202, 158, 82, 0.35);
-    border-radius: 23px;
-    content: "";
-    animation: app-confirm-icon-ring 1.4s 0.25s ease-out both;
-}
-
-.app-confirm-dialog h2 {
-    margin: 0;
-    color: var(--color-green-hover);
-    font-size: 1.3rem;
-    line-height: 1.35;
-}
-
-.app-confirm-dialog p {
-    margin: 10px 0 24px;
-    color: var(--muted);
-    font-size: 0.96rem;
-    line-height: 1.55;
-}
-
-.app-confirm-actions {
-    display: flex;
-    justify-content: center;
-    gap: 10px;
-}
-
-.app-confirm-actions button {
-    position: relative;
-    overflow: hidden;
-    min-width: 118px;
-    min-height: 42px;
-    padding: 9px 16px;
-    border: 1px solid transparent;
-    border-radius: 10px;
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-    box-shadow: 0 4px 10px rgba(31, 48, 35, 0.08);
-    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.app-confirm-actions button:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 16px rgba(31, 48, 35, 0.16);
-}
-
-:is(.app-confirm-actions .app-confirm-cancel, .sala-edit-booking-page .sala-form-actions .sala-edit-cancel, .sala-computo-body .sala-time-popover .sala-time-actions button.sala-time-cancel) {
-    border: 1px solid #718a72;
-    border-radius: 8px;
-    background: #fff;
-    color: #344638;
-    text-decoration: none;
-    transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
-}
-
-:is(.app-confirm-actions .app-confirm-cancel, .sala-edit-booking-page .sala-form-actions .sala-edit-cancel, .sala-computo-body .sala-time-popover .sala-time-actions button.sala-time-cancel):is(:hover, :focus-visible) {
-    border-color: #526855;
-    background-color: #d5e3d2;
-    color: #344638;
-    text-decoration: none;
-    box-shadow: 0 3px 8px rgba(62, 80, 64, 0.16);
-}
-
-:is(.app-confirm-actions .app-confirm-cancel, .sala-edit-booking-page .sala-form-actions .sala-edit-cancel, .sala-computo-body .sala-time-popover .sala-time-actions button.sala-time-cancel):active {
-    background-color: #c8dac5;
-    box-shadow: inset 0 1px 3px rgba(62, 80, 64, 0.18);
-}
-
-.app-confirm-accept {
-    background: linear-gradient(120deg, var(--color-green), var(--color-green-hover));
-    color: #fff;
-    box-shadow: 0 5px 14px rgba(62, 80, 64, 0.24);
-}
-
-.app-confirm-accept:hover {
-    background: var(--color-green-hover);
-}
-
-.app-confirm-dialog.is-danger .app-confirm-icon {
-    border-color: rgba(183, 66, 54, 0.2);
-    background: rgba(183, 66, 54, 0.1);
-    color: #a23830;
-    box-shadow: 0 0 0 7px rgba(183, 66, 54, 0.07), 0 8px 18px rgba(120, 35, 29, 0.12);
-}
-
-.app-confirm-dialog.is-danger .app-confirm-icon::after {
-    border-color: rgba(183, 66, 54, 0.32);
-}
-
-.app-confirm-dialog.is-danger .app-confirm-accept {
-    background: linear-gradient(120deg, #a23830, #842d27);
-}
-
-.app-confirm-dialog.is-danger .app-confirm-accept:hover {
-    background: #842d27;
-}
-
-.app-confirm-actions button:focus-visible {
-    outline: 3px solid rgba(202, 158, 82, 0.75);
-    outline-offset: 3px;
-}
-
-@keyframes app-confirm-enter {
-    from {
-        opacity: 0;
-        transform: translateY(16px) scale(0.94);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
-}
-
-@keyframes app-confirm-icon-pop {
-    0% {
-        opacity: 0;
-        transform: scale(0.55) rotate(-12deg);
-    }
-
-    70% {
-        transform: scale(1.1) rotate(3deg);
-    }
-
-    100% {
-        opacity: 1;
-        transform: scale(1) rotate(0);
-    }
-}
-
-@keyframes app-confirm-icon-ring {
-    0% {
-        opacity: 0.8;
-        transform: scale(0.82);
-    }
-
-    100% {
-        opacity: 0;
-        transform: scale(1.22);
-    }
-}
-
-@media (max-width: 480px) {
-    .app-confirm-dialog {
-        padding: 24px 20px;
-    }
-
-    .app-confirm-actions button {
-        min-width: 0;
-        flex: 1;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .app-confirm-dialog {
-        animation: none;
-    }
-
-    .app-confirm-icon,
-    .app-confirm-icon::after {
-        animation: none;
-    }
-
-    .app-confirm-actions button {
-        transition: none;
-    }
-}
