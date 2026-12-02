@@ -6,9 +6,9 @@
 {% block body_class %}sala-computo-body{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261127-reloj-estilo">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261202-menu-bitacora">
 <script src="{% static 'inicio/js/sala_time_picker.js' %}?v=20261127-reloj-estilo" defer></script>
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros.css' %}?v=20261201-lista-manual-continua">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros.css' %}?v=20261202-cuatro-opciones-evento">
 {% include 'inicio/Sala_Computo/toast_assets.html' %}
 <link rel="stylesheet" href="{% static 'inicio/vendor/flatpickr/flatpickr.min.css' %}">
 <script src="{% static 'inicio/vendor/flatpickr/flatpickr.min.js' %}" defer></script>
@@ -228,7 +228,24 @@
                 <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver al panel
             </button>
         </header>
-        <section class="sala-sessions-panel sala-incident-panel" aria-labelledby="incidentTitle">
+        <div class="sala-incident-layout">
+            <aside class="sala-agenda-sidebar sala-incident-sidebar">
+                <nav class="sala-agenda-filters" aria-label="Secciones de bitácora">
+                    <button type="button" class="is-active" data-incident-section="incidentCapture" aria-controls="incidentCapture" aria-pressed="true"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> Registrar incidencia</button>
+                    <button type="button" data-incident-section="incidentReports" aria-controls="incidentReports" aria-pressed="false"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historial</button>
+                    <button type="button" data-incident-section="incidentExport" aria-controls="incidentExport" aria-pressed="false"><i class="fa-solid fa-file-export" aria-hidden="true"></i> Exportar</button>
+                </nav>
+                <details class="sala-agenda-help sala-incident-guide">
+                    <summary class="sala-agenda-help-toggle">
+                        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                        <strong>Ayuda</strong>
+                        <i class="fa-solid fa-chevron-down sala-agenda-help-chevron" aria-hidden="true"></i>
+                    </summary>
+                    <p>Consulta las incidencias guardadas en Historial o descarga un archivo de Excel por fechas en Exportar. Tu captura se conserva al cambiar de sección.</p>
+                </details>
+            </aside>
+            <div class="sala-incident-content">
+        <section id="incidentCapture" class="sala-sessions-panel sala-incident-panel" aria-labelledby="incidentTitle" data-incident-pane>
 
             <p class="sala-demo-note sala-session-demo-note">
                 <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
@@ -348,6 +365,39 @@
                 </section>
             </form>
         </section>
+                <section id="incidentReports" class="sala-sessions-panel" aria-labelledby="incidentReportsTitle" data-incident-pane hidden>
+                    <h2 id="incidentReportsTitle">Historial de incidencias</h2>
+                    <p id="incidentReportsStatus" role="status"></p>
+                    <div class="sala-incident-history-table-wrap" id="incidentReportsTable" hidden>
+                        <table class="sala-incident-history-table">
+                            <thead><tr><th scope="col">Fecha de reporte</th><th scope="col">PC</th><th scope="col">Descripción</th><th scope="col">Responsable</th></tr></thead>
+                            <tbody id="incidentReportsRows"></tbody>
+                        </table>
+                    </div>
+                    <div class="sala-incident-pagination" id="incidentReportsPagination" hidden>
+                        <button class="sala-back-btn" id="incidentReportsPrevious" type="button">Anterior</button>
+                        <span id="incidentReportsPage"></span>
+                        <button class="sala-back-btn" id="incidentReportsNext" type="button">Siguiente</button>
+                    </div>
+                </section>
+                <section id="incidentExport" class="sala-sessions-panel" aria-labelledby="incidentExportTitle" data-incident-pane hidden>
+                    <h2 id="incidentExportTitle">Exportar incidencias</h2>
+                    <form id="incidentExportForm" class="sala-incident-export-form" method="get" action="{% url 'historial_incidencias_sala' %}">
+                        <input type="hidden" name="formato" value="xlsx">
+                        <label class="sala-history-field">
+                            <span>Desde</span>
+                            <input type="date" name="desde" class="sala-form-control" value="{{ fecha_hoy|date:'Y-m-d'|default:fecha_hoy }}" required>
+                        </label>
+                        <label class="sala-history-field">
+                            <span>Hasta</span>
+                            <input type="date" name="hasta" class="sala-form-control" value="{{ fecha_hoy|date:'Y-m-d'|default:fecha_hoy }}" required>
+                        </label>
+                        <button class="sala-form-submit" type="submit"><i class="fa-solid fa-download" aria-hidden="true"></i> Descargar Excel</button>
+                    </form>
+                    <p id="incidentExportStatus" role="status"></p>
+                </section>
+            </div>
+        </div>
     </div>
 
     <!-- ================= VISTA DINÁMICA: SELECCIÓN DE TIPO DE AGENDAMIENTO ================= -->
@@ -482,6 +532,7 @@
         document.getElementById('incidenciasToolCard').setAttribute('aria-expanded', 'true');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         document.getElementById('incidentTitle').focus();
+        if (!document.getElementById('incidentReports').hidden) loadIncidentReports();
     }
 
     function regresarDeIncidencias() {
@@ -492,6 +543,105 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
         document.getElementById('incidenciasToolCard').focus();
     }
+
+    const incidentMenu = document.querySelectorAll('[data-incident-section]');
+    const incidentPanes = document.querySelectorAll('[data-incident-pane]');
+    const incidentReportsStatus = document.getElementById('incidentReportsStatus');
+    const incidentReportsTable = document.getElementById('incidentReportsTable');
+    const incidentReportsRows = document.getElementById('incidentReportsRows');
+    const incidentReportsPagination = document.getElementById('incidentReportsPagination');
+    const incidentReportsPrevious = document.getElementById('incidentReportsPrevious');
+    const incidentReportsNext = document.getElementById('incidentReportsNext');
+    const incidentReportsPage = document.getElementById('incidentReportsPage');
+    const incidentExportForm = document.getElementById('incidentExportForm');
+    const incidentExportStatus = document.getElementById('incidentExportStatus');
+    let reportPage = 1;
+    let reportRequest = 0;
+
+    incidentMenu.forEach((button) => {
+        button.addEventListener('click', () => {
+            if (button.classList.contains('is-active')) return;
+            const section = button.dataset.incidentSection;
+            incidentMenu.forEach((item) => {
+                const active = item === button;
+                item.classList.toggle('is-active', active);
+                item.setAttribute('aria-pressed', String(active));
+            });
+            incidentPanes.forEach((pane) => { pane.hidden = pane.id !== section; });
+            document.querySelector('.sala-incident-content').scrollTop = 0;
+            if (section === 'incidentReports') loadIncidentReports();
+        });
+    });
+
+    async function loadIncidentReports(page = 1) {
+        const request = ++reportRequest;
+        const url = new URL(incidentExportForm.action);
+        url.searchParams.set('pagina', page);
+        incidentReportsStatus.textContent = 'Cargando incidencias…';
+        incidentReportsPrevious.disabled = true;
+        incidentReportsNext.disabled = true;
+        try {
+            const response = await fetch(url);
+            const data = await response.json();
+            if (request !== reportRequest) return;
+            if (!response.ok) throw new Error(data.error);
+
+            const rows = data.incidencias.map((values) => {
+                const row = document.createElement('tr');
+                values.forEach((value) => { row.insertCell().textContent = value; });
+                return row;
+            });
+            reportPage = data.pagina;
+            incidentReportsRows.replaceChildren(...rows);
+            incidentReportsTable.hidden = rows.length === 0;
+            incidentReportsStatus.textContent = rows.length ? '' : 'No hay incidencias registradas.';
+            incidentReportsPagination.hidden = data.paginas <= 1;
+            incidentReportsPage.textContent = `Página ${reportPage} de ${data.paginas}`;
+            incidentReportsPrevious.disabled = reportPage <= 1;
+            incidentReportsNext.disabled = reportPage >= data.paginas;
+        } catch (error) {
+            if (request !== reportRequest) return;
+            incidentReportsTable.hidden = true;
+            incidentReportsPagination.hidden = true;
+            incidentReportsStatus.textContent = error.message || 'No fue posible consultar las incidencias.';
+        }
+    }
+
+    incidentReportsPrevious.addEventListener('click', () => loadIncidentReports(reportPage - 1));
+    incidentReportsNext.addEventListener('click', () => loadIncidentReports(reportPage + 1));
+
+    incidentExportForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const params = new URLSearchParams(new FormData(incidentExportForm));
+        if (params.get('desde') > params.get('hasta')) {
+            incidentExportStatus.textContent = 'La fecha inicial debe ser anterior o igual a la final.';
+            return;
+        }
+        const url = new URL(incidentExportForm.action);
+        url.search = params.toString();
+        const button = event.submitter || incidentExportForm.querySelector('button[type="submit"]');
+        button.disabled = true;
+        incidentExportStatus.textContent = 'Preparando archivo…';
+        try {
+            const response = await fetch(url);
+            if (!response.ok) {
+                const message = response.status === 403
+                    ? (await response.json()).error
+                    : 'No fue posible exportar las incidencias.';
+                throw new Error(message);
+            }
+            const download = document.createElement('a');
+            download.href = URL.createObjectURL(await response.blob());
+            download.download = 'incidencias-sala.xlsx';
+            download.click();
+            window.setTimeout(() => URL.revokeObjectURL(download.href), 1000);
+            incidentExportStatus.textContent = 'Descarga iniciada.';
+        } catch (error) {
+            incidentExportStatus.textContent = error.message || 'No fue posible exportar las incidencias.';
+        } finally {
+            button.disabled = false;
+        }
+    });
 
     const historyModuleFilter = document.getElementById('historyModuleFilter');
     document.querySelectorAll('[data-sala-select]').forEach((select) => {
@@ -938,6 +1088,7 @@
                 return;
             }
             window.salaToast('success', 'La incidencia se guardó correctamente.', 'Incidencia registrada');
+            if (!document.getElementById('incidentReports').hidden) loadIncidentReports();
             incidentForm.reset();
             incidentEquipment.dispatchEvent(new Event('input'));
             incidentModule.dispatchEvent(new Event('input'));

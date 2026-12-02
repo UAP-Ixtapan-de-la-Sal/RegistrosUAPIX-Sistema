@@ -1,10 +1,12 @@
 from datetime import date, datetime, time, timedelta
+from io import BytesIO
 from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+from openpyxl import load_workbook
 
 from .forms import RegistroClaseForm, RegistroEventoForm, RegistroUsuarioForm
 from .models import (
@@ -1251,6 +1253,31 @@ class SalaComputoViewTests(TestCase):
         )
         self.assertEqual(self.client.get(url, {**filters, 'fecha_desde': today, 'fecha_hasta': yesterday}).status_code, 400)
 
+    def test_incident_history_and_export_include_only_sala_reports(self):
+        url = reverse('historial_incidencias_sala')
+        self.assertEqual(self.client.get(url).status_code, 403)
+        operator = UsuarioSistema.objects.create_user(
+            username='operador_bitacora', rol='operador', mod_sala_computo=True,
+        )
+        self.client.force_login(operator)
+        for number, location in [('PC-21', 'Sala'), ('PC-22', 'Biblioteca')]:
+            equipment = Equipo.objects.create(no_equipo=number, lugar=location)
+            equipment.incidencias.create(descripcion_falla='=1+1', usuario_sistema=operator)
+
+        history = self.client.get(url).json()
+        self.assertEqual([row[1] for row in history['incidencias']], ['PC-21'])
+        today = timezone.localdate().isoformat()
+        self.assertEqual(self.client.get(url, {'formato': 'xlsx'}).status_code, 400)
+        export = self.client.get(url, {'formato': 'xlsx', 'desde': today, 'hasta': today})
+        self.assertEqual(export.status_code, 200)
+        workbook = load_workbook(BytesIO(export.content))
+        sheet = workbook.active
+        self.assertEqual(sheet.max_row, 2)
+        self.assertEqual(sheet['B2'].value, 'PC-21')
+        self.assertEqual(sheet['C2'].value, '=1+1')
+        self.assertEqual(sheet['C2'].data_type, 's')
+        workbook.close()
+
     def test_incident_submission_saves_equipment_without_retired_fields(self):
         equipment = Equipo.objects.create(no_equipo='PC-21', lugar='Sala')
         person = Persona.objects.create(
@@ -1282,6 +1309,41 @@ class SalaComputoViewTests(TestCase):
         for field in ('registro', 'momento_deteccion', 'estado_atencion'):
             self.assertFalse(hasattr(incidencia, field))
         self.assertEqual(incidencia.descripcion_falla, 'El teclado no responde.')
+
+    def test_external_attendee_can_register_for_multiple_events_in_one_request(self):
+        day = timezone.localdate()
+        speaker = Externo.objects.create(nombre='Ponente', apellidos='Externo')
+        with patch('inicio.models.timezone.localtime', return_value=datetime.combine(day, time(8, 0))):
+            events = [
+                EventoTallerConferencia.objects.create(
+                    tipo_evento='Taller', nombre_evento=f'Taller {hour}',
+                    tipo_ponente='Externo', ponente_externo=speaker, fecha=day,
+                    hora_inicio=time(9, 0), hora_fin=time(hour, 0),
+                )
+                for hour in (10, 11)
+            ]
+        equipment = Equipo.objects.create(no_equipo='PC-32', lugar='Sala')
+        data = {
+            'tipo': 'evento', 'nombre': 'María', 'apellidos': 'Gómez',
+            'equipo_id': equipment.pk, 'evento_id': [event.pk for event in events],
+        }
+        url = reverse('registrar_entrada_sala')
+        with patch('inicio.views.timezone.localtime', return_value=datetime.combine(day, time(10, 30))):
+            unavailable = self.client.post(url, data)
+        self.assertEqual(unavailable.status_code, 409)
+        self.assertFalse(Registro.objects.filter(evento__in=events).exists())
+
+        with patch('inicio.views.timezone.localtime', return_value=datetime.combine(day, time(9, 30))):
+            entry = self.client.post(url, data)
+            repeated = self.client.post(url, data)
+        self.assertEqual(entry.status_code, 200, entry.json())
+        self.assertEqual(repeated.status_code, 409)
+        records = Registro.objects.filter(pk__in=entry.json()['registro_ids']).order_by('evento_id')
+        first, second = records
+        self.assertEqual([first.evento_id, second.evento_id], data['evento_id'])
+        self.assertEqual(first.externo_id, second.externo_id)
+        self.assertIsNone(first.equipo_id)
+        self.assertEqual(second.equipo_id, equipment.pk)
 
     def test_external_event_attendee_can_register_find_and_close_entry_by_folio(self):
         speaker = Externo.objects.create(
