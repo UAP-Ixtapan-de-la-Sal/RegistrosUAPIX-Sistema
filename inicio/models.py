@@ -6,6 +6,7 @@ from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from datetime import time as time_type, timedelta
+import uuid
 from simple_history.models import HistoricalRecords
 from .db_constraints import PrecisionMinuto
 
@@ -248,6 +249,16 @@ class Grupo(models.Model):
         return ' - '.join(partes)
 
 
+class ProgramacionClase(models.Model):
+    """Identidad persistente de una programación recurrente."""
+    id_programacion = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    creada = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'programación de clase'
+        verbose_name_plural = 'programaciones de clase'
+
+
 class Clase(models.Model):
     objects = HorarioQuerySet.as_manager()
 
@@ -261,10 +272,22 @@ class Clase(models.Model):
         limit_choices_to=models.Q(perfil='Docente') | models.Q(perfiles__perfil='Docente'),
         verbose_name="Responsable a cargo",
     )
+    programacion = models.ForeignKey(
+        ProgramacionClase, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='sesiones', verbose_name='Programación',
+    )
     
     fecha = models.DateField()
     hora_inicio = models.TimeField()
     hora_fin = models.TimeField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=('programacion', 'fecha'),
+                name='inicio_programacion_fecha_unica',
+            ),
+        ]
 
     def clean(self):
         self.hora_inicio = normalizar_hora(self.hora_inicio)
@@ -293,6 +316,17 @@ class Clase(models.Model):
         return f"Clase: {self.materia} - {self.grupo} ({self.fecha})"
 
 
+class ListaPersonalizadaClase(models.Model):
+    """Alumnos operativos de una sesión, sin cambiar su grupo académico."""
+    clase = models.OneToOneField(Clase, on_delete=models.CASCADE, related_name='lista_personalizada')
+    alumnos = models.ManyToManyField(Persona, related_name='listas_personalizadas_clase')
+    actualizada = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'lista personalizada de clase'
+        verbose_name_plural = 'listas personalizadas de clase'
+
+
 class EventoTallerConferencia(models.Model):
     objects = HorarioQuerySet.as_manager()
 
@@ -310,6 +344,15 @@ class EventoTallerConferencia(models.Model):
     tipo_evento = models.CharField(max_length=50, choices=TIPO_EVENTO_CHOICES, default='Taller')
     nombre_evento = models.CharField(max_length=100)
     clase = models.ForeignKey(Clase, on_delete=models.SET_NULL, null=True, blank=True, db_column='id_clase', verbose_name="Clase vinculada")
+    grupo_inicial = models.ForeignKey(
+        'Grupo', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='eventos_con_lista_interna', verbose_name='Grupo inicial de alumnos',
+    )
+    alumnos_internos = models.ManyToManyField(
+        'Persona', blank=True, related_name='eventos_como_asistente_interno',
+        verbose_name='Alumnos internos',
+    )
+    lista_interna_configurada = models.BooleanField(default=False)
     
     tipo_ponente = models.CharField(max_length=20, choices=TIPO_PONENTE_CHOICES, default='Interno')
     ponente_interno = models.ForeignKey(Persona, on_delete=models.CASCADE, null=True, blank=True, verbose_name="Ponente Interno")
@@ -545,6 +588,66 @@ class Asistencia(models.Model):
         finally:
             del self._permitir_alumno_adicional_sala
         super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f'{self.alumno} - {self.clase} - {self.get_estado_display()}'
+
+
+class ResultadoUsoEquipoClase(models.Model):
+    """Resultado confirmado del uso de equipo, separado de Asistencia."""
+    class Estado(models.TextChoices):
+        UTILIZO_EQUIPO = 'utilizo_equipo', 'Utilizó equipo'
+        SIN_EQUIPO = 'sin_equipo', 'No utilizó equipo'
+
+    clase = models.ForeignKey(Clase, on_delete=models.CASCADE, related_name='resultados_uso_equipo')
+    alumno = models.ForeignKey(Persona, on_delete=models.PROTECT, related_name='resultados_uso_equipo')
+    estado = models.CharField(max_length=20, choices=Estado.choices)
+    equipo = models.ForeignKey(Equipo, on_delete=models.SET_NULL, null=True, blank=True)
+    registro = models.OneToOneField(
+        Registro, on_delete=models.PROTECT, null=True, blank=True,
+        related_name='resultado_uso_equipo',
+    )
+    confirmado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='resultados_uso_equipo_confirmados',
+    )
+    confirmado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=('clase', 'alumno'), name='inicio_uso_equipo_clase_alumno_unico'),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(estado='utilizo_equipo', equipo__isnull=False)
+                    | models.Q(estado='sin_equipo', equipo__isnull=True)
+                ),
+                name='inicio_uso_equipo_estado_coherente',
+            ),
+        ]
+        ordering = ('alumno__apellidos', 'alumno__nombre')
+
+    def clean(self):
+        super().clean()
+        if self.clase_id and self.alumno_id:
+            if not self.alumno.tiene_perfil('Alumno'):
+                raise ValidationError({'alumno': 'El resultado solo puede corresponder a un alumno.'})
+            lista = ListaPersonalizadaClase.objects.filter(clase_id=self.clase_id).first()
+            pertenece = (
+                lista.alumnos.filter(pk=self.alumno_id).exists()
+                if lista is not None
+                else self.alumno.grupo_id == self.clase.grupo_id
+            )
+            if not pertenece:
+                raise ValidationError({'alumno': 'El alumno no pertenece a la lista de la sesión.'})
+        if self.registro_id:
+            if self.registro.persona_id != self.alumno_id or self.registro.clase_id != self.clase_id:
+                raise ValidationError({'registro': 'La entrada no corresponde al alumno y sesión.'})
+            if self.registro.equipo_id != self.equipo_id:
+                raise ValidationError({'equipo': 'El equipo debe coincidir con la entrada registrada.'})
+        if self.estado == self.Estado.UTILIZO_EQUIPO and not self.equipo_id:
+            raise ValidationError({'equipo': 'Selecciona el equipo utilizado.'})
+        if self.estado == self.Estado.SIN_EQUIPO and self.equipo_id:
+            raise ValidationError({'equipo': 'No se asigna equipo cuando no fue utilizado.'})
 
     def __str__(self):
         return f'{self.alumno} - {self.clase} - {self.get_estado_display()}'
