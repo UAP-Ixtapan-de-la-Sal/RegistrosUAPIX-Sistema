@@ -158,7 +158,7 @@
                     <fieldset class="registros-manual-schedule">
                         <legend><span class="registros-manual-heading"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Fecha y horario de la clase</span></legend>
                         <div class="registros-manual-schedule-grid">
-                            <div class="sala-form-field" data-date-picker data-allow-past>
+                            <div class="sala-form-field" data-date-picker>
                                 <input id="registroManualFecha" type="date" value="{{ fecha_hoy|date:'Y-m-d'|default:fecha_hoy }}" data-calendar-value hidden>
                                 <label for="registroManualFecha-trigger">Fecha de clase</label>
                                 <button id="registroManualFecha-trigger" class="sala-date-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" data-date-trigger>
@@ -527,6 +527,7 @@
         const manualRosterStatus = searchSection.querySelector('[data-manual-roster-status]');
         const addManualStudent = searchSection.querySelector('[data-add-manual-student]');
         const manualStudentForm = searchSection.querySelector('[data-manual-student-form]');
+        const manualStudentAccount = manualStudentForm.querySelector('input');
         const manualSaveButton = searchSection.querySelector('[data-preview-manual-save]');
         const manualSaveStatus = searchSection.querySelector('[data-manual-save-status]');
         let manualRosterData;
@@ -547,6 +548,7 @@
         const rosterBody = document.querySelector('[data-class-roster]');
         const scheduledAddStudent = scheduledAttendance.querySelector('[data-scheduled-add-student]');
         const scheduledStudentForm = scheduledAddStudent.querySelector('form');
+        const scheduledStudentAccount = scheduledStudentForm.querySelector('input');
         let scheduledEquipment = [];
         const classFeedback = document.querySelector('[data-class-feedback]');
         const classSubmit = document.querySelector('[data-register-attendance]');
@@ -581,6 +583,19 @@
                 url.searchParams.set(key, params[key]);
             });
             return url;
+        }
+
+        function setStudentFormEnabled(form, enabled) {
+            for (const control of form.elements) control.disabled = !enabled;
+        }
+
+        async function findStudentForRoster(cuenta, roster) {
+            const result = await requestJson(apiUrl('{% url "buscar_alumno_sala" %}', { cuenta }));
+            const id = String(result.persona_id);
+            if (Array.from(roster.rows).some((row) => row.dataset.alumnoId === id)) {
+                throw new Error('El alumno ya está en la lista.');
+            }
+            return { id, matricula: cuenta, nombre: result.nombre };
         }
 
         function postData(values) {
@@ -727,8 +742,11 @@
             addManualStudent.disabled = true;
             manualStudentForm.reset();
             manualStudentForm.hidden = true;
+            setStudentFormEnabled(manualStudentForm, false);
             addManualStudent.setAttribute('aria-expanded', 'false');
-            manualSaveStatus.textContent = '';
+            manualRosterStatus.classList.remove('is-error');
+            manualSaveButton.disabled = false;
+            manualSaveStatus.textContent = 'Vista previa. El guardado de la lista aún no está habilitado.';
         }
 
         function showManualPreview(show) {
@@ -765,16 +783,33 @@
             queueMicrotask(reviewManualClass);
         }
 
+        function validateManualClassDate(date) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            if (new Date(`${date}T00:00:00`) >= today) return true;
+
+            if (searchSection.hasAttribute('data-manual-confirmed')) {
+                showManualPreview(false);
+                resetManualRoster();
+            }
+            manualReviewKey = '';
+            manualReviewButton.hidden = true;
+            setMessage(manualReviewStatus, 'Selecciona la fecha de hoy o una fecha futura.', true);
+            return false;
+        }
+
         async function reviewManualClass() {
             if (searchSection.hasAttribute('data-manual-confirmed')) return;
             const [start, end] = manualTimeFields.map((field) => field.value);
-            const fields = [manualTeacherName, manualCareer.value, manualGroup.value, manualSubject.value, manualDate.value, start, end];
+            const date = manualDate.value;
+            const fields = [manualTeacherName, manualCareer.value, manualGroup.value, manualSubject.value, date, start, end];
             if (!fields.every(Boolean) || selectedType !== 'Clase' || searchSection.hidden) {
                 manualReviewKey = '';
                 manualReviewStatus.hidden = true;
                 manualReviewButton.hidden = true;
                 return;
             }
+            if (!validateManualClassDate(date)) return;
             if (end <= start) {
                 manualReviewKey = '';
                 manualReviewButton.hidden = true;
@@ -787,7 +822,6 @@
             manualReviewPending = true;
             manualReviewStatus.hidden = true;
             manualReviewButton.hidden = true;
-            const date = manualDate.value.split('-').reverse().join('/');
             const subject = manualSubject.selectedOptions[0].textContent;
             const career = manualCareer.selectedOptions[0].textContent;
             const group = manualGroup.selectedOptions[0].textContent.trim();
@@ -802,13 +836,14 @@
                             ['Carrera', career],
                             ['Grupo', group],
                             ['Materia', subject],
-                            ['Fecha', date],
+                            ['Fecha', date.split('-').reverse().join('/')],
                             ['Horario', `${formatManualTime(start)} – ${formatManualTime(end)}`],
                         ],
                     },
                 );
                 if (key !== manualReviewKey || selectedType !== 'Clase' || searchSection.hidden) return;
                 if (confirmed) {
+                    if (!validateManualClassDate(date)) return;
                     showManualPreview(true);
                     manualSummarySection.querySelector('h4').focus({ preventScroll: true });
                     loadManualRoster();
@@ -869,6 +904,7 @@
                 manualRoster.replaceChildren(...rows);
                 refreshManualRoster();
                 addManualStudent.disabled = false;
+                setStudentFormEnabled(manualStudentForm, true);
                 manualRosterStatus.textContent = rows.length ? '' : 'El grupo no tiene alumnos registrados.';
                 if (rows.length) {
                     window.salaToast('info', 'Puedes revisar la lista y capturar la asistencia.', 'Lista de alumnos cargada');
@@ -882,6 +918,7 @@
 
         function createManualStudentRow(alumno, number) {
             const row = document.createElement('tr');
+            row.dataset.alumnoId = alumno.id;
             const career = manualCareer.selectedOptions[0].textContent.trim();
             const group = manualGroup.selectedOptions[0].textContent.trim();
             const subject = manualSubject.selectedOptions[0].textContent.trim();
@@ -918,9 +955,37 @@
         addManualStudent.addEventListener('click', () => {
             manualStudentForm.hidden = !manualStudentForm.hidden;
             addManualStudent.setAttribute('aria-expanded', String(!manualStudentForm.hidden));
+            if (!manualStudentForm.hidden) manualStudentAccount.focus();
+        });
+
+        manualStudentForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (manualStudentAccount.disabled || manualSaveButton.disabled) return;
+            const version = manualRosterVersion;
+            const cuenta = manualStudentAccount.value.trim();
+            setStudentFormEnabled(manualStudentForm, false);
+            manualSaveButton.disabled = true;
+            setMessage(manualRosterStatus, 'Buscando alumno…', false);
+            try {
+                const alumno = await findStudentForRoster(cuenta, manualRoster);
+                if (version !== manualRosterVersion) return;
+                const number = manualRoster.rows.length + 1;
+                manualRoster.appendChild(createManualStudentRow(alumno, number));
+                refreshManualRoster();
+                manualStudentForm.reset();
+                setMessage(manualRosterStatus, 'Alumno agregado a la lista.', false);
+            } catch (error) {
+                if (version === manualRosterVersion) setMessage(manualRosterStatus, error.message, true);
+            } finally {
+                if (version === manualRosterVersion) {
+                    setStudentFormEnabled(manualStudentForm, true);
+                    manualSaveButton.disabled = false;
+                }
+            }
         });
 
         manualSaveButton.addEventListener('click', async () => {
+            if (manualSaveButton.disabled || !validateManualClassDate(manualDate.value)) return;
             const total = manualRoster.rows.length;
             if (!total) {
                 window.salaToast('warning', 'Carga o agrega al menos un alumno antes de guardar la lista.');
@@ -934,6 +999,7 @@
                     { title: 'Confirmar entrada de clase', acceptText: 'Confirmar vista previa' },
                 );
                 if (version !== manualRosterVersion) return;
+                if (confirmed && !validateManualClassDate(manualDate.value)) return;
                 manualSaveStatus.textContent = confirmed ? '' : 'Guardado cancelado. La lista sigue en pantalla.';
                 if (confirmed) {
                     window.salaToast('info', 'El guardado de esta lista aún no está habilitado.', 'Vista previa confirmada');
@@ -941,7 +1007,7 @@
             } catch (error) {
                 if (version === manualRosterVersion) window.salaToast('error', error.message);
             } finally {
-                manualSaveButton.disabled = false;
+                if (version === manualRosterVersion) manualSaveButton.disabled = false;
             }
         });
 
@@ -1125,6 +1191,7 @@
             scheduledAddStudent.hidden = true;
             scheduledAddStudent.open = false;
             scheduledStudentForm.reset();
+            setStudentFormEnabled(scheduledStudentForm, false);
             scheduledEquipment = [];
         }
 
@@ -1315,6 +1382,7 @@
                 scheduledEquipment = result.equipos;
                 result.alumnos.forEach((alumno) => appendScheduledStudent(alumno));
                 scheduledAddStudent.hidden = false;
+                setStudentFormEnabled(scheduledStudentForm, true);
                 classFeedback.textContent = result.alumnos.length
                     ? 'Selecciona asistencia para cada alumno. El equipo es opcional.'
                     : 'El grupo no tiene alumnos registrados.';
@@ -1384,6 +1452,31 @@
                 });
             });
         }
+
+        scheduledStudentForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (scheduledStudentAccount.disabled) return;
+            const version = rosterVersion;
+            const cuenta = scheduledStudentAccount.value.trim();
+            setStudentFormEnabled(scheduledStudentForm, false);
+            classSubmit.disabled = true;
+            setMessage(classFeedback, 'Buscando alumno…', false);
+            try {
+                const alumno = await findStudentForRoster(cuenta, rosterBody);
+                if (version !== rosterVersion) return;
+                appendScheduledStudent(alumno);
+                updateEquipmentAvailability();
+                scheduledStudentForm.reset();
+                setMessage(classFeedback, 'Alumno agregado a la lista.', false);
+            } catch (error) {
+                if (version === rosterVersion) setMessage(classFeedback, error.message, true);
+            } finally {
+                if (version === rosterVersion) {
+                    setStudentFormEnabled(scheduledStudentForm, true);
+                    classSubmit.disabled = rosterBody.rows.length === 0;
+                }
+            }
+        });
 
         scheduledClasses.addEventListener('change', function (event) {
             const clase = scheduledData.find((item) => item.en_horario && String(item.id) === event.target.value);
@@ -1533,7 +1626,8 @@
             return document.querySelector(selector).value;
         }
 
-        document.querySelector('[data-register-attendance]').addEventListener('click', async function () {
+        classSubmit.addEventListener('click', async function () {
+            if (this.disabled) return;
             const classId = selectedClassId;
             const version = rosterVersion;
             const rows = Array.from(rosterBody.querySelectorAll('tr'));
@@ -1549,6 +1643,7 @@
                 return;
             }
             this.disabled = true;
+            setStudentFormEnabled(scheduledStudentForm, false);
             try {
                 const confirmed = await window.confirmarAccion('¿Confirmas que deseas registrar la asistencia de esta clase?', {
                     title: 'Confirmar asistencia', acceptText: 'Registrar asistencia',
@@ -1563,7 +1658,8 @@
                 if (version === rosterVersion) window.salaToast('error', error.message);
             } finally {
                 if (version === rosterVersion) {
-                    this.disabled = !selectedClassId || !rosterBody.querySelector('tr');
+                    this.disabled = !selectedClassId || rosterBody.rows.length === 0;
+                    setStudentFormEnabled(scheduledStudentForm, Boolean(selectedClassId));
                 }
             }
         });

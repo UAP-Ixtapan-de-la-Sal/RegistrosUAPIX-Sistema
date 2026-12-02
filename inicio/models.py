@@ -522,7 +522,10 @@ class Asistencia(models.Model):
         if self.clase_id and self.alumno_id:
             if not self.alumno.tiene_perfil('Alumno'):
                 raise ValidationError({'alumno': 'La asistencia solo puede registrarse para alumnos.'})
-            if self.alumno.grupo_id != self.clase.grupo_id:
+            if (
+                self.alumno.grupo_id != self.clase.grupo_id
+                and not getattr(self, '_permitir_alumno_adicional_sala', False)
+            ):
                 raise ValidationError({'alumno': 'El alumno no pertenece al grupo de esta clase.'})
 
         if self.estado == 'Asistió':
@@ -535,8 +538,12 @@ class Asistencia(models.Model):
         elif self.estado == 'Falta' and (self.registro_id or self.equipo_id):
             raise ValidationError('Una falta no puede tener registro de entrada ni equipo asignado.')
 
-    def save(self, *args, **kwargs):
-        self.full_clean()
+    def save(self, *args, permitir_alumno_adicional_sala=False, **kwargs):
+        self._permitir_alumno_adicional_sala = permitir_alumno_adicional_sala
+        try:
+            self.full_clean()
+        finally:
+            del self._permitir_alumno_adicional_sala
         super().save(*args, **kwargs)
 
     def __str__(self):

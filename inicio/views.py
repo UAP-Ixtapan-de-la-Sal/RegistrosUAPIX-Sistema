@@ -782,10 +782,10 @@ def _clases_para_registro(fecha):
     ).order_by('hora_inicio')
 
 
-def _clase_en_horario(clase, momento):
-    inicio = datetime.combine(clase.fecha, clase.hora_inicio) - timedelta(minutes=5)
-    fin = datetime.combine(clase.fecha, clase.hora_fin)
-    return inicio <= momento.replace(tzinfo=None) <= fin
+def _actividad_en_horario_sala(actividad, momento):
+    inicio = datetime.combine(actividad.fecha, actividad.hora_inicio) - timedelta(minutes=5)
+    fin = datetime.combine(actividad.fecha, actividad.hora_fin)
+    return inicio <= momento.replace(tzinfo=None) < fin
 
 
 def _respuesta_clases_registro(clases, momento):
@@ -808,7 +808,7 @@ def _respuesta_clases_registro(clases, momento):
                 'turno': clase.grupo.turno,
                 'hora_inicio': clase.hora_inicio.strftime('%H:%M'),
                 'hora_fin': clase.hora_fin.strftime('%H:%M'),
-                'en_horario': clase.fecha == momento.date() and _clase_en_horario(clase, momento),
+                'en_horario': clase.fecha == momento.date() and _actividad_en_horario_sala(clase, momento),
                 'proxima': datetime.combine(clase.fecha, clase.hora_inicio) > momento.replace(tzinfo=None),
             }
             for clase in clases
@@ -867,7 +867,7 @@ def alumnos_clase_registro_view(request):
     ).select_related('grupo', 'materia', 'docente').first()
     if clase is None:
         return JsonResponse({'error': 'No se encontró una clase registrada para hoy.'}, status=404)
-    if not _clase_en_horario(clase, momento):
+    if not _actividad_en_horario_sala(clase, momento):
         return JsonResponse({
             'error': 'La clase no puede registrarse fuera de su horario.',
         }, status=409)
@@ -917,12 +917,13 @@ def eventos_registro_view(request):
     if request.method != 'GET':
         return JsonResponse({'error': 'Método no permitido.'}, status=405)
 
+    momento = timezone.localtime()
     eventos = [
         evento
         for evento in EventoTallerConferencia.objects.filter(
-            fecha=timezone.localdate(),
+            fecha=momento.date(),
         ).order_by('hora_inicio')
-        if _esta_en_horario(evento.hora_inicio, evento.hora_fin)
+        if _actividad_en_horario_sala(evento, momento)
     ]
     return JsonResponse({
         'eventos': [
@@ -989,23 +990,13 @@ def _id_formulario(data, campo, requerido=True):
         raise ValidationError(f'El campo {campo} debe contener un identificador válido.')
 
 
-def _esta_en_horario(hora_inicio, hora_fin, margen_inicio_minutos=5):
-    ahora = timezone.localtime().time()
-    hoy = timezone.localdate()
-    inicio_permitido = (
-        datetime.combine(hoy, hora_inicio) - timedelta(minutes=margen_inicio_minutos)
-    ).time()
-    return inicio_permitido <= ahora <= hora_fin
-
-
-def _crear_registro(request, persona=None, externo=None, equipo=None, clase=None, evento=None,
+def _crear_registro(request, *, momento, persona=None, externo=None, equipo=None, clase=None, evento=None,
                     tipo_registro=None, motivo_uso=None):
-    momento = timezone.localtime()
     registro = Registro(
         modulo='Sala_Computo',
         tipo_registro=tipo_registro,
         motivo_uso=motivo_uso,
-        fecha=timezone.localdate(),
+        fecha=momento.date(),
         hora_entrada=momento.time(),
         persona=persona,
         externo=externo,
@@ -1065,17 +1056,18 @@ def registrar_entrada_view(request):
                             'error': 'El equipo seleccionado ya no está disponible.',
                         }, status=409)
                 registro = _crear_registro(
-                    request, persona=persona, equipo=equipo,
+                    request, momento=timezone.localtime(), persona=persona, equipo=equipo,
                     tipo_registro='Visita', motivo_uso='Visita',
                 )
             elif tipo == 'evento':
                 evento_id = _id_formulario(request.POST, 'evento_id')
+                momento = timezone.localtime()
                 evento = EventoTallerConferencia.objects.select_for_update().filter(
-                    pk=evento_id, fecha=timezone.localdate(),
+                    pk=evento_id, fecha=momento.date(),
                 ).first()
                 if evento is None:
                     return JsonResponse({'error': 'No se encontró un evento vigente para hoy.'}, status=404)
-                if not _esta_en_horario(evento.hora_inicio, evento.hora_fin):
+                if not _actividad_en_horario_sala(evento, momento):
                     return JsonResponse({
                         'error': 'El evento no puede registrarse fuera de su horario.',
                     }, status=409)
@@ -1097,7 +1089,7 @@ def registrar_entrada_view(request):
                     nombre,
                     apellidos,
                     institucion,
-                ).filter(fecha=timezone.localdate(), hora_salida__isnull=True)
+                ).filter(fecha=momento.date(), hora_salida__isnull=True)
                 if sesiones_activas.exists():
                     return JsonResponse({
                         'error': 'La persona ya tiene una sesión activa en Sala de Cómputo.',
@@ -1114,7 +1106,7 @@ def registrar_entrada_view(request):
                 externo.full_clean()
                 externo.save()
                 registro = _crear_registro(
-                    request, externo=externo, equipo=equipo,
+                    request, momento=momento, externo=externo, equipo=equipo,
                     evento=evento, tipo_registro='Evento', motivo_uso='Visita',
                 )
             else:
@@ -1143,27 +1135,37 @@ def registrar_asistencia_view(request):
             ).select_related('grupo').first()
             if clase is None:
                 return JsonResponse({'error': 'La clase seleccionada ya no está disponible.'}, status=404)
-            if not _clase_en_horario(clase, momento):
+            if not _actividad_en_horario_sala(clase, momento):
                 return JsonResponse({
                     'error': 'La clase no puede registrarse fuera de su horario.',
                 }, status=409)
 
-            alumnos = {
-                alumno.pk: alumno
-                for alumno in Persona.objects.con_perfiles('Alumno').filter(grupo_id=clase.grupo_id)
-            }
             marcados = {}
             for item in asistencias:
+                if not isinstance(item, dict):
+                    raise ValidationError('La lista contiene una asistencia no válida.')
                 alumno_id = int(item.get('alumno_id'))
-                if alumno_id in marcados or alumno_id not in alumnos:
-                    raise ValidationError('La lista contiene alumnos duplicados o ajenos al grupo.')
+                if alumno_id in marcados:
+                    raise ValidationError('La lista contiene alumnos duplicados.')
                 estado = item.get('estado')
                 if estado not in ('Asistió', 'Falta'):
                     raise ValidationError('Selecciona Asistió o Falta para cada alumno.')
                 marcados[alumno_id] = (estado, item.get('equipo_id') or None)
-            if set(marcados) != set(alumnos):
+
+            alumnos = {
+                alumno.pk: alumno
+                for alumno in Persona.objects.con_perfiles('Alumno').filter(
+                    Q(grupo_id=clase.grupo_id) | Q(pk__in=marcados.keys()),
+                )
+            }
+            if marcados.keys() - alumnos.keys():
+                raise ValidationError('La lista contiene personas sin perfil de alumno o que ya no existen.')
+            alumnos_del_grupo = {
+                alumno_id for alumno_id, alumno in alumnos.items() if alumno.grupo_id == clase.grupo_id
+            }
+            if alumnos_del_grupo - marcados.keys():
                 raise ValidationError('Registra asistencia o falta para todos los alumnos del grupo.')
-            if Asistencia.objects.filter(clase=clase, alumno_id__in=marcados).exists():
+            if Asistencia.objects.filter(clase=clase).exists():
                 return JsonResponse({'error': 'Ya existe asistencia registrada para esta clase.'}, status=409)
             alumnos_presentes_ids = [
                 alumno_id
@@ -1178,7 +1180,7 @@ def registrar_asistencia_view(request):
             if Registro.objects.filter(
                 modulo='Sala_Computo',
                 persona_id__in=alumnos_presentes_ids,
-                fecha=timezone.localdate(),
+                fecha=momento.date(),
                 hora_salida__isnull=True,
             ).exists():
                 return JsonResponse({
@@ -1197,13 +1199,14 @@ def registrar_asistencia_view(request):
                         if equipo is None:
                             raise ValidationError('Uno de los equipos seleccionados ya no está disponible.')
                     registro = _crear_registro(
-                        request, persona=alumno, equipo=equipo, clase=clase,
+                        request, momento=momento, persona=alumno, equipo=equipo, clase=clase,
                         tipo_registro='Clase', motivo_uso='Clase',
                     )
-                Asistencia.objects.create(
+                asistencia = Asistencia(
                     clase=clase, alumno=alumno, estado=estado,
                     equipo=equipo, registro=registro,
                 )
+                asistencia.save(force_insert=True, permitir_alumno_adicional_sala=True)
     except (ValidationError, ValueError, TypeError, json.JSONDecodeError) as error:
         mensaje = '; '.join(error.messages) if isinstance(error, ValidationError) else str(error)
         return JsonResponse({'error': mensaje}, status=400)
@@ -1269,12 +1272,22 @@ def registrar_salida_view(request):
     try:
         registro_id = _id_formulario(request.POST, 'registro_id')
         with transaction.atomic():
-            registro = Registro.objects.select_for_update().filter(
+            registros = Registro.objects.filter(
                 pk=registro_id, modulo='Sala_Computo',
                 fecha=timezone.localdate(), hora_salida__isnull=True,
-            ).first()
+            )
+            entrada = registros.values('equipo_id').first()
+            if entrada is None:
+                return JsonResponse({'error': 'La entrada ya fue cerrada o no existe.'}, status=404)
+            equipo_id = entrada['equipo_id']
+            # El cierre automático también bloquea el equipo antes del registro.
+            if equipo_id is not None:
+                Equipo.objects.select_for_update().filter(pk=equipo_id).first()
+            registro = registros.select_for_update().first()
             if registro is None:
                 return JsonResponse({'error': 'La entrada ya fue cerrada o no existe.'}, status=404)
+            if registro.equipo_id != equipo_id:
+                return JsonResponse({'error': 'El equipo del registro cambió. Vuelve a buscar la entrada.'}, status=409)
             registro.hora_salida = timezone.localtime().time()
             registro.save()
     except ValidationError as error:
