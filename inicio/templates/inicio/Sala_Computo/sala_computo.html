@@ -6,14 +6,15 @@
 {% block body_class %}sala-computo-body{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261202-menu-bitacora">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261203-bitacora-cierre-detalle">
 <script src="{% static 'inicio/js/sala_time_picker.js' %}?v=20261127-reloj-estilo" defer></script>
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros.css' %}?v=20261202-cuatro-opciones-evento">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros.css' %}?v=20261203-bitacora-selector-modal">
 {% include 'inicio/Sala_Computo/toast_assets.html' %}
 <link rel="stylesheet" href="{% static 'inicio/vendor/flatpickr/flatpickr.min.css' %}">
 <script src="{% static 'inicio/vendor/flatpickr/flatpickr.min.js' %}" defer></script>
 <script src="{% static 'inicio/vendor/flatpickr/es.js' %}" defer></script>
 <script src="{% static 'inicio/js/date_range_picker.js' %}" defer></script>
+<script src="{% static 'inicio/js/sala_bitacora.js' %}?v=20261203-bitacora-recuperar-pregunta" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -142,7 +143,13 @@
                 </button>
             </div>
         </header>
-        <section class="sala-sessions-panel" aria-labelledby="activeSessionsTitle">
+        <section class="sala-sessions-panel" aria-labelledby="historyActivityTitle">
+            <header class="sala-history-activity-heading">
+                <h2 id="historyActivityTitle"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i><span id="historyResultsCount" role="status" aria-live="polite"></span></h2>
+                <button id="exportHistoryButton" class="sala-form-submit sala-history-export" type="button">
+                    <i class="fa-solid fa-file-export" aria-hidden="true"></i> Exportar
+                </button>
+            </header>
             <section class="sala-history-filter-panel" aria-label="Filtros del historial">
                 <div class="sala-history-filter-heading">
                     <span class="sala-history-filter-icon" aria-hidden="true"><i class="fa-solid fa-sliders"></i></span>
@@ -153,71 +160,71 @@
                 </div>
                 <div class="sala-history-toolbar">
                     <label class="sala-history-field sala-history-search">
-                        <span class="sala-sr-only">Buscar en el historial</span>
+                        <span>Buscar registro</span>
                         <input id="historySearch" class="sala-form-control" type="search" placeholder="Buscar cuenta, nombre o PC..." autocomplete="off">
                     </label>
                     <div class="sala-history-field">
                         <span id="historyModuleLabel">Tipo de registro</span>
-                        <select id="historyModuleFilter" class="sala-form-control" aria-labelledby="historyModuleLabel" data-sala-select>
+                        <select id="historyModuleFilter" class="sala-form-control" aria-labelledby="historyModuleLabel" data-sala-select data-sala-viewport-select>
                             <option value="" selected>Todos los tipos</option>
                             <option value="VISITA">Visita</option>
                             <option value="CLASE">Clases</option>
                             <option value="EVENTO">Evento</option>
-                            <option value="OBSERVACIONES">Observaciones</option>
                         </select>
                     </div>
                     {% include 'inicio/date_range_picker.html' with field_class='sala-history-field sala-range-field' picker_id='historyDateRange' start_id='historyDateFrom' end_id='historyDateTo' allow_clear=True only %}
-                    <button id="exportHistoryButton" class="sala-form-submit sala-history-export" type="button">
-                        <i class="fa-solid fa-file-export" aria-hidden="true"></i> Exportar
-                    </button>
                     <div class="sala-history-status-filter" role="group" aria-label="Filtrar por estado">
                         <button type="button" class="is-active" data-history-status="all" aria-pressed="true">Todas</button>
                         <button type="button" data-history-status="active" aria-pressed="false">Activas</button>
                     </div>
+                    <button id="historyClearFilters" class="sala-back-btn sala-history-clear" type="button">
+                        <i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i> Limpiar filtros
+                    </button>
                 </div>
             </section>
-            <p id="historyResultsCount" class="sala-history-results" role="status" aria-live="polite"></p>
-
-            <div class="sala-sessions-table-wrapper">
+            <div id="historyScroll" class="sala-sessions-table-wrapper" tabindex="0" role="region" aria-labelledby="historyActivityTitle">
                 <table id="historyTable" class="sala-sessions-table sala-history-table">
                     <thead>
                         <tr>
-                            <th scope="col">Día</th>
+                            <th scope="col" hidden>Día</th>
                             <th scope="col">Hora</th>
-                            <th scope="col">Módulo</th>
+                            <th scope="col">Tipo</th>
                             <th scope="col">Usuario</th>
                             <th scope="col">Detalles</th>
                             <th scope="col">Equipo (PC)</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        {% for registro in historial_registros %}
+                    {% regroup historial_registros by fecha as history_groups %}
+                    {% for group in history_groups %}
+                    <tbody data-history-date-group>
+                        <tr class="sala-history-date-heading">
+                            <th scope="rowgroup" colspan="5">
+                                <div class="sala-history-date-label">
+                                    <span><i class="fa-regular fa-calendar-days" aria-hidden="true"></i> {{ group.grouper|date:'l j \d\e F \d\e Y'|capfirst }}</span>
+                                    <span data-history-date-count></span>
+                                </div>
+                            </th>
+                        </tr>
+                        {% for registro in group.list %}
                         <tr data-module="{% if registro.observaciones %}OBSERVACIONES{% else %}{{ registro.tipo_registro|upper }}{% endif %}" data-date="{{ registro.fecha|date:'Y-m-d' }}" data-status="{% if registro.hora_salida %}closed{% else %}active{% endif %}">
-                            <td>{{ registro.fecha|date:'l j-n-Y' }}</td>
+                            <td hidden>{{ registro.fecha|date:'l j-n-Y' }}</td>
                             <td>{{ registro.hora_entrada|time:'H:i' }}–{% if registro.hora_salida %}{{ registro.hora_salida|time:'H:i' }}{% else %}Activa{% endif %}</td>
                             <td>{% if registro.observaciones %}OBSERVACIONES{% else %}{{ registro.get_tipo_registro_display|default:'—' }}{% endif %}</td>
-                            <td>{% if registro.persona_id %}{{ registro.persona }}{% elif registro.externo_id %}{{ registro.externo }}{% else %}Sin identificar{% endif %}</td>
+                            <td class="sala-history-user">{% if registro.persona_id %}<span class="sala-session-name">{{ registro.persona }}</span>{% if registro.persona.perfil %}<span class="sala-session-type" data-profile="{{ registro.persona.get_perfil_display }}"></span>{% endif %}{% elif registro.externo_id %}<span class="sala-session-name">{{ registro.externo.nombre }} {{ registro.externo.apellidos }}</span> <span class="sala-session-type">(Externo)</span>{% else %}Sin identificar{% endif %}</td>
                             <td>{% if registro.clase_id %}{{ registro.clase.materia }} · {{ registro.clase.grupo }}{% elif registro.evento_id %}{{ registro.evento.nombre_evento }}{% else %}{{ registro.observaciones|default:'Uso de equipo' }}{% endif %}</td>
                             <td>{{ registro.equipo.no_equipo|default:'Sin equipo' }}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
+                    {% endfor %}
                 </table>
                 <p id="historyEmptyState" class="sala-history-empty sala-view-hidden">No hay registros que coincidan con los filtros seleccionados.</p>
-            </div>
-            <div id="historyPagination" class="sala-history-pagination" aria-label="Paginación del historial" hidden>
-                <span data-history-page-summary></span>
-                <div>
-                    <button type="button" data-history-page="previous" disabled>Anterior</button>
-                    <span data-history-page-number aria-live="polite">1</span>
-                    <button type="button" data-history-page="next" disabled>Siguiente</button>
-                </div>
             </div>
         </section>
     </div>
 
     <!-- ================= VISTA DE BITÁCORA DE FALLAS ================= -->
-    <div id="incidenciasView" class="sala-view-hidden">
+    <div id="incidenciasView" class="sala-view-hidden" data-history-url="{% url 'historial_incidencias_sala' %}">
         <header class="sala-computo-heading sala-view-heading">
             <div>
                 <p class="sala-computo-eyebrow">Registro de observaciones</p>
@@ -229,21 +236,7 @@
             </button>
         </header>
         <div class="sala-incident-layout">
-            <aside class="sala-agenda-sidebar sala-incident-sidebar">
-                <nav class="sala-agenda-filters" aria-label="Secciones de bitácora">
-                    <button type="button" class="is-active" data-incident-section="incidentCapture" aria-controls="incidentCapture" aria-pressed="true"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> Registrar incidencia</button>
-                    <button type="button" data-incident-section="incidentReports" aria-controls="incidentReports" aria-pressed="false"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historial</button>
-                    <button type="button" data-incident-section="incidentExport" aria-controls="incidentExport" aria-pressed="false"><i class="fa-solid fa-file-export" aria-hidden="true"></i> Exportar</button>
-                </nav>
-                <details class="sala-agenda-help sala-incident-guide">
-                    <summary class="sala-agenda-help-toggle">
-                        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-                        <strong>Ayuda</strong>
-                        <i class="fa-solid fa-chevron-down sala-agenda-help-chevron" aria-hidden="true"></i>
-                    </summary>
-                    <p>Consulta las incidencias guardadas en Historial o descarga un archivo de Excel por fechas en Exportar. Tu captura se conserva al cambiar de sección.</p>
-                </details>
-            </aside>
+            {% include "inicio/Sala_Computo/bitacora_menu.html" %}
             <div class="sala-incident-content">
         <section id="incidentCapture" class="sala-sessions-panel sala-incident-panel" aria-labelledby="incidentTitle" data-incident-pane>
 
@@ -365,39 +358,10 @@
                 </section>
             </form>
         </section>
-                <section id="incidentReports" class="sala-sessions-panel" aria-labelledby="incidentReportsTitle" data-incident-pane hidden>
-                    <h2 id="incidentReportsTitle">Historial de incidencias</h2>
-                    <p id="incidentReportsStatus" role="status"></p>
-                    <div class="sala-incident-history-table-wrap" id="incidentReportsTable" hidden>
-                        <table class="sala-incident-history-table">
-                            <thead><tr><th scope="col">Fecha de reporte</th><th scope="col">PC</th><th scope="col">Descripción</th><th scope="col">Responsable</th></tr></thead>
-                            <tbody id="incidentReportsRows"></tbody>
-                        </table>
-                    </div>
-                    <div class="sala-incident-pagination" id="incidentReportsPagination" hidden>
-                        <button class="sala-back-btn" id="incidentReportsPrevious" type="button">Anterior</button>
-                        <span id="incidentReportsPage"></span>
-                        <button class="sala-back-btn" id="incidentReportsNext" type="button">Siguiente</button>
-                    </div>
-                </section>
-                <section id="incidentExport" class="sala-sessions-panel" aria-labelledby="incidentExportTitle" data-incident-pane hidden>
-                    <h2 id="incidentExportTitle">Exportar incidencias</h2>
-                    <form id="incidentExportForm" class="sala-incident-export-form" method="get" action="{% url 'historial_incidencias_sala' %}">
-                        <input type="hidden" name="formato" value="xlsx">
-                        <label class="sala-history-field">
-                            <span>Desde</span>
-                            <input type="date" name="desde" class="sala-form-control" value="{{ fecha_hoy|date:'Y-m-d'|default:fecha_hoy }}" required>
-                        </label>
-                        <label class="sala-history-field">
-                            <span>Hasta</span>
-                            <input type="date" name="hasta" class="sala-form-control" value="{{ fecha_hoy|date:'Y-m-d'|default:fecha_hoy }}" required>
-                        </label>
-                        <button class="sala-form-submit" type="submit"><i class="fa-solid fa-download" aria-hidden="true"></i> Descargar Excel</button>
-                    </form>
-                    <p id="incidentExportStatus" role="status"></p>
-                </section>
+                {% include "inicio/Sala_Computo/bitacora_paneles.html" %}
             </div>
         </div>
+        {% include "inicio/Sala_Computo/bitacora_dialogo.html" %}
     </div>
 
     <!-- ================= VISTA DINÁMICA: SELECCIÓN DE TIPO DE AGENDAMIENTO ================= -->
@@ -544,105 +508,6 @@
         document.getElementById('incidenciasToolCard').focus();
     }
 
-    const incidentMenu = document.querySelectorAll('[data-incident-section]');
-    const incidentPanes = document.querySelectorAll('[data-incident-pane]');
-    const incidentReportsStatus = document.getElementById('incidentReportsStatus');
-    const incidentReportsTable = document.getElementById('incidentReportsTable');
-    const incidentReportsRows = document.getElementById('incidentReportsRows');
-    const incidentReportsPagination = document.getElementById('incidentReportsPagination');
-    const incidentReportsPrevious = document.getElementById('incidentReportsPrevious');
-    const incidentReportsNext = document.getElementById('incidentReportsNext');
-    const incidentReportsPage = document.getElementById('incidentReportsPage');
-    const incidentExportForm = document.getElementById('incidentExportForm');
-    const incidentExportStatus = document.getElementById('incidentExportStatus');
-    let reportPage = 1;
-    let reportRequest = 0;
-
-    incidentMenu.forEach((button) => {
-        button.addEventListener('click', () => {
-            if (button.classList.contains('is-active')) return;
-            const section = button.dataset.incidentSection;
-            incidentMenu.forEach((item) => {
-                const active = item === button;
-                item.classList.toggle('is-active', active);
-                item.setAttribute('aria-pressed', String(active));
-            });
-            incidentPanes.forEach((pane) => { pane.hidden = pane.id !== section; });
-            document.querySelector('.sala-incident-content').scrollTop = 0;
-            if (section === 'incidentReports') loadIncidentReports();
-        });
-    });
-
-    async function loadIncidentReports(page = 1) {
-        const request = ++reportRequest;
-        const url = new URL(incidentExportForm.action);
-        url.searchParams.set('pagina', page);
-        incidentReportsStatus.textContent = 'Cargando incidencias…';
-        incidentReportsPrevious.disabled = true;
-        incidentReportsNext.disabled = true;
-        try {
-            const response = await fetch(url);
-            const data = await response.json();
-            if (request !== reportRequest) return;
-            if (!response.ok) throw new Error(data.error);
-
-            const rows = data.incidencias.map((values) => {
-                const row = document.createElement('tr');
-                values.forEach((value) => { row.insertCell().textContent = value; });
-                return row;
-            });
-            reportPage = data.pagina;
-            incidentReportsRows.replaceChildren(...rows);
-            incidentReportsTable.hidden = rows.length === 0;
-            incidentReportsStatus.textContent = rows.length ? '' : 'No hay incidencias registradas.';
-            incidentReportsPagination.hidden = data.paginas <= 1;
-            incidentReportsPage.textContent = `Página ${reportPage} de ${data.paginas}`;
-            incidentReportsPrevious.disabled = reportPage <= 1;
-            incidentReportsNext.disabled = reportPage >= data.paginas;
-        } catch (error) {
-            if (request !== reportRequest) return;
-            incidentReportsTable.hidden = true;
-            incidentReportsPagination.hidden = true;
-            incidentReportsStatus.textContent = error.message || 'No fue posible consultar las incidencias.';
-        }
-    }
-
-    incidentReportsPrevious.addEventListener('click', () => loadIncidentReports(reportPage - 1));
-    incidentReportsNext.addEventListener('click', () => loadIncidentReports(reportPage + 1));
-
-    incidentExportForm.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        const params = new URLSearchParams(new FormData(incidentExportForm));
-        if (params.get('desde') > params.get('hasta')) {
-            incidentExportStatus.textContent = 'La fecha inicial debe ser anterior o igual a la final.';
-            return;
-        }
-        const url = new URL(incidentExportForm.action);
-        url.search = params.toString();
-        const button = event.submitter || incidentExportForm.querySelector('button[type="submit"]');
-        button.disabled = true;
-        incidentExportStatus.textContent = 'Preparando archivo…';
-        try {
-            const response = await fetch(url);
-            if (!response.ok) {
-                const message = response.status === 403
-                    ? (await response.json()).error
-                    : 'No fue posible exportar las incidencias.';
-                throw new Error(message);
-            }
-            const download = document.createElement('a');
-            download.href = URL.createObjectURL(await response.blob());
-            download.download = 'incidencias-sala.xlsx';
-            download.click();
-            window.setTimeout(() => URL.revokeObjectURL(download.href), 1000);
-            incidentExportStatus.textContent = 'Descarga iniciada.';
-        } catch (error) {
-            incidentExportStatus.textContent = error.message || 'No fue posible exportar las incidencias.';
-        } finally {
-            button.disabled = false;
-        }
-    });
-
     const historyModuleFilter = document.getElementById('historyModuleFilter');
     document.querySelectorAll('[data-sala-select]').forEach((select) => {
         const picker = document.createElement('div');
@@ -762,18 +627,18 @@
     const historyDateFrom = document.getElementById('historyDateFrom');
     const historyDateTo = document.getElementById('historyDateTo');
     const historySearch = document.getElementById('historySearch');
-    const historyRows = Array.from(document.querySelectorAll('#historyTable tbody tr'));
+    const historyTable = document.getElementById('historyTable');
+    const historyScroll = document.getElementById('historyScroll');
+    const historyGroups = Array.from(historyTable.querySelectorAll('[data-history-date-group]'), (group) => ({
+        group,
+        rows: Array.from(group.querySelectorAll('tr[data-date]')),
+        count: group.querySelector('[data-history-date-count]'),
+    }));
+    const historyRows = historyGroups.flatMap(({ rows }) => rows);
     const historyEmptyState = document.getElementById('historyEmptyState');
     const historyResultsCount = document.getElementById('historyResultsCount');
-    const historyPagination = document.getElementById('historyPagination');
-    const historyPageSummary = historyPagination.querySelector('[data-history-page-summary]');
-    const historyPageNumber = historyPagination.querySelector('[data-history-page-number]');
-    const historyPrevious = historyPagination.querySelector('[data-history-page="previous"]');
-    const historyNext = historyPagination.querySelector('[data-history-page="next"]');
     const historyStatusButtons = Array.from(document.querySelectorAll('[data-history-status]'));
-    const HISTORY_PAGE_SIZE = 5;
     let historyStatus = 'all';
-    let historyPage = 0;
     let filteredHistoryRows = historyRows;
     historyRows.forEach((row) => {
         const moduleCell = row.cells[2];
@@ -806,30 +671,28 @@
             const matchesSearch = !query || row.textContent.toLocaleLowerCase('es-MX').includes(query);
             return matchesModule && matchesStart && matchesEnd && matchesStatus && matchesSearch;
         });
-        const pageCount = Math.max(1, Math.ceil(filteredHistoryRows.length / HISTORY_PAGE_SIZE));
-        historyPage = Math.min(historyPage, pageCount - 1);
-        const pageStart = historyPage * HISTORY_PAGE_SIZE;
-        const pageRows = new Set(filteredHistoryRows.slice(pageStart, pageStart + HISTORY_PAGE_SIZE));
-        historyRows.forEach((row) => { row.hidden = !pageRows.has(row); });
+        const matches = new Set(filteredHistoryRows);
+        historyGroups.forEach(({ group, rows, count }) => {
+            let visible = 0;
+            rows.forEach((row) => {
+                row.hidden = !matches.has(row);
+                if (!row.hidden) visible += 1;
+            });
+            group.hidden = visible === 0;
+            count.textContent = `${visible} ${visible === 1 ? 'registro' : 'registros'}`;
+        });
         const visibleCount = filteredHistoryRows.length;
         historyEmptyState.classList.toggle('sala-view-hidden', visibleCount > 0);
         historyResultsCount.textContent = `${visibleCount} ${visibleCount === 1 ? 'registro encontrado' : 'registros encontrados'}`;
-        historyPagination.hidden = visibleCount <= HISTORY_PAGE_SIZE;
-        historyPageSummary.textContent = visibleCount
-            ? `Mostrando ${pageStart + 1}–${Math.min(pageStart + HISTORY_PAGE_SIZE, visibleCount)} de ${visibleCount} registros`
-            : 'Mostrando 0 registros';
-        historyPageNumber.textContent = String(historyPage + 1);
-        historyPrevious.disabled = historyPage === 0;
-        historyNext.disabled = historyPage >= pageCount - 1;
+        historyScroll.scrollTop = 0;
     }
 
     [historyModuleFilter, historyDateFrom].forEach((filter) => {
-        filter.addEventListener('change', () => { historyPage = 0; filtrarHistorial(); });
+        filter.addEventListener('change', filtrarHistorial);
     });
-    historySearch.addEventListener('input', () => { historyPage = 0; filtrarHistorial(); });
+    historySearch.addEventListener('input', filtrarHistorial);
     historyStatusButtons.forEach((button) => button.addEventListener('click', () => {
         historyStatus = button.dataset.historyStatus;
-        historyPage = 0;
         historyStatusButtons.forEach((option) => {
             const active = option === button;
             option.classList.toggle('is-active', active);
@@ -837,8 +700,19 @@
         });
         filtrarHistorial();
     }));
-    historyPrevious.addEventListener('click', () => { historyPage = Math.max(0, historyPage - 1); filtrarHistorial(); });
-    historyNext.addEventListener('click', () => { historyPage += 1; filtrarHistorial(); });
+    const historyClearFilters = document.getElementById('historyClearFilters');
+    historyClearFilters.addEventListener('click', () => {
+        historySearch.value = '';
+        historyModuleFilter.value = '';
+        historyModuleFilter.dispatchEvent(new Event('input', { bubbles: true }));
+
+        if (historyDateFrom.value || historyDateTo.value) {
+            document.querySelector('#historyDateRange-panel [data-range-preset="clear"]').click();
+            historyClearFilters.focus({ preventScroll: true });
+        }
+
+        historyStatusButtons.find((button) => button.dataset.historyStatus === 'all').click();
+    });
     filtrarHistorial();
 
     document.getElementById('exportHistoryButton').addEventListener('click', () => {

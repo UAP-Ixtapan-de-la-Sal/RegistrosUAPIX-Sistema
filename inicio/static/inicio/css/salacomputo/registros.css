@@ -2471,13 +2471,18 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     color: var(--color-green-hover);
 }
 
+#incidentDialog select[name="momento"] {
+    border-color: #bfd0bf;
+    background-color: #f2f6f1;
+}
+
 @supports (appearance: base-select) {
-    :is(.registros-operation-view[data-operation-view="entrada"], :where(#agendarEventoView)) select.sala-form-control,
-    :is(.registros-operation-view[data-operation-view="entrada"], :where(#agendarEventoView)) select.sala-form-control::picker(select) {
+    :is(.registros-operation-view[data-operation-view="entrada"], :where(#agendarEventoView, #incidentHistoryFilters, #incidentDialog)) select.sala-form-control,
+    :is(.registros-operation-view[data-operation-view="entrada"], :where(#agendarEventoView, #incidentHistoryFilters, #incidentDialog)) select.sala-form-control::picker(select) {
         appearance: base-select;
     }
 
-    :is(.registros-operation-view[data-operation-view="entrada"], :where(#agendarEventoView)) select.sala-form-control::picker(select) {
+    :is(.registros-operation-view[data-operation-view="entrada"], :where(#agendarEventoView, #incidentHistoryFilters, #incidentDialog)) select.sala-form-control::picker(select) {
         margin-block: 5px;
         padding: 5px;
         border: 1px solid #cbd8cc;
@@ -2486,27 +2491,32 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
         box-shadow: 0 10px 24px rgba(24, 39, 27, 0.16);
     }
 
-    :is(.registros-operation-view[data-operation-view="entrada"], :where(#agendarEventoView)) select.sala-form-control::picker-icon {
+    :is(.registros-operation-view[data-operation-view="entrada"], :where(#agendarEventoView, #incidentHistoryFilters, #incidentDialog)) select.sala-form-control::picker-icon {
         color: var(--color-green);
     }
 
-    :is(.registros-operation-view[data-operation-view="entrada"], :where(#agendarEventoView)) select.sala-form-control option {
+    :is(.registros-operation-view[data-operation-view="entrada"], :where(#agendarEventoView, #incidentHistoryFilters, #incidentDialog)) select.sala-form-control option {
         padding: 8px 10px;
         border-radius: 6px;
         white-space: normal;
     }
 
-    :is(.registros-operation-view[data-operation-view="entrada"], :where(#agendarEventoView)) select.sala-form-control option:checked {
+    :is(.registros-operation-view[data-operation-view="entrada"], :where(#agendarEventoView, #incidentHistoryFilters, #incidentDialog)) select.sala-form-control option:checked {
         background: #e3eee2;
         color: var(--color-green-hover);
         font-weight: 700;
     }
 
-    :is(.registros-operation-view[data-operation-view="entrada"], :where(#agendarEventoView)) select.sala-form-control option:is(:hover, :focus-visible) {
+    :is(.registros-operation-view[data-operation-view="entrada"], :where(#agendarEventoView, #incidentHistoryFilters, #incidentDialog)) select.sala-form-control option:is(:hover, :focus-visible) {
         background: #edf4ed;
     }
 
-    .registros-operation-view[data-operation-view="entrada"] select.sala-form-control.registros-equipment-select::picker-icon {
+    #incidentHistoryFilters select.registros-equipment-select {
+        background-color: #f2f6f1;
+        padding-inline-end: 8px;
+    }
+
+    :is(.registros-operation-view[data-operation-view="entrada"], :where(#incidentHistoryFilters)) select.sala-form-control.registros-equipment-select::picker-icon {
         content: "";
         align-self: center;
         width: 8px;
@@ -2517,7 +2527,7 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
         transform: translateY(-2px) rotate(45deg);
     }
 
-    .registros-operation-view[data-operation-view="entrada"] select.sala-form-control.registros-equipment-select::picker(select) {
+    :is(.registros-operation-view[data-operation-view="entrada"], :where(#incidentHistoryFilters)) select.sala-form-control.registros-equipment-select::picker(select) {
         box-sizing: border-box;
         position-area: block-end;
         position-try-fallbacks: none;
@@ -2528,7 +2538,11 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
         overscroll-behavior-y: contain;
     }
 
-    .registros-operation-view[data-operation-view="entrada"] select.sala-form-control.registros-equipment-select option {
+    #incidentHistoryFilters select.registros-equipment-select::picker(select) {
+        scrollbar-width: none;
+    }
+
+    :is(.registros-operation-view[data-operation-view="entrada"], :where(#incidentHistoryFilters)) select.sala-form-control.registros-equipment-select option {
         box-sizing: border-box;
         height: var(--equipment-row-height);
         min-height: 0;

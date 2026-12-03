@@ -3,6 +3,7 @@
     const title = dialog?.querySelector('#appConfirmTitle');
     const message = dialog?.querySelector('#appConfirmMessage');
     const details = dialog?.querySelector('#appConfirmDetails');
+    const reason = dialog?.querySelector('[data-confirm-reason]');
     const acceptButton = dialog?.querySelector('[data-confirm-accept]');
     const cancelButton = dialog?.querySelector('[data-confirm-cancel]');
 
@@ -32,6 +33,12 @@
             dialog.setAttribute('aria-describedby', rows.length ? `${message.id} ${details.id}` : message.id);
         }
         acceptButton.textContent = settings.acceptText || 'Confirmar';
+        cancelButton.textContent = settings.cancelText || 'Cancelar';
+        if (reason) {
+            reason.hidden = !settings.reasonLabel;
+            reason.querySelector('span').textContent = settings.reasonLabel || '';
+            reason.querySelector('textarea').value = '';
+        }
         dialog.classList.toggle('is-danger', Boolean(settings.danger));
 
         return new Promise(function (resolve) {
@@ -70,7 +77,8 @@
             dialog.addEventListener('cancel', cancelDialog);
             dialog.addEventListener('click', cancelBackdrop);
             dialog.showModal();
-            acceptButton.focus();
+            if (reason && !reason.hidden) reason.querySelector('textarea').focus();
+            else acceptButton.focus();
         });
     };
 })();

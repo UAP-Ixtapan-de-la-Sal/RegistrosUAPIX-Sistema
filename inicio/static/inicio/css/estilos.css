@@ -1477,6 +1477,44 @@ body.add-user-view {
     line-height: 1.55;
 }
 
+.app-confirm-dialog #appConfirmMessage:empty {
+    display: none;
+}
+
+.app-confirm-dialog:has(#appConfirmMessage:empty) .app-confirm-actions {
+    margin-top: 20px;
+}
+
+.app-confirm-dialog .app-confirm-reason:not([hidden]) {
+    display: grid;
+    gap: 6px;
+    width: 100%;
+    margin: 0 0 16px;
+    color: var(--color-green-hover);
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-align: left;
+}
+
+.app-confirm-dialog .app-confirm-reason textarea {
+    display: block;
+    width: 100%;
+    min-height: 64px;
+    padding: 7px 9px;
+    border: 1px solid #d8e1d8;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text-main);
+    font: inherit;
+    font-weight: 400;
+    resize: vertical;
+}
+
+.app-confirm-reason textarea:focus-visible {
+    outline: 2px solid var(--color-green);
+    outline-offset: 1px;
+}
+
 .app-confirm-actions {
     display: flex;
     justify-content: center;
