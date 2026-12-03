@@ -1,37 +1,32 @@
 # Estructura de datos para listas personalizadas
 
-Esta entrega prepara únicamente modelos y migraciones para que backend conecte después sus flujos. No cambia páginas, rutas, formularios, estilos, captura de asistencias ni el registro de entradas y salidas.
+Esta entrega prepara únicamente la estructura de datos. No conecta ni modifica páginas, vistas, rutas, formularios, estilos o flujos de entrada y salida.
 
 ## Modelos y relaciones
 
-- `ProgramacionClase` asigna un UUID persistente a una programación recurrente. Cada `Clase` puede apuntar a ella mediante `Clase.programacion`; las sesiones de la misma serie se consultan por `programacion.sesiones`. El campo admite nulo para sesiones individuales o cuyo origen histórico no se puede determinar. No se deducen series por materia, grupo, docente, horario o proximidad de fechas. La restricción `inicio_programacion_fecha_unica` evita dos sesiones de una misma programación en la misma fecha.
-- `ListaPersonalizadaClase` guarda una lista por sesión: su relación uno a uno con `Clase` y la M2M `alumnos` identifican la lista y sus integrantes. La tabla intermedia impide duplicar el mismo alumno en la misma lista. La pertenencia académica original (`Persona.grupo`) no se modifica. `clean()` de `ResultadoUsoEquipoClase` admite alumnos de la lista personalizada si existe; en su ausencia valida contra el grupo de la clase.
-- `EventoTallerConferencia` agrega `grupo_inicial`, `alumnos_internos` y `lista_interna_configurada`. El grupo sirve como selección inicial y la M2M conserva los integrantes que backend guarde después; `Persona.grupo` permanece intacto. La bandera permite distinguir una lista vacía ya configurada de una lista que aún no se prepara. No se agrega recurrencia a eventos.
-- `ResultadoUsoEquipoClase` conserva un resultado por alumno y sesión (`inicio_uso_equipo_clase_alumno_unico`). `estado` distingue `utilizo_equipo` de `sin_equipo`; la restricción `inicio_uso_equipo_estado_coherente` exige equipo en el primer caso y lo prohíbe en el segundo. `registro` es opcional para que guardar “No utilizó equipo” no obligue a crear una entrada. Si se asocia un `Registro`, `clean()` comprueba que corresponda al mismo alumno, sesión y equipo. Este modelo no crea registros ni cambia el estado/disponibilidad del equipo.
-
-Las claves foráneas usan las reglas de borrado declaradas en los modelos: las listas y resultados dependen de la sesión; los resultados protegen al alumno y al registro asociado; el equipo y el grupo inicial pueden quedar nulos al borrarse; las sesiones no se eliminan si se borra una programación.
+- `ProgramacionClase` asigna un UUID persistente a una programación recurrente. `Clase.programacion` relaciona sus sesiones; las sesiones sin origen conocido permanecen sin programación y no se agrupan por similitud.
+- `ListaPersonalizadaClase` guarda los participantes de una sesión mediante una relación uno a uno con `Clase` y una relación M2M `alumnos`. La relación impide duplicar un alumno dentro de la misma lista. No modifica la pertenencia académica original de `Persona.grupo`.
+- `EventoTallerConferencia` conserva `grupo_inicial`, `alumnos_internos` y `lista_interna_configurada` para la futura gestión de participantes internos, sin cambiar el flujo de asistentes externos.
+- `Registro` conserva las entradas, salidas y equipos asociados conforme al flujo existente. `Asistencia` y sus validaciones permanecen intactas; esta entrega no agrega un resultado de uso/no uso de equipo ni traslada esa lógica a esos modelos.
 
 ## Integración pendiente de backend
 
-Las páginas y vistas de `origin/dev` se conservan sin cambios y todavía no leen ni escriben estas relaciones. Backend debe conectar, según corresponda:
+Las páginas y vistas remotas permanecen sin cambios y todavía no leen ni escriben las relaciones nuevas. Backend deberá:
 
-- `sala_computo_view` debe crear una `ProgramacionClase` y asignar la misma FK a las sesiones recurrentes; `_serie_futura_de_clase`, `_clases_serie_desde_ids`, `editar_serie_clase_agendada_view` y `eliminar_serie_clase_agendada_view` todavía calculan/administran series con su lógica remota actual, no con la nueva FK.
-- `agenda_programada_sala_view` y `alumnos_clase_registro_view` necesitan habilitar la consulta/preparación de listas futuras y usar `ListaPersonalizadaClase`, sin crear entradas. La búsqueda y los permisos de esa interfaz siguen siendo trabajo de backend/frontend.
-- La gestión de integrantes de talleres/eventos debe guardar `grupo_inicial`, `alumnos_internos` y `lista_interna_configurada`, preservando el flujo remoto de asistentes externos.
-- El registro separado de uso/no uso debe guardar `ResultadoUsoEquipoClase`. `registrar_entrada_view` y `registrar_salida_view` conservan sus validaciones actuales para las operaciones reales de entrada, salida y disponibilidad. `registrar_asistencia_view` sigue usando `Asistencia` y sus reglas remotas; no debe usarse para representar “No utilizó equipo”.
+- Crear una `ProgramacionClase` al agendar una serie recurrente y asignarla explícitamente a sus `Clase`; las funciones actuales de administración de series aún usan su lógica remota anterior.
+- Usar `ListaPersonalizadaClase` para consultar, guardar y recuperar participantes en la agenda y en el registro de sesiones, sin generar entradas por consultar o preparar una lista.
+- Guardar los participantes internos de eventos en `EventoTallerConferencia`, manteniendo los asistentes externos.
+- Seguir usando `Registro` para las operaciones existentes de entrada, salida y equipo, y `Asistencia` solo según su flujo actual.
 
-Compatibilidad concreta: `Asistencia.clean()` en `origin/dev` exige que el alumno pertenezca al grupo original de la clase (salvo la excepción explícita que ya usa la sala). Una lista personalizada puede incluir alumnos de otro grupo, así que una asistencia para ese alumno será rechazada por esa validación. Esta entrega no altera tal contrato: backend debe persistir el resultado operativo en `ResultadoUsoEquipoClase`, sin convertirlo en falta ni relajar `Asistencia`.
+Compatibilidad: `Asistencia.clean()` conserva la validación remota que exige que el alumno pertenezca al grupo original de la clase, salvo la excepción existente de la sala. Por ello, un alumno de otro grupo agregado a una lista no pasa automáticamente a ser válido para `Asistencia`. Esta entrega no modifica esa regla.
 
 ## Administración, historial y limpieza
 
-- Los modelos nuevos no se agregan al administrador porque su configuración remota se conserva intacta.
-- `EventoTallerConferencia` ya tiene `HistoricalRecords`: la migración incorpora `grupo_inicial` y `lista_interna_configurada` al historial. La M2M `alumnos_internos` no queda auditada por `simple_history` con la configuración actual. `ListaPersonalizadaClase`, `ProgramacionClase` y `ResultadoUsoEquipoClase` tampoco tienen historial propio.
-- El comando remoto de limpieza y sus pruebas no se modificaron. Si se usa para preparar datos, backend debe revisar explícitamente las nuevas tablas y el orden de borrado; no ejecutar la limpieza sin esa revisión.
+- La configuración remota del administrador y el comando de limpieza no se modificaron; backend deberá revisar las listas y tablas relacionadas antes de usarlos en una limpieza.
+- `EventoTallerConferencia` mantiene su historial existente: los campos de grupo inicial y configuración se incluyen en la migración; la relación M2M de alumnos internos no tiene historial propio con la configuración actual. `ListaPersonalizadaClase` y `ProgramacionClase` tampoco tienen historial propio.
 
 ## Migraciones y esquema heredado
 
-Se conservan sin reescribir `0012_listapersonalizadaclase`, `0013_programacionclase_and_more` y `0014_migrar_programaciones_legacy`, que dependen en ese orden de `0011_migrar_categorias_insumo`, `0012` y `0013`. `0014` importa únicamente las relaciones de programación heredadas que encuentra de forma explícita; no agrupa sesiones sin origen identificable.
+Se conservan sin reescribir las migraciones `0012_listapersonalizadaclase`, `0013_programacionclase_and_more`, `0014_migrar_programaciones_legacy` y `0015_alter_resultadousoequipoclase_registro`. La nueva `0016_eliminar_resultadousoequipoclase` depende de `0015`, comprueba mediante el modelo histórico y el alias de conexión que la tabla no contenga filas, y elimina únicamente ese modelo. Si encuentra datos, detiene la migración antes de eliminar la tabla.
 
-`0015_alter_resultadousoequipoclase_registro` hace nullable el FK a `Registro`. Es una migración adicional y no se aplicó a ninguna base en esta tarea. Es necesaria porque `0013` lo creó obligatorio, lo que impediría guardar “No utilizó equipo” sin crear una entrada.
-
-Se conserva el soporte local existente en `inicio/apps.py`, `inicio/migration_preparation.py` y los comandos de migración relacionados para el esquema legado MariaDB/MySQL. La preparación se limita al plan real que incluye `0013`; no se ejecutó en esta entrega. No se ejecutaron migraciones ni se modificaron datos en `sistema_universidad`.
+También se conserva el soporte previo de preparación del esquema heredado MariaDB/MySQL para migrar programaciones. En la base local `sistema_universidad`, `0016` figura aplicada después de confirmar que la tabla tenía cero filas; no se modificaron `Registro`, `Asistencia` ni otros datos.

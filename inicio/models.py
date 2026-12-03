@@ -593,66 +593,6 @@ class Asistencia(models.Model):
         return f'{self.alumno} - {self.clase} - {self.get_estado_display()}'
 
 
-class ResultadoUsoEquipoClase(models.Model):
-    """Resultado confirmado del uso de equipo, separado de Asistencia."""
-    class Estado(models.TextChoices):
-        UTILIZO_EQUIPO = 'utilizo_equipo', 'Utilizó equipo'
-        SIN_EQUIPO = 'sin_equipo', 'No utilizó equipo'
-
-    clase = models.ForeignKey(Clase, on_delete=models.CASCADE, related_name='resultados_uso_equipo')
-    alumno = models.ForeignKey(Persona, on_delete=models.PROTECT, related_name='resultados_uso_equipo')
-    estado = models.CharField(max_length=20, choices=Estado.choices)
-    equipo = models.ForeignKey(Equipo, on_delete=models.SET_NULL, null=True, blank=True)
-    registro = models.OneToOneField(
-        Registro, on_delete=models.PROTECT, null=True, blank=True,
-        related_name='resultado_uso_equipo',
-    )
-    confirmado_por = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
-        related_name='resultados_uso_equipo_confirmados',
-    )
-    confirmado_en = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(fields=('clase', 'alumno'), name='inicio_uso_equipo_clase_alumno_unico'),
-            models.CheckConstraint(
-                condition=(
-                    models.Q(estado='utilizo_equipo', equipo__isnull=False)
-                    | models.Q(estado='sin_equipo', equipo__isnull=True)
-                ),
-                name='inicio_uso_equipo_estado_coherente',
-            ),
-        ]
-        ordering = ('alumno__apellidos', 'alumno__nombre')
-
-    def clean(self):
-        super().clean()
-        if self.clase_id and self.alumno_id:
-            if not self.alumno.tiene_perfil('Alumno'):
-                raise ValidationError({'alumno': 'El resultado solo puede corresponder a un alumno.'})
-            lista = ListaPersonalizadaClase.objects.filter(clase_id=self.clase_id).first()
-            pertenece = (
-                lista.alumnos.filter(pk=self.alumno_id).exists()
-                if lista is not None
-                else self.alumno.grupo_id == self.clase.grupo_id
-            )
-            if not pertenece:
-                raise ValidationError({'alumno': 'El alumno no pertenece a la lista de la sesión.'})
-        if self.registro_id:
-            if self.registro.persona_id != self.alumno_id or self.registro.clase_id != self.clase_id:
-                raise ValidationError({'registro': 'La entrada no corresponde al alumno y sesión.'})
-            if self.registro.equipo_id != self.equipo_id:
-                raise ValidationError({'equipo': 'El equipo debe coincidir con la entrada registrada.'})
-        if self.estado == self.Estado.UTILIZO_EQUIPO and not self.equipo_id:
-            raise ValidationError({'equipo': 'Selecciona el equipo utilizado.'})
-        if self.estado == self.Estado.SIN_EQUIPO and self.equipo_id:
-            raise ValidationError({'equipo': 'No se asigna equipo cuando no fue utilizado.'})
-
-    def __str__(self):
-        return f'{self.alumno} - {self.clase} - {self.get_estado_display()}'
-
-
 class EstadoObjeto(models.TextChoices):
     DISPONIBLE = 'Disponible', 'Disponible'
     OCUPADO = 'Ocupado', 'Ocupado'
