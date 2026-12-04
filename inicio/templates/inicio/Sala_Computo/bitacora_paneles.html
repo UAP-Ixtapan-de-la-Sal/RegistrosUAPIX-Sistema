@@ -64,12 +64,29 @@
     </details>
 </section>
 <section id="incidentAudit" class="sala-sessions-panel sala-incident-list" aria-labelledby="incidentAuditTitle" data-incident-pane hidden>
-    <h2 id="incidentAuditTitle">Historial de cambios</h2>
-    <p class="sala-incident-intro">Consulta cómo se mostrarán los movimientos de un reporte. Datos de demostración.</p>
+    <header class="sala-incident-audit-header">
+        <div>
+            <h2 id="incidentAuditTitle">Historial de cambios</h2>
+            <p class="sala-incident-intro">Datos de demostración</p>
+        </div>
+        <p class="sala-incident-audit-folio">Folio <strong>DEMO-002</strong></p>
+    </header>
     <ol class="sala-incident-timeline">
-        <li><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><article><h3>Recuperación <span>DEMO-002</span></h3><p><time datetime="2026-12-03T10:45">03/12/2026 · 10:45</time> · Operador de ejemplo</p><p>Motivo: Se confirmó que el reporte sigue vigente.</p></article></li>
-        <li><i class="fa-solid fa-trash-can" aria-hidden="true"></i><article><h3>Eliminación <span>DEMO-002</span></h3><p><time datetime="2026-12-02T13:20">02/12/2026 · 13:20</time> · Operador de ejemplo</p><p>Motivo: Posible duplicado.</p></article></li>
-        <li><i class="fa-solid fa-pen" aria-hidden="true"></i><article><h3>Edición <span>DEMO-002</span></h3><p><time datetime="2026-12-02T11:10">02/12/2026 · 11:10</time> · Operador de ejemplo</p><p>Motivo: Se precisó el momento de detección.</p><dl><div><dt>Antes</dt><dd>Durante el uso</dd></div><div><dt>Después</dt><dd>Al finalizar el uso</dd></div></dl></article></li>
-        <li><i class="fa-solid fa-plus" aria-hidden="true"></i><article><h3>Creación <span>DEMO-002</span></h3><p><time datetime="2026-12-01T09:00">01/12/2026 · 09:00</time> · Operador de ejemplo</p><p>Motivo: Se registró un reinicio inesperado.</p></article></li>
+        <li><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><article><h3>Recuperación</h3><p><time datetime="2026-12-03T10:45">03/12/2026 · 10:45</time> · Operador de ejemplo</p><p>Motivo: Se confirmó que el reporte sigue vigente.</p></article></li>
+        <li class="sala-incident-timeline-delete"><i class="fa-solid fa-trash-can" aria-hidden="true"></i><article><h3>Eliminación</h3><p><time datetime="2026-12-02T13:20">02/12/2026 · 13:20</time> · Operador de ejemplo</p><p>Motivo: Posible duplicado.</p></article></li>
+        <li class="sala-incident-timeline-edit">
+            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+            <article>
+                <h3>Edición</h3>
+                <p><time datetime="2026-12-02T11:10">02/12/2026 · 11:10</time> · Operador de ejemplo</p>
+                <p>Motivo: Se precisó el momento de detección.</p>
+                <h4>Momento de detección</h4>
+                <dl class="sala-incident-timeline-comparison">
+                    <div><dt>Antes</dt><dd>Durante el uso</dd></div>
+                    <div><dt>Después</dt><dd>Al finalizar el uso</dd></div>
+                </dl>
+            </article>
+        </li>
+        <li><i class="fa-solid fa-plus" aria-hidden="true"></i><article><h3>Creación</h3><p><time datetime="2026-12-01T09:00">01/12/2026 · 09:00</time> · Operador de ejemplo</p><p>Motivo: Se registró un reinicio inesperado.</p></article></li>
     </ol>
 </section>

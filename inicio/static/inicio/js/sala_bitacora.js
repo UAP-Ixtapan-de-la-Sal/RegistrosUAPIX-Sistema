@@ -167,16 +167,13 @@
         const summary = [['Folio', report.folio], ['Fecha y hora', report.date], ['Equipo afectado', report.equipment]];
         const demoNote = report.demo ? 'Datos de demostración.' : '';
         if (action === 'detail') {
-            const fromHistory = activePane.id === 'incidentReports';
-            if (fromHistory) {
-                summary[0][0] = 'Folio del reporte';
-                summary[1][1] = report.date?.replace(/^(\d{2}\/\d{2}\/\d{4})\s+(\d{2}:\d{2})$/, '$1 · $2 h');
-                if (/^\d+$/.test(report.equipment)) {
-                    summary[2][1] = `Equipo ${report.equipment.padStart(2, '0')}`;
-                }
+            summary[0][0] = 'Folio del reporte';
+            summary[1][1] = report.date?.replace(/^(\d{2}\/\d{2}\/\d{4})\s+(\d{2}:\d{2})$/, '$1 · $2 h');
+            if (/^\d+$/.test(report.equipment)) {
+                summary[2][1] = `Equipo ${report.equipment.padStart(2, '0')}`;
             }
             const details = [...summary, ['Bien patrimonial', assetFor(report)], ['Descripción de la falla', report.description],
-                ['Momento de detección', report.moment || (fromHistory ? 'Sin dato' : '')], ['Responsable', report.user]];
+                ['Momento de detección', report.moment || 'Sin dato'], ['Responsable', report.user]];
             if (report.deleted) details.push(
                 ['Fecha de eliminación', report.deleted], ['Usuario responsable', report.removedBy], ['Motivo de eliminación', report.reason]
             );

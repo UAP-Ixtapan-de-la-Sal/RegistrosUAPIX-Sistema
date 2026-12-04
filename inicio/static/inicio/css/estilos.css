@@ -1496,10 +1496,14 @@ body.add-user-view {
     text-align: left;
 }
 
-.app-confirm-dialog .app-confirm-reason textarea {
+.app-confirm-dialog .app-confirm-other-reason:not([hidden]) {
+    display: grid;
+    gap: 6px;
+}
+
+.app-confirm-dialog .app-confirm-reason :is(select, textarea) {
     display: block;
     width: 100%;
-    min-height: 64px;
     padding: 7px 9px;
     border: 1px solid #d8e1d8;
     border-radius: 8px;
@@ -1507,12 +1511,51 @@ body.add-user-view {
     color: var(--text-main);
     font: inherit;
     font-weight: 400;
+}
+
+.app-confirm-dialog .app-confirm-reason select {
+    min-height: 40px;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.app-confirm-dialog .app-confirm-reason select:invalid {
+    color: var(--muted);
+}
+
+.app-confirm-dialog .app-confirm-reason textarea {
+    min-height: 64px;
     resize: vertical;
 }
 
-.app-confirm-reason textarea:focus-visible {
+.app-confirm-reason :is(select, textarea):focus-visible {
     outline: 2px solid var(--color-green);
     outline-offset: 1px;
+}
+
+@supports (appearance: base-select) {
+    .app-confirm-reason select,
+    .app-confirm-reason select::picker(select) {
+        appearance: base-select;
+    }
+
+    .app-confirm-reason select::picker(select) {
+        margin-block: 4px;
+        padding: 6px;
+        border: 1px solid #d8e1d8;
+        border-radius: 12px;
+        background: #fff;
+    }
+
+    .app-confirm-reason option {
+        padding: 7px 9px;
+        border-radius: 6px;
+        color: var(--text-main);
+    }
+
+    .app-confirm-reason option:is(:checked, :hover, :focus-visible) {
+        background: #eaf1e8;
+    }
 }
 
 .app-confirm-actions {

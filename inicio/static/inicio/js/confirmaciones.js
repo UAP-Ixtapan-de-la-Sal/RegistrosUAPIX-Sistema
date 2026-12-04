@@ -4,8 +4,21 @@
     const message = dialog?.querySelector('#appConfirmMessage');
     const details = dialog?.querySelector('#appConfirmDetails');
     const reason = dialog?.querySelector('[data-confirm-reason]');
+    const reasonSelect = reason?.querySelector('select');
+    const otherReason = reason?.querySelector('[data-confirm-other-reason]');
+    const reasonText = otherReason?.querySelector('textarea');
     const acceptButton = dialog?.querySelector('[data-confirm-accept]');
     const cancelButton = dialog?.querySelector('[data-confirm-cancel]');
+
+    function updateOtherReason() {
+        const show = !reason.hidden && reasonSelect.value === 'otro';
+        otherReason.hidden = !show;
+        reasonText.required = show;
+        reasonText.setCustomValidity('');
+    }
+
+    reasonSelect?.addEventListener('change', updateOtherReason);
+    reasonText?.addEventListener('input', () => reasonText.setCustomValidity(''));
 
     window.confirmarAccion = function (confirmationMessage, options) {
         const settings = options || {};
@@ -36,8 +49,11 @@
         cancelButton.textContent = settings.cancelText || 'Cancelar';
         if (reason) {
             reason.hidden = !settings.reasonLabel;
-            reason.querySelector('span').textContent = settings.reasonLabel || '';
-            reason.querySelector('textarea').value = '';
+            reason.querySelector('[data-confirm-reason-label]').textContent = settings.reasonLabel || '';
+            reasonSelect.value = '';
+            reasonSelect.required = !reason.hidden;
+            reasonText.value = '';
+            updateOtherReason();
         }
         dialog.classList.toggle('is-danger', Boolean(settings.danger));
 
@@ -56,6 +72,11 @@
             }
 
             function accept() {
+                if (reasonSelect?.required && !reasonSelect.reportValidity()) return;
+                if (reasonText?.required) {
+                    reasonText.setCustomValidity(reasonText.value.trim() ? '' : 'Especifica el motivo de eliminación.');
+                    if (!reasonText.reportValidity()) return;
+                }
                 finish(true);
             }
 
@@ -77,7 +98,7 @@
             dialog.addEventListener('cancel', cancelDialog);
             dialog.addEventListener('click', cancelBackdrop);
             dialog.showModal();
-            if (reason && !reason.hidden) reason.querySelector('textarea').focus();
+            if (reasonSelect?.required) reasonSelect.focus();
             else acceptButton.focus();
         });
     };
