@@ -6,6 +6,7 @@ from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from datetime import time as time_type, timedelta
+import uuid
 from simple_history.models import HistoricalRecords
 from .db_constraints import PrecisionMinuto
 
@@ -248,6 +249,16 @@ class Grupo(models.Model):
         return ' - '.join(partes)
 
 
+class ProgramacionClase(models.Model):
+    """Identidad persistente de una programación recurrente."""
+    id_programacion = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    creada = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'programación de clase'
+        verbose_name_plural = 'programaciones de clase'
+
+
 class Clase(models.Model):
     objects = HorarioQuerySet.as_manager()
 
@@ -261,10 +272,22 @@ class Clase(models.Model):
         limit_choices_to=models.Q(perfil='Docente') | models.Q(perfiles__perfil='Docente'),
         verbose_name="Responsable a cargo",
     )
+    programacion = models.ForeignKey(
+        ProgramacionClase, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='sesiones', verbose_name='Programación',
+    )
     
     fecha = models.DateField()
     hora_inicio = models.TimeField()
     hora_fin = models.TimeField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=('programacion', 'fecha'),
+                name='inicio_programacion_fecha_unica',
+            ),
+        ]
 
     def clean(self):
         self.hora_inicio = normalizar_hora(self.hora_inicio)
@@ -293,6 +316,17 @@ class Clase(models.Model):
         return f"Clase: {self.materia} - {self.grupo} ({self.fecha})"
 
 
+class ListaPersonalizadaClase(models.Model):
+    """Alumnos operativos de una sesión, sin cambiar su grupo académico."""
+    clase = models.OneToOneField(Clase, on_delete=models.CASCADE, related_name='lista_personalizada')
+    alumnos = models.ManyToManyField(Persona, related_name='listas_personalizadas_clase')
+    actualizada = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'lista personalizada de clase'
+        verbose_name_plural = 'listas personalizadas de clase'
+
+
 class EventoTallerConferencia(models.Model):
     objects = HorarioQuerySet.as_manager()
 
@@ -310,6 +344,15 @@ class EventoTallerConferencia(models.Model):
     tipo_evento = models.CharField(max_length=50, choices=TIPO_EVENTO_CHOICES, default='Taller')
     nombre_evento = models.CharField(max_length=100)
     clase = models.ForeignKey(Clase, on_delete=models.SET_NULL, null=True, blank=True, db_column='id_clase', verbose_name="Clase vinculada")
+    grupo_inicial = models.ForeignKey(
+        'Grupo', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='eventos_con_lista_interna', verbose_name='Grupo inicial de alumnos',
+    )
+    alumnos_internos = models.ManyToManyField(
+        'Persona', blank=True, related_name='eventos_como_asistente_interno',
+        verbose_name='Alumnos internos',
+    )
+    lista_interna_configurada = models.BooleanField(default=False)
     
     tipo_ponente = models.CharField(max_length=20, choices=TIPO_PONENTE_CHOICES, default='Interno')
     ponente_interno = models.ForeignKey(Persona, on_delete=models.CASCADE, null=True, blank=True, verbose_name="Ponente Interno")

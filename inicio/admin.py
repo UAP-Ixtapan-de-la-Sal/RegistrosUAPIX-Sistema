@@ -12,7 +12,7 @@ from .models import (
     UsuarioSistema, Persona, Carrera, Materia, 
     Grupo, Clase, EventoTallerConferencia, Equipo, Registro, Externo, PersonaPerfil,
     Asistencia, BitacoraFalla,
-    ImplementoTecnologico, Prestamo, DetallePrestamo, CategoriaInsumo, Insumo, MovimientoInventario,
+    ImplementoTecnologico, Prestamo, DetallePrestamo, CategoriaInsumo, Insumo, MovimientoInventario, ListaPersonalizadaClase, ProgramacionClase,
     PERFILES_PERSONA,
 )
 
@@ -355,3 +355,11 @@ class MovimientoInventarioAdmin(CapturaManualAdmin):
     autocomplete_fields = ('insumo', 'persona', 'operador')
     date_hierarchy = 'fecha'
     ordering = ('-fecha', '-hora', '-id_movimiento')
+
+@admin.register(ProgramacionClase)
+class ProgramacionClaseAdmin(admin.ModelAdmin):
+    list_display = ('id_programacion', 'creada')
+    readonly_fields = ('id_programacion', 'creada')
+
+
+admin.site.register(ListaPersonalizadaClase)
