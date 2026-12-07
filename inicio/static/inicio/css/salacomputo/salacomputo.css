@@ -5055,8 +5055,8 @@ body.sala-class-form-active .sala-form-panel--class .sala-form-actions {
     justify-content: center;
 }
 
-body.sala-schedule-form-active .sala-form-panel--schedule .sala-form-submit,
-body.sala-class-form-active .sala-form-panel--class .sala-form-submit {
+body.sala-schedule-form-active .sala-form-panel--schedule .sala-form-submit:not(.sala-class-submit),
+body.sala-class-form-active .sala-form-panel--class .sala-form-submit:not(.sala-class-submit) {
     min-height: 54px;
     padding: 12px 26px;
     border-radius: 13px;
@@ -5065,7 +5065,7 @@ body.sala-class-form-active .sala-form-panel--class .sala-form-submit {
     animation: sala-register-button-enter 0.65s cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
 
-body.sala-class-form-active .sala-form-panel--class .sala-form-submit:hover {
+body.sala-class-form-active .sala-form-panel--class .sala-form-submit:not(.sala-class-submit):hover {
     transform: translateY(-3px) scale(1.025);
     box-shadow: 0 14px 28px rgba(62, 80, 64, 0.3);
 }
@@ -7189,6 +7189,631 @@ body.sala-subview-active .sala-time-popover .sala-time-apply:hover {
 .sala-agenda-series-dialog::backdrop {
     background: rgba(28, 43, 30, 0.42);
     backdrop-filter: blur(2px);
+}
+
+.sala-class-registration-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: end;
+    gap: .5rem 1rem;
+    margin-top: .5rem;
+}
+
+.sala-class-registration-actions .sala-roster-section {
+    max-width: 34rem;
+    min-width: 0;
+}
+
+body.sala-class-form-active .sala-form-panel--class .sala-class-registration-actions > .sala-form-actions {
+    margin: 0;
+    justify-self: center;
+}
+
+@media (max-width: 760px) {
+    .sala-class-registration-actions {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.sala-class-registration-actions .sala-class-submit {
+    min-height: 44px;
+    padding: .55rem 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sala-class-registration-actions .sala-class-submit:hover {
+        transform: none;
+        transition: none;
+    }
+}
+
+.sala-roster-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .65rem;
+    padding: .4rem .6rem;
+    border: 1px solid currentColor;
+    border-color: color-mix(in srgb, currentColor 22%, transparent);
+    border-radius: .65rem;
+}
+
+.sala-roster-card-text {
+    display: grid;
+    flex: 1 1 9rem;
+    gap: .2rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.sala-roster-card-text span {
+    font-size: .875rem;
+}
+
+.sala-roster-card .sala-roster-trigger {
+    margin-inline-start: auto;
+    min-height: 32px;
+    padding: .35rem .65rem;
+    white-space: nowrap;
+}
+
+.sala-roster-trigger:disabled,
+.sala-roster-dialog button:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+}
+
+html:has(.sala-roster-dialog[open]) {
+    overflow: hidden;
+}
+
+.sala-roster-dialog[open] {
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    height: min(42rem, calc(100dvh - 1.5rem));
+    max-height: none;
+    width: min(54rem, calc(100% - 1.5rem));
+    overflow: hidden;
+}
+
+.sala-roster-dialog .sala-roster-footer {
+    padding: .8rem 1rem;
+    background: #fff;
+}
+
+.sala-roster-header {
+    background: #fff;
+    color: #263d2e;
+}
+
+.sala-roster-header-title {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .45rem 1rem;
+    background: #263d2e;
+    color: #fff;
+}
+
+.sala-roster-header-icon {
+    display: grid;
+    flex: 0 0 2.75rem;
+    block-size: 2.75rem;
+    place-items: center;
+    border-radius: .6rem;
+    background: rgb(255 255 255 / 10%);
+    color: #e4c784;
+    font-size: 1.65rem;
+}
+
+.sala-roster-header-details {
+    min-width: 0;
+    margin: .5rem 1rem;
+    padding-inline-start: .65rem;
+    border-inline-start: 3px solid #c5a35c;
+    overflow-wrap: anywhere;
+}
+
+.sala-roster-header h2 {
+    font-size: clamp(1.15rem, 2vw, 1.45rem);
+    color: inherit;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.sala-roster-header .sala-roster-subject {
+    color: #263d2e;
+    font-size: 1.04rem;
+    font-weight: 700;
+}
+
+.sala-roster-header .sala-roster-group-context {
+    color: #59635c;
+    font-size: .8rem;
+}
+
+.sala-roster-header-details p:empty {
+    display: none;
+}
+
+.sala-roster-header h2,
+.sala-roster-header p,
+.sala-roster-workspace h3,
+.sala-roster-workspace p {
+    margin: 0;
+}
+
+.sala-roster-header p,
+.sala-roster-workspace label {
+    font-size: .85rem;
+}
+
+.sala-roster-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    margin: 0;
+    padding: .55rem 1rem;
+    background: #fafbf9;
+    border-block: 1px solid #d7e2d7;
+}
+
+.sala-roster-counts span {
+    display: inline-flex;
+    align-items: baseline;
+    gap: .35rem;
+    border: 1px solid #d2dfd1;
+    border-radius: .45rem;
+    padding: .2rem .55rem;
+    background: #edf4eb;
+    font-size: .78rem;
+}
+
+.sala-roster-counts span:nth-child(2) {
+    background: #f8efd9;
+    border-color: #e9d8af;
+}
+
+.sala-roster-counts span:nth-child(3) {
+    background: #f2f3ee;
+    border-color: #e0e3d9;
+}
+
+.sala-roster-counts strong {
+    font-size: 1rem;
+}
+
+.sala-roster-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 0fr);
+    min-height: 0;
+    overflow: hidden;
+    transition: grid-template-columns .25s ease;
+}
+
+.sala-roster-workspace.is-student-panel-open {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.sala-roster-list-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: .5rem;
+}
+
+.sala-roster-list-toolbar input,
+.sala-roster-dialog .sala-roster-list-toolbar .sala-roster-toggle {
+    box-sizing: border-box;
+    height: 42px;
+    min-height: 42px;
+}
+
+.sala-roster-dialog .sala-roster-list-toolbar .sala-roster-toggle {
+    justify-content: center;
+    white-space: nowrap;
+    transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease,
+        box-shadow 200ms ease, transform 200ms ease;
+}
+
+.sala-roster-dialog .sala-roster-list-toolbar .sala-roster-toggle[aria-expanded="false"]:hover {
+    background: #427854;
+    border-color: #427854;
+    box-shadow: 0 4px 10px rgb(38 61 46 / 22%);
+    filter: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .sala-roster-dialog .sala-roster-list-toolbar .sala-roster-toggle:not(:disabled):hover {
+        transform: translateY(-3px);
+    }
+
+    .sala-roster-dialog .sala-roster-list-toolbar .sala-roster-toggle[aria-expanded="false"]:hover > i {
+        transform: rotate(90deg);
+    }
+
+    .sala-roster-dialog .sala-roster-list-toolbar .sala-roster-toggle:not(:disabled):active {
+        transform: scale(.96);
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sala-roster-dialog .sala-roster-list-toolbar .sala-roster-toggle {
+        transition: none;
+    }
+}
+
+.sala-roster-list,
+.sala-roster-add-content {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    min-width: 0;
+    min-height: 0;
+    padding: .8rem 1rem;
+}
+
+.sala-roster-add {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateX(1rem);
+    transition: opacity .25s ease, transform .25s ease;
+}
+
+.is-student-panel-open .sala-roster-add {
+    opacity: 1;
+    transform: translateX(0);
+    overflow: auto;
+}
+
+.sala-roster-add-content {
+    min-height: 100%;
+    background: #f6f6f3;
+    border-inline-start: 1px solid #d7e2d7;
+}
+
+.sala-roster-add .sala-account-search-row {
+    display: flex;
+    flex-wrap: nowrap;
+}
+
+.sala-roster-add .sala-account-search-row button[type="submit"] {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.sala-roster-search {
+    position: relative;
+    min-width: 0;
+}
+
+.sala-roster-add .sala-roster-search {
+    flex: 1 1 auto;
+}
+
+.sala-roster-search input {
+    width: 100%;
+    padding-inline-end: 2.25rem;
+}
+
+.sala-roster-search input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.sala-roster-search button {
+    border: 0;
+    background: transparent;
+    color: #3f5142;
+    cursor: pointer;
+}
+
+.sala-roster-search button {
+    position: absolute;
+    inset-inline-end: .3rem;
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: .35rem;
+}
+
+.sala-roster-search button:hover {
+    background: #eaf1e8;
+}
+
+.sala-roster-reset {
+    margin-inline-start: auto;
+}
+
+.sala-roster-empty {
+    padding: .45rem 0;
+    color: #465348;
+    font-size: .85rem;
+}
+
+.sala-roster-empty:not([hidden]) {
+    display: flex;
+    align-items: baseline;
+    gap: .5rem;
+}
+
+.sala-roster-empty i {
+    color: #356447;
+}
+
+.sala-roster-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem;
+}
+
+.sala-roster-segments {
+    display: inline-flex;
+    gap: .125rem;
+    padding: .15rem;
+    background: #edf3eb;
+    border: 1px solid #d3dfd1;
+    border-radius: .5rem;
+}
+
+.sala-roster-dialog .sala-back-btn,
+.sala-roster-dialog .sala-form-submit {
+    min-height: 32px;
+    margin: 0;
+    padding: .35rem .65rem;
+    border-radius: .45rem;
+    gap: .35rem;
+    box-shadow: none;
+    transform: none;
+}
+
+.sala-roster-dialog .sala-back-btn:not(:disabled):hover {
+    box-shadow: none;
+    transform: none;
+    filter: brightness(.94);
+}
+
+.sala-roster-dialog .sala-back-btn > i,
+.sala-roster-dialog .sala-back-btn:hover > i {
+    width: auto;
+    height: auto;
+    background: transparent;
+    color: inherit;
+    transform: none;
+}
+
+.sala-roster-dialog .sala-form-submit:not(:disabled):hover {
+    box-shadow: none;
+    transform: none;
+}
+
+.sala-roster-dialog button:focus-visible {
+    outline: 2px solid #9c762d;
+    outline-offset: 2px;
+}
+
+.sala-roster-dialog .sala-roster-segments button {
+    min-height: 30px;
+    border-color: transparent;
+    background: transparent;
+    color: #304735;
+}
+
+.sala-roster-dialog .sala-roster-segments button:not([aria-pressed="true"]):hover {
+    background: #dce8da;
+}
+
+.sala-roster-dialog .sala-roster-segments [aria-pressed="true"],
+.sala-roster-dialog .sala-roster-toggle[aria-expanded="false"],
+.sala-roster-dialog .sala-roster-search-submit {
+    background: #304735;
+    border-color: #304735;
+    color: #fff;
+}
+
+.sala-roster-add .sala-account-search-row {
+    --sala-roster-account-height: 42px;
+}
+
+.sala-roster-add .sala-account-search-row input,
+.sala-roster-dialog .sala-roster-search-submit {
+    box-sizing: border-box;
+    height: var(--sala-roster-account-height);
+}
+
+.sala-roster-dialog .sala-roster-search-submit {
+    justify-content: center;
+    width: var(--sala-roster-account-height);
+    padding: 0;
+}
+
+.sala-roster-dialog .sala-roster-toggle[aria-expanded="true"] {
+    background: #e0eddf;
+    border-color: #c5d9c2;
+    color: #294430;
+}
+
+.sala-roster-dialog li[data-included="true"] [data-student-action] {
+    background: #fff;
+    border-color: #b18a40;
+    color: #735019;
+}
+
+.sala-roster-dialog li[data-included="false"] [data-student-action] {
+    background: #28543a;
+    border-color: #28543a;
+    color: #fff;
+}
+
+.sala-roster-dialog [data-student-action] {
+    box-sizing: border-box;
+    inline-size: 8rem;
+    justify-content: center;
+    transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease,
+        filter 200ms ease, transform 200ms ease;
+}
+
+.sala-roster-dialog [data-student-action] > i {
+    font-size: 1rem;
+}
+
+.sala-roster-dialog .sala-back-btn[data-student-action]:not(:disabled):hover {
+    transform: translateY(-2px);
+    filter: none;
+}
+
+.sala-roster-dialog .sala-back-btn[data-student-action]:not(:disabled):active {
+    transform: scale(.96);
+}
+
+.sala-roster-dialog li[data-included="true"] [data-student-action]:hover {
+    background: #f3e4bf;
+    border-color: #c5a35c;
+}
+
+.sala-roster-dialog li[data-included="true"] [data-student-action]:active {
+    background: #e6c67e;
+    border-color: #b18a40;
+}
+
+.sala-roster-dialog li[data-included="false"] [data-student-action]:hover {
+    background: #356b4b;
+    border-color: #356b4b;
+}
+
+.sala-roster-dialog li[data-included="false"] [data-student-action]:active {
+    background: #263d2e;
+    border-color: #263d2e;
+}
+
+.sala-roster-dialog .sala-roster-reset {
+    background: #fff;
+    border: 1px solid #bdcdbb;
+    color: #304735;
+}
+
+.sala-roster-dialog [data-roster-rows] {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-width: none;
+    overscroll-behavior: contain;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sala-roster-dialog [data-roster-rows]::-webkit-scrollbar {
+    display: none;
+}
+
+.sala-roster-dialog [data-roster-rows] li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .65rem;
+    margin-bottom: .4rem;
+    padding: .55rem .6rem;
+    border: 1px solid #dce4dc;
+    border-inline-start: 6px solid #28543a;
+    border-radius: .5rem;
+    background: #fff;
+}
+
+.sala-roster-dialog [data-roster-rows] li[data-included="false"] {
+    border-inline-start-color: #c5a35c;
+}
+
+.sala-roster-dialog [data-roster-rows] strong {
+    color: #202820;
+    font-weight: 600;
+}
+
+.sala-roster-row-account {
+    color: #59635c;
+}
+
+.sala-roster-dialog [data-roster-rows] li > div,
+.sala-roster-result:not([hidden]) {
+    display: grid;
+    justify-items: start;
+    gap: .2rem;
+    overflow-wrap: anywhere;
+}
+
+.sala-roster-dialog [data-roster-rows] span,
+.sala-roster-result span {
+    font-size: .8rem;
+}
+
+.sala-roster-dialog [data-roster-rows] .sala-roster-row-avatar {
+    display: grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border-radius: 50%;
+    background: #e4efe5;
+    color: #28543a;
+    font-size: 1.4rem;
+}
+
+.sala-roster-dialog li[data-included="false"] .sala-roster-row-avatar {
+    background: #f6e8c7;
+    color: #89631e;
+}
+
+.sala-roster-result:not([hidden]) {
+    padding: .5rem;
+    background: #fff;
+    border: 1px solid #d7e2d7;
+    border-radius: .5rem;
+}
+
+.sala-roster-dialog .sala-roster-footer {
+    margin: 0;
+    border-top: 1px solid #d7e2d7;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: .75rem;
+}
+
+@media (max-width: 600px) {
+    .sala-roster-workspace,
+    .sala-roster-workspace.is-student-panel-open {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) minmax(0, 0fr);
+        transition: grid-template-rows .25s ease;
+    }
+
+    .sala-roster-workspace.is-student-panel-open {
+        grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .sala-roster-list,
+    .sala-roster-add-content {
+        padding: .5rem .75rem;
+    }
+
+    .sala-roster-add-content {
+        border-inline-start: 0;
+        border-top: 1px solid #d7e2d7;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sala-roster-dialog .sala-roster-workspace,
+    .sala-roster-dialog .sala-roster-add,
+    .sala-roster-dialog [data-student-action] {
+        transition: none;
+    }
+
+    .sala-roster-dialog .sala-back-btn[data-student-action]:not(:disabled):is(:hover, :active) {
+        transform: none;
+    }
 }
 
 .sala-agenda-series-dialog-header {

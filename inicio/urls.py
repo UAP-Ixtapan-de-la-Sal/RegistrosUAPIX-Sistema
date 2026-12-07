@@ -34,6 +34,7 @@ urlpatterns = [
     path('sala-computo/buscar-clases-registro/', views.buscar_clases_registro_view, name='buscar_clases_registro'),
     path('sala-computo/alumnos-clase/', views.alumnos_clase_registro_view, name='alumnos_clase_registro'),
     path('sala-computo/alumnos-clase-manual/', views.alumnos_clase_manual_sala_view, name='alumnos_clase_manual_sala'),
+    path('sala-computo/alumnos-grupo-agenda/', views.alumnos_grupo_agenda_view, name='alumnos_grupo_agenda'),
     path('sala-computo/eventos-registro/', views.eventos_registro_view, name='eventos_registro'),
     path('sala-computo/buscar-alumno/', views.alumnos_busqueda_view, name='buscar_alumno_sala'),
     path('sala-computo/equipos-disponibles/', views.equipos_sala_view, name='equipos_sala'),

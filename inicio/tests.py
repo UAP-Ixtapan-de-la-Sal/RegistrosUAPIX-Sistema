@@ -1,3 +1,4 @@
+import json
 from datetime import date, datetime, time, timedelta
 from io import BytesIO
 from unittest.mock import patch
@@ -1066,6 +1067,53 @@ class SalaComputoViewTests(TestCase):
         self.assertEqual(clase.docente, teacher)
         self.assertEqual(clase.materia, subject)
         self.assertEqual(clase.grupo, group)
+
+    def test_custom_roster_is_saved_for_every_scheduled_date(self):
+        career = Carrera.objects.create(nombre_carrera='Sistemas')
+        group = Grupo.objects.create(nombre_grupo='A', carrera=career)
+        teacher = Persona.objects.create(
+            perfil='Docente', matricula='107', nombre='Ana', carrera=career,
+        )
+        excluded = Persona.objects.create(
+            perfil='Alumno', matricula='201', nombre='Elena', grupo=group,
+        )
+        added = Persona.objects.create(perfil='Alumno', matricula='202', nombre='Luis')
+        subject = Materia.objects.create(nombre_materia='Programación', carrera=career)
+        start = timezone.localdate() + timedelta(days=7 - timezone.localdate().weekday())
+        payload = {
+            'categoria': 'clase',
+            'tipo_actividad': 'regular',
+            'numero_cuenta_docente': teacher.matricula,
+            'docente_id': teacher.pk,
+            'carrera': career.pk,
+            'materia': subject.pk,
+            'grupo': group.pk,
+            'fecha': start.isoformat(),
+            'fecha_fin_repeticion': (start + timedelta(days=10)).isoformat(),
+            'hora_inicio': '09:00',
+            'hora_fin': '10:00',
+            'dias_repeticion': ['0', '3'],
+        }
+        roster = self.client.get(reverse('alumnos_grupo_agenda'), {'grupo': group.pk})
+        self.assertEqual([item['id'] for item in roster.json()['alumnos']], [excluded.pk])
+        self.assertFalse(Clase.objects.exists())
+
+        payload['lista_alumnos'] = json.dumps({'grupo': str(group.pk), 'alumnos': [teacher.pk]})
+        response = self.client.post(reverse('sala_computo'), payload)
+        self.assertIn('lista_alumnos', response.context['clase_form'].errors)
+        self.assertFalse(Clase.objects.exists())
+
+        payload['lista_alumnos'] = json.dumps({'grupo': str(group.pk), 'alumnos': [added.pk]})
+        response = self.client.post(reverse('sala_computo'), payload)
+        self.assertRedirects(response, reverse('sala_computo'))
+        sessions = list(Clase.objects.order_by('fecha'))
+        self.assertEqual([clase.fecha for clase in sessions], [
+            start + timedelta(days=offset) for offset in (0, 3, 7, 10)
+        ])
+        self.assertIsNotNone(sessions[0].programacion_id)
+        for clase in sessions:
+            self.assertEqual(clase.programacion_id, sessions[0].programacion_id)
+            self.assertEqual(list(clase.lista_personalizada.alumnos.all()), [added])
 
     def test_class_submission_rejects_a_subject_from_another_career(self):
         career = Carrera.objects.create(nombre_carrera='Sistemas')

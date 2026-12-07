@@ -1,3 +1,4 @@
+{% load static %}
 <header class="sala-computo-heading sala-view-heading">
     <div>
         <p class="sala-computo-eyebrow">Registro de clase</p>
@@ -45,6 +46,7 @@
                 </div>
                 {% elif field.is_hidden %}
                 {{ field }}
+                {% for error in field.errors %}<span class="sala-field-error" role="alert">{{ error }}</span>{% endfor %}
                 {% elif field.name == 'carrera' or field.name == 'grupo' %}
                 <div class="sala-form-field{% if field.errors %} has-error{% endif %}">
                     <label for="{{ field.name }}Busqueda">{{ field.label }}</label>
@@ -111,14 +113,106 @@
                 {% endif %}
             {% endfor %}
         </div>
+        <div class="sala-class-registration-actions">
+        <section class="sala-form-field sala-roster-section" aria-labelledby="tituloResumenListaClase">
+            <span class="sala-form-label" id="tituloResumenListaClase">Lista de alumnos</span>
+            <div class="sala-roster-card">
+                <i class="fa-solid fa-user-group" aria-hidden="true"></i>
+                <div class="sala-roster-card-text" role="status">
+                    <strong data-roster-group>Sin grupo seleccionado</strong>
+                    <span data-roster-summary>Selecciona un grupo</span>
+                </div>
+                <button class="sala-back-btn sala-roster-trigger" type="button" data-review-roster aria-haspopup="dialog" aria-controls="revisarListaClase" disabled>Revisar lista</button>
+            </div>
+        </section>
         <div class="sala-form-actions">
-            <button class="sala-form-submit" type="submit">
+                <button class="sala-form-submit sala-class-submit" type="submit">
                 <i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Registrar clase
             </button>
+        </div>
         </div>
     </form>
 </section>
 
+<dialog class="sala-agenda-series-dialog sala-roster-dialog" id="revisarListaClase" aria-labelledby="tituloListaClase"
+        data-group-url="{% url 'alumnos_grupo_agenda' %}" data-student-url="{% url 'buscar_alumno_sala' %}">
+    <header class="sala-roster-header">
+        <div class="sala-roster-header-title">
+            <span class="sala-roster-header-icon" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span>
+            <h2 id="tituloListaClase">Revisar lista de alumnos</h2>
+        </div>
+        <div class="sala-roster-header-details">
+            <p class="sala-roster-subject" data-roster-subject></p>
+            <p class="sala-roster-group-context" data-roster-group-context></p>
+        </div>
+    </header>
+    <div class="sala-roster-counts" role="status">
+        <span><strong data-roster-included>0</strong> Incluidos</span>
+        <span><strong data-roster-excluded>0</strong> Excluidos</span>
+        <span><strong data-roster-added>0</strong> Agregados</span>
+    </div>
+    <div class="sala-roster-workspace">
+        <section class="sala-roster-list" aria-label="Alumnos de la clase">
+            <div class="sala-roster-list-toolbar">
+                <label class="sala-sr-only" for="buscarEnListaClase">Buscar por nombre o número de cuenta</label>
+                <div class="sala-roster-search">
+                    <input id="buscarEnListaClase" class="sala-form-control" type="search" placeholder="Buscar por nombre o cuenta" autocomplete="off" autofocus>
+                    <button type="button" data-clear-roster-search aria-label="Limpiar búsqueda en la lista" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                </div>
+                <button class="sala-back-btn sala-roster-toggle" type="button" data-toggle-student-panel
+                        aria-expanded="false" aria-controls="panelAgregarAlumno">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    <span>Agregar alumno</span>
+                </button>
+            </div>
+            <div class="sala-roster-filters">
+                <div class="sala-roster-segments" role="group" aria-label="Filtrar alumnos">
+                    <button class="sala-back-btn" type="button" data-roster-filter="todos" aria-pressed="true">Todos</button>
+                    <button class="sala-back-btn" type="button" data-roster-filter="incluidos" aria-pressed="false">Incluidos</button>
+                    <button class="sala-back-btn" type="button" data-roster-filter="excluidos" aria-pressed="false">Excluidos</button>
+                </div>
+                <button class="sala-back-btn sala-roster-reset" type="button" data-reset-roster-filters>
+                    <i class="fa-solid fa-arrow-rotate-left" aria-hidden="true"></i> Limpiar filtros
+                </button>
+            </div>
+            <p data-roster-status role="status" hidden></p>
+            <ul data-roster-rows></ul>
+        </section>
+        <aside class="sala-roster-add" id="panelAgregarAlumno" aria-labelledby="tituloAgregarAlumno" inert>
+            <div class="sala-roster-add-content">
+                <h3 id="tituloAgregarAlumno">Agregar alumno</h3>
+                <form data-add-student>
+                    <label for="cuentaAlumnoAdicional">Número de cuenta</label>
+                    <div class="sala-account-search-row">
+                        <div class="sala-roster-search">
+                            <input id="cuentaAlumnoAdicional" class="sala-form-control" inputmode="numeric" pattern="[0-9]+" maxlength="20" autocomplete="off" required>
+                            <button type="button" data-clear-student-search aria-label="Limpiar número de cuenta" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                        </div>
+                        <button class="sala-back-btn sala-roster-search-submit" type="submit" aria-label="Buscar alumno" title="Buscar alumno" disabled>
+                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <p data-add-feedback role="status" hidden></p>
+                </form>
+                <p class="sala-roster-empty" data-student-empty>
+                    <i class="fa-regular fa-user" aria-hidden="true"></i>
+                    <span>Busca al alumno que deseas incorporar a esta clase</span>
+                </p>
+                <div class="sala-roster-result" data-student-result hidden>
+                    <strong data-student-name></strong>
+                    <span data-student-account></span>
+                    <button class="sala-back-btn" type="button" data-include-student>Agregar a la lista</button>
+                </div>
+            </div>
+        </aside>
+    </div>
+    <footer class="sala-form-actions sala-roster-footer">
+        <button class="sala-back-btn" type="button" data-cancel-roster>Cancelar</button>
+        <button class="sala-form-submit" type="button" data-apply-roster>Aplicar cambios</button>
+    </footer>
+</dialog>
+{{ alumnos_lista_agenda|json_script:"alumnosListaAgenda" }}
+<script src="{% static 'inicio/js/sala_class_roster.js' %}?v=20261207-animacion-agregar"></script>
 <script>
     (function() {
         const cuentaInput = document.querySelector('[data-docente-lookup]');
@@ -136,6 +230,8 @@
         const grupoOpciones = document.getElementById('grupoOpciones');
         const feedback = document.getElementById('docenteLookupFeedback');
         if (!cuentaInput || !docenteInput || !nombreDocenteInput || !carreraSelect || !materiaSelect || !grupoSelect || !feedback) return;
+        const listaClase = inicializarListaClase(grupoSelect);
+        let cuentaConfirmada = cuentaInput.value.trim();
 
         materiaSelect.required = false;
         materiaSelect.tabIndex = -1;
@@ -161,12 +257,24 @@
                     boton.dataset.value = option.value;
                     boton.textContent = option.textContent;
                     boton.addEventListener('mousedown', function(event) { event.preventDefault(); });
-                    boton.addEventListener('click', function() {
+                    boton.addEventListener('click', async function() {
+                        if (select === grupoSelect) {
+                            cerrar();
+                            if (!await listaClase.confirmarCambio(boton.dataset.value)) {
+                                actualizar();
+                                input.setCustomValidity('');
+                                input.focus();
+                                cerrar();
+                                return;
+                            }
+                            if (!boton.isConnected) return;
+                        }
+                        const cambio = select.value !== boton.dataset.value;
                         select.value = boton.dataset.value;
                         input.value = boton.textContent;
                         input.setCustomValidity('');
                         cerrar();
-                        select.dispatchEvent(new Event('change', { bubbles: true }));
+                        if (cambio) select.dispatchEvent(new Event('change', { bubbles: true }));
                     });
                     lista.appendChild(boton);
                 });
@@ -210,8 +318,7 @@
                 const match = Array.from(select.options).find(function(option) {
                     return option.value && option.textContent === input.value;
                 });
-                select.value = match ? match.value : '';
-                input.setCustomValidity(input.value && !match ? 'Selecciona una opción de la lista.' : '');
+                input.setCustomValidity(!input.value || (match && match.value === select.value) ? '' : 'Selecciona una opción de la lista.');
             });
             input.addEventListener('keydown', function(event) {
                 if (event.key === 'Escape') cerrar();
@@ -337,9 +444,12 @@
             sincronizarBuscadorMateria();
             grupoSelect.replaceChildren(new Option('Primero busca al docente', ''));
             actualizarGrupo();
+            listaClase.cargarGrupo();
         }
 
+        let solicitudCatalogos = 0;
         async function cargarCatalogos(cuenta, carreraId) {
+            const solicitud = ++solicitudCatalogos;
             resetCatalogos();
             if (!cuenta || !carreraId) return;
 
@@ -349,6 +459,7 @@
                 url.searchParams.set('carrera', carreraId);
                 const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
                 const resultado = await response.json();
+                if (solicitud !== solicitudCatalogos) return;
                 if (!response.ok) {
                     feedback.textContent = resultado.error || 'No fue posible cargar las materias y grupos.';
                     return;
@@ -371,6 +482,7 @@
                     feedback.textContent = 'Docente, carrera, materias y grupos cargados.';
                 }
             } catch (error) {
+                if (solicitud !== solicitudCatalogos) return;
                 feedback.textContent = 'No fue posible cargar las materias y grupos. Intenta nuevamente.';
             }
         }
@@ -382,7 +494,10 @@
 
         cuentaInput.addEventListener('change', async function() {
             const cuenta = cuentaInput.value.trim();
+            if (cuenta === cuentaConfirmada && docenteInput.value) return;
+            cuentaConfirmada = cuenta;
             const solicitud = ++solicitudActual;
+            ++solicitudCatalogos;
             docenteInput.value = '';
             nombreDocenteInput.value = '';
             restaurarCarrerasDisponibles();
@@ -438,6 +553,11 @@
             const carreraId = carreraSelect.value;
             cargarCatalogos(cuenta, carreraId);
         });
+        actualizarCarrera();
+        const materiaInicial = materiaSelect.value;
+        sincronizarBuscadorMateria();
+        materiaSelect.value = materiaInicial;
+        if (materiaInicial) materiaBusqueda.value = materiaSelect.selectedOptions[0].textContent;
     })();
 </script>
 
