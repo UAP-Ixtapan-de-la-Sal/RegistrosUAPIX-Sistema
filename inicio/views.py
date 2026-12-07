@@ -13,9 +13,12 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.utils import timezone #Owen
+from django.utils.dateparse import parse_date
 from django.conf import settings #Owen
 from django.http import HttpResponse, JsonResponse #Owen
-from openpyxl import load_workbook #Owen
+from openpyxl import Workbook, load_workbook #Owen
+from openpyxl.cell import WriteOnlyCell
+from django.core.paginator import Paginator
 from .models import (
     Asistencia, Carrera, Clase, Equipo, EventoTallerConferencia, Externo, Grupo, BitacoraFalla,
     Materia, Persona, Registro, UsuarioSistema,
@@ -1028,6 +1031,7 @@ def registrar_entrada_view(request):
         return JsonResponse({'error': 'Método no permitido.'}, status=405)
 
     tipo = request.POST.get('tipo', '')
+    folios_evento = []
     try:
         equipo_id = _id_formulario(request.POST, 'equipo_id', requerido=False)
         with transaction.atomic():
@@ -1060,14 +1064,22 @@ def registrar_entrada_view(request):
                     tipo_registro='Visita', motivo_uso='Visita',
                 )
             elif tipo == 'evento':
-                evento_id = _id_formulario(request.POST, 'evento_id')
+                try:
+                    evento_ids = {int(valor) for valor in request.POST.getlist('evento_id')}
+                except ValueError:
+                    raise ValidationError('Selecciona talleres o eventos válidos.')
+                if not evento_ids:
+                    raise ValidationError('Selecciona al menos un taller o evento.')
                 momento = timezone.localtime()
-                evento = EventoTallerConferencia.objects.select_for_update().filter(
-                    pk=evento_id, fecha=momento.date(),
-                ).first()
-                if evento is None:
+                # Serializa las entradas del día incluso si las selecciones no se cruzan.
+                eventos = [
+                    evento for evento in EventoTallerConferencia.objects.select_for_update()
+                    .filter(fecha=momento.date()).order_by('pk')
+                    if evento.pk in evento_ids
+                ]
+                if len(eventos) != len(evento_ids):
                     return JsonResponse({'error': 'No se encontró un evento vigente para hoy.'}, status=404)
-                if not _actividad_en_horario_sala(evento, momento):
+                if any(not _actividad_en_horario_sala(evento, momento) for evento in eventos):
                     return JsonResponse({
                         'error': 'El evento no puede registrarse fuera de su horario.',
                     }, status=409)
@@ -1080,7 +1092,7 @@ def registrar_entrada_view(request):
                     nombre,
                     apellidos,
                     institucion,
-                ).filter(evento=evento)
+                ).filter(evento_id__in=evento_ids)
                 if asistentes_previos.exists():
                     return JsonResponse({
                         'error': 'Esta persona ya está registrada para el evento.',
@@ -1105,10 +1117,15 @@ def registrar_entrada_view(request):
                 externo = Externo(nombre=nombre, apellidos=apellidos, institucion=institucion or None)
                 externo.full_clean()
                 externo.save()
-                registro = _crear_registro(
-                    request, momento=momento, externo=externo, equipo=equipo,
-                    evento=evento, tipo_registro='Evento', motivo_uso='Visita',
-                )
+                # El equipo se conserva hasta que cierre el evento que termina al último.
+                evento_equipo = max(eventos, key=lambda evento: evento.hora_fin)
+                for evento in eventos:
+                    registro = _crear_registro(
+                        request, momento=momento, externo=externo,
+                        equipo=equipo if evento == evento_equipo else None,
+                        evento=evento, tipo_registro='Evento', motivo_uso='Visita',
+                    )
+                    folios_evento.append(registro.pk)
             else:
                 return JsonResponse({'error': 'El tipo de entrada no es válido.'}, status=400)
     except ValidationError as error:
@@ -1116,6 +1133,10 @@ def registrar_entrada_view(request):
     except IntegrityError:
         return JsonResponse({'error': 'No se pudo guardar la entrada por un conflicto de datos.'}, status=409)
 
+    if folios_evento:
+        return JsonResponse({
+            'guardado': True, 'registro_id': folios_evento[0], 'registro_ids': folios_evento,
+        })
     return JsonResponse({'guardado': True, 'registro_id': registro.pk})
 
 
@@ -1359,6 +1380,52 @@ def registrar_incidencia_view(request):
     except ValidationError as error:
         return JsonResponse({'error': '; '.join(error.messages)}, status=400)
     return JsonResponse({'guardado': True, 'incidencia_id': falla.pk})
+
+
+def historial_incidencias_sala_view(request):
+    if request.method != 'GET':
+        return JsonResponse({'error': 'Método no permitido.'}, status=405)
+    if not puede_operar_sala(request.user):
+        return JsonResponse({'error': 'Inicia sesión con una cuenta autorizada de Sala de Cómputo.'}, status=403)
+
+    fallas = BitacoraFalla.objects.filter(equipo__lugar='Sala').select_related(
+        'equipo', 'usuario_sistema',
+    ).order_by('-fecha_reporte', '-pk')
+
+    def datos(falla):
+        return (
+            timezone.localtime(falla.fecha_reporte).strftime('%d/%m/%Y %H:%M'),
+            falla.equipo.no_equipo,
+            falla.descripcion_falla,
+            falla.usuario_sistema.get_username() if falla.usuario_sistema_id else '—',
+        )
+
+    if request.GET.get('formato') == 'xlsx':
+        try:
+            desde, hasta = [parse_date(request.GET.get(campo, '')) for campo in ('desde', 'hasta')]
+        except ValueError:
+            desde = hasta = None
+        if not desde or not hasta or desde > hasta:
+            return HttpResponse('Selecciona un periodo de fechas válido.', status=400)
+        libro = Workbook(write_only=True)
+        hoja = libro.create_sheet('Incidencias de Sala')
+        hoja.append(['Fecha de reporte', 'PC', 'Descripción', 'Responsable'])
+        for falla in fallas.filter(fecha_reporte__date__range=(desde, hasta)).iterator():
+            fila = [WriteOnlyCell(hoja, value=valor) for valor in datos(falla)]
+            for celda in fila:
+                celda.data_type = 's'
+            hoja.append(fila)
+        response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        response['Content-Disposition'] = 'attachment; filename="incidencias-sala.xlsx"'
+        libro.save(response)
+        return response
+
+    pagina = Paginator(fallas, 25).get_page(request.GET.get('pagina', 1))
+    return JsonResponse({
+        'incidencias': [datos(falla) for falla in pagina],
+        'pagina': pagina.number,
+        'paginas': pagina.paginator.num_pages,
+    })
 
 
 def buscar_ponente_sala_view(request):

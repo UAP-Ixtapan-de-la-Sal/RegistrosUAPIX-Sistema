@@ -49,12 +49,24 @@
                         <p>Elige el tipo de ingreso para mostrar el formulario correspondiente.</p>
                     </div>
                 </header>
-                <div class="registros-class-intro">
+                <div class="registros-class-intro" data-entry-intro hidden>
                     <header>
-                        <h2><span><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i></span> Registro de clase</h2>
+                        <h2 id="entrada-clase-title" data-entry-heading="Clase" tabindex="-1"><span><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i></span> Registro de clase</h2>
                         <p data-class-picker-instruction>Selecciona una clase para cargar su lista de alumnos.</p>
                     </header>
                 </div>
+                <header class="registros-panel-heading registros-event-intro" data-entry-intro hidden>
+                    <div>
+                        <h2 id="entrada-evento-title" data-entry-heading="Evento" tabindex="-1"><span><i class="fa-regular fa-calendar-check" aria-hidden="true"></i></span> Registro de asistente a evento</h2>
+                        <p>Completa tus datos y selecciona el taller o evento al que asistirás</p>
+                    </div>
+                </header>
+                <header class="registros-panel-heading registros-visit-intro" data-entry-intro hidden>
+                    <div>
+                        <h2 id="entrada-visita-title" data-entry-heading="Visita" tabindex="-1">Registro de visita</h2>
+                        <p>Busca al alumno del plantel por su número de cuenta.</p>
+                    </div>
+                </header>
                 <div class="registros-panel">
 
         <div data-entry-type-picker>
@@ -81,9 +93,6 @@
         </div>
 
         <div class="registros-fields" data-registro-fields="Clase" hidden>
-            <div class="registros-section-title">
-                <h3><span data-class-mode-title>Tipo de registro</span><span data-class-attendance-title>Registro de clase</span></h3>
-            </div>
             <fieldset class="registros-mode-field">
                 <legend class="sala-sr-only">Modo de registro de clase</legend>
                 <div class="registros-mode-option">
@@ -285,38 +294,37 @@
         </div>
 
         <div class="registros-fields" data-registro-fields="Evento" hidden>
-            <div class="registros-section-title">
-                <h3>Registro de asistente a evento</h3>
-                <p>Captura los datos de la persona externa y selecciona el evento al que asiste.</p>
-            </div>
             <div class="registros-form-grid registros-event-grid">
-            <section class="registros-event-panel" aria-labelledby="registroAsistenteTitle">
-                <h4 id="registroAsistenteTitle"><i class="fa-regular fa-user" aria-hidden="true"></i> Datos del asistente</h4>
-                <label class="sala-form-field"><span>Nombre</span><input class="sala-form-control" type="text" data-event-first-name required placeholder="Nombre(s)"></label>
-                <label class="sala-form-field"><span>Apellidos</span><input class="sala-form-control" type="text" data-event-last-name required placeholder="Apellidos"></label>
-                <label class="sala-form-field"><span>Institución de procedencia</span><input class="sala-form-control" type="text" data-event-institution placeholder="Institución (opcional)"></label>
-                <label class="sala-form-field">
-                    <span>No. de equipo</span>
-                    <select class="sala-form-control" data-event-equipment></select>
-                </label>
-            </section>
-            <section class="registros-event-panel" aria-labelledby="registroTallerTitle">
-                <h4 id="registroTallerTitle"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i> Selecciona tu taller o evento</h4>
-                <p class="registros-event-status" data-event-status role="status">Cargando eventos de hoy...</p>
-                <div class="registros-event-options" data-event-options role="radiogroup" aria-labelledby="registroTallerTitle"></div>
-                <template data-event-card>
-                    <label class="registros-event-option">
-                        <input type="radio" name="evento_asistente" required>
-                        <strong></strong>
-                        <span class="registros-event-time"><i class="fa-regular fa-clock" aria-hidden="true"></i> <span></span></span>
-                        <small>Disponible ahora</small>
-                    </label>
-                </template>
-            </section>
+                <section class="registros-event-panel" aria-labelledby="registroAsistenteTitle">
+                    <h3 id="registroAsistenteTitle"><i class="fa-regular fa-user" aria-hidden="true"></i> Datos del asistente</h3>
+                    <div class="registros-event-controls">
+                        <label class="sala-form-field"><span>Nombre</span><input class="sala-form-control" type="text" data-event-first-name required placeholder="Nombre(s)"></label>
+                        <label class="sala-form-field"><span>Apellidos</span><input class="sala-form-control" type="text" data-event-last-name required placeholder="Apellidos"></label>
+                        <label class="sala-form-field"><span>Institución de procedencia</span><input class="sala-form-control" type="text" data-event-institution placeholder="Institución (opcional)"></label>
+                        <label class="sala-form-field">
+                            <span>No. de equipo</span>
+                            <select class="sala-form-control registros-equipment-select" data-event-equipment></select>
+                        </label>
+                    </div>
+                </section>
+                <section class="registros-event-panel registros-event-selection" aria-labelledby="registroTallerTitle">
+                    <div class="registros-event-selection-heading">
+                        <h3 id="registroTallerTitle"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i> Selecciona tu taller o evento</h3>
+                        <span class="registros-event-count" data-event-count role="status">0 seleccionados</span>
+                    </div>
+                    <p class="registros-event-status" data-event-status role="status">Cargando eventos de hoy...</p>
+                    <div class="registros-event-options" data-event-options role="group" aria-labelledby="registroTallerTitle"></div>
+                    <template data-event-card>
+                        <label class="registros-event-option">
+                            <input type="checkbox" name="evento_asistente">
+                            <strong></strong>
+                            <span class="registros-event-time"><i class="fa-regular fa-clock" aria-hidden="true"></i> <span></span></span>
+                            <small>Disponible ahora</small>
+                            <span class="registros-event-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                        </label>
+                    </template>
+                </section>
             </div>
-            <p class="registros-event-summary" data-event-summary role="status" hidden>
-                <i class="fa-solid fa-clipboard-check" aria-hidden="true"></i><strong></strong><span></span>
-            </p>
             <div class="registros-demo-feedback" data-event-feedback role="status"></div>
             <div class="registros-form-actions">
                 <button class="sala-form-submit" type="button" data-register-event>
@@ -326,17 +334,13 @@
         </div>
 
         <div class="registros-fields" data-registro-fields="Visita" hidden>
-            <div class="registros-section-title">
-                <h3>Registro de visita</h3>
-                <p>Busca al alumno del plantel por su número de cuenta.</p>
-            </div>
             <div class="registros-form-grid">
                 <label class="sala-form-field"><span>No. de cuenta</span><input class="sala-form-control" type="search" inputmode="numeric" pattern="[0-9]*" title="Ingresa únicamente números." data-visit-account placeholder="Número de cuenta"></label>
                 <button class="sala-form-submit registros-lookup-button" type="button" data-search-student><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Buscar alumno</button>
                 <label class="sala-form-field"><span>Nombre</span><input class="sala-form-control" type="text" data-visit-name placeholder="Nombre del alumno" readonly></label>
                 <label class="sala-form-field">
                     <span>No. de equipo</span>
-                    <select class="sala-form-control" data-visit-equipment></select>
+                    <select class="sala-form-control registros-equipment-select" data-visit-equipment></select>
                 </label>
             </div>
             <div class="registros-demo-feedback" data-visit-feedback role="status"></div>
@@ -496,6 +500,9 @@
         const typeButtons = Array.from(document.querySelectorAll('[data-registro-type]'));
         const typeSections = Array.from(document.querySelectorAll('[data-registro-fields]'));
         const entryTypePicker = document.querySelector('[data-entry-type-picker]');
+        const entryView = entryTypePicker.closest('[data-operation-view]');
+        const entryHeadings = Array.from(entryView.querySelectorAll('[data-entry-heading]'));
+        const entryHeading = entryView.querySelector('.registros-entry-heading');
         const changeEntryType = document.querySelector('[data-change-entry-type]');
         const agendaModes = document.querySelectorAll('input[name="clase_agendada"]');
         const modeHelp = document.querySelectorAll('.registros-mode-help');
@@ -554,7 +561,7 @@
         const classSubmit = document.querySelector('[data-register-attendance]');
         const eventFeedback = document.querySelector('[data-event-feedback]');
         const eventOptions = document.querySelector('[data-event-options]');
-        const eventSummary = document.querySelector('[data-event-summary]');
+        const eventCount = document.querySelector('[data-event-count]');
         const visitFeedback = document.querySelector('[data-visit-feedback]');
         const visitAccount = document.querySelector('[data-visit-account]');
         let selectedType = null;
@@ -1054,14 +1061,13 @@
                     closeOptions();
                     return;
                 }
-                const below = viewportHeight - rect.bottom - margin * 2;
-                const above = rect.top - margin * 2;
-                const openAbove = below < Math.min(130, options.scrollHeight) && above > below;
+                const gap = 5;
+                const below = viewportHeight - rect.bottom - gap;
                 const width = Math.min(rect.width, viewportWidth - margin * 2);
                 options.style.width = `${width}px`;
-                options.style.maxHeight = `${Math.max(0, Math.min(130, openAbove ? above : below))}px`;
+                options.style.setProperty('--equipment-space-below', `${Math.max(0, below)}px`);
                 options.style.left = `${Math.max(margin, Math.min(rect.left, viewportWidth - width - margin))}px`;
-                options.style.top = `${openAbove ? rect.top - options.offsetHeight - margin : rect.bottom + margin}px`;
+                options.style.top = `${rect.bottom + gap}px`;
             }
 
             const menu = { close: closeOptions, position: positionOptions };
@@ -1204,6 +1210,11 @@
             entryVersion += 1;
             selectedType = null;
             entryTypePicker.hidden = false;
+            entryHeading.hidden = false;
+            entryHeadings.forEach((heading) => {
+                heading.closest('[data-entry-intro]').hidden = true;
+            });
+            entryView.setAttribute('aria-labelledby', 'entrada-title');
             classOptionsVersion += 1;
             typeButtons.forEach(function (button) {
                 button.classList.remove('is-selected');
@@ -1225,9 +1236,8 @@
             document.querySelector('[data-event-first-name]').value = '';
             document.querySelector('[data-event-last-name]').value = '';
             document.querySelector('[data-event-institution]').value = '';
-            const selectedEvent = eventOptions.querySelector(':checked');
-            if (selectedEvent) selectedEvent.checked = false;
-            updateEventSummary();
+            eventOptions.querySelectorAll(':checked').forEach((input) => { input.checked = false; });
+            updateEventCount();
             document.querySelectorAll('[data-event-equipment], [data-visit-equipment]').forEach(function (select) {
                 select.value = '';
             });
@@ -1277,6 +1287,7 @@
 
             selectedType = type;
             entryTypePicker.hidden = true;
+            entryHeading.hidden = true;
             typeButtons.forEach(function (button) {
                 const selected = button.dataset.registroType === type;
                 button.classList.toggle('is-selected', selected);
@@ -1287,9 +1298,10 @@
                 section.hidden = section.dataset.registroFields !== type;
             });
             if (type === 'Clase') updateAgendaMode();
-            const heading = typeSections.find((section) => !section.hidden)?.querySelector('h3');
+            const heading = entryHeadings.find((element) => element.dataset.entryHeading === type);
             if (heading) {
-                heading.tabIndex = -1;
+                heading.closest('[data-entry-intro]').hidden = false;
+                entryView.setAttribute('aria-labelledby', heading.id);
                 heading.focus({ preventScroll: true });
             }
         }
@@ -1423,7 +1435,7 @@
                 label.append(radio, estado);
                 attendance.appendChild(label);
             });
-            equipment.className = 'sala-form-control';
+            equipment.className = 'sala-form-control registros-equipment-select';
             equipment.dataset.attendanceEquipment = '';
             equipment.setAttribute('aria-label', 'Equipo de ' + alumno.nombre);
             equipment.add(new Option('Sin equipo', ''));
@@ -1580,14 +1592,20 @@
             }
         }
 
-        function updateEventSummary() {
-            const card = eventOptions.querySelector(':checked')?.closest('label');
-            eventSummary.hidden = !card;
-            eventSummary.querySelector('strong').textContent = card?.querySelector('strong').textContent || '';
-            eventSummary.querySelector('span').textContent = card?.querySelector('.registros-event-time span').textContent || '';
+        function updateEventCount() {
+            const count = eventOptions.querySelectorAll(':checked').length;
+            const label = count === 1 ? '1 seleccionado' : count + ' seleccionados';
+            if (eventCount.textContent === label) return;
+            eventCount.textContent = label;
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            eventCount.getAnimations().forEach((animation) => animation.cancel());
+            eventCount.animate(
+                [{ opacity: 0.65, transform: 'scale(0.95)' }, { opacity: 1, transform: 'scale(1)' }],
+                { duration: 200, easing: 'ease-out' },
+            );
         }
 
-        eventOptions.addEventListener('change', updateEventSummary);
+        eventOptions.addEventListener('change', updateEventCount);
 
         async function loadInitialOptions() {
             const eventStatus = document.querySelector('[data-event-status]');
@@ -1716,25 +1734,33 @@
             const version = entryVersion;
             const nombre = document.querySelector('[data-event-first-name]').value.trim();
             const apellidos = document.querySelector('[data-event-last-name]').value.trim();
-            const evento = eventOptions.querySelector(':checked')?.value;
-            if (!nombre || !apellidos || !evento) {
-                window.salaToast('warning', 'Completa nombre, apellidos y selecciona el evento.');
+            const eventos = Array.from(eventOptions.querySelectorAll(':checked'), (input) => input.value);
+            if (!nombre || !apellidos || !eventos.length) {
+                window.salaToast('warning', 'Completa nombre, apellidos y selecciona al menos un evento.');
                 return;
             }
             this.disabled = true;
             try {
-                if (!await window.confirmarAccion('¿Confirmas que deseas registrar la entrada a este evento?', {
+                const mensaje = eventos.length === 1
+                    ? '¿Confirmas que deseas registrar la entrada a este evento?'
+                    : '¿Confirmas que deseas registrar la entrada a los eventos seleccionados?';
+                if (!await window.confirmarAccion(mensaje, {
                     title: 'Confirmar entrada', acceptText: 'Registrar entrada',
                 })) return;
-                const result = await saveRegistration('{% url "registrar_entrada_sala" %}', {
+                const datos = new URLSearchParams({
                     tipo: 'evento',
-                    evento_id: evento,
                     nombre: nombre,
                     apellidos: apellidos,
                     institucion: document.querySelector('[data-event-institution]').value.trim(),
                     equipo_id: equipmentValue('[data-event-equipment]'),
                 });
-                completeRegistration('Entrada registrada. Entrega este folio para registrar la salida: R-' + result.registro_id + '.', version === entryVersion);
+                eventos.forEach((evento) => datos.append('evento_id', evento));
+                const result = await saveRegistration('{% url "registrar_entrada_sala" %}', datos);
+                const folios = (result.registro_ids || [result.registro_id]).map((id) => 'R-' + id);
+                const salida = folios.length === 1
+                    ? 'Entrada registrada. Entrega este folio para registrar la salida: '
+                    : 'Entradas registradas. Entrega estos folios para registrar las salidas: ';
+                completeRegistration(salida + folios.join(', ') + '.', version === entryVersion);
             } catch (error) {
                 if (version === entryVersion) window.salaToast('error', error.message);
             } finally {
