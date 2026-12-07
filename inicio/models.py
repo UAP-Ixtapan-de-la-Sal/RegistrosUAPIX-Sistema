@@ -327,6 +327,26 @@ class ListaPersonalizadaClase(models.Model):
         verbose_name_plural = 'listas personalizadas de clase'
 
 
+class ReglaListaProgramacion(models.Model):
+    """Integrantes que heredarán las nuevas fechas de una programación."""
+    programacion = models.ForeignKey(
+        ProgramacionClase, on_delete=models.CASCADE,
+        related_name='reglas_lista',
+    )
+    vigente_desde = models.DateField()
+    alumnos = models.ManyToManyField(
+        Persona, blank=True, related_name='reglas_lista_programacion',
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=('programacion', 'vigente_desde'),
+                name='inicio_regla_lista_fecha_unica',
+            ),
+        ]
+
+
 class EventoTallerConferencia(models.Model):
     objects = HorarioQuerySet.as_manager()
 

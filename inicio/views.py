@@ -18,7 +18,7 @@ from django.http import HttpResponse, JsonResponse #Owen
 from openpyxl import load_workbook #Owen
 from .models import (
     Asistencia, Carrera, Clase, Equipo, EventoTallerConferencia, Externo, Grupo, BitacoraFalla,
-    Materia, Persona, Registro, UsuarioSistema,
+    Materia, Persona, ProgramacionClase, Registro, UsuarioSistema,
 )
 from openpyxl.drawing.image import Image  # Para insertar imágenes en Excel
 from .forms import AutoAccesoForm, RegistroUsuarioForm  # Importamos tu nuevo escudo de seguridad
@@ -26,6 +26,7 @@ from .forms import (
     EditarClaseAgendadaForm, EditarEventoAgendadoForm, EditarSerieClaseForm,
     RegistroClaseForm, RegistroEventoForm,
 )
+from .services.listas_clase import alumnos_clase, heredar_lista_programacion
 
 
 ZONA_HORARIA_CLASE_SALA = ZoneInfo('America/Mexico_City')
@@ -357,6 +358,9 @@ def sala_computo_view(request):
             for fecha in fechas
         ]
         with transaction.atomic():
+            programacion = ProgramacionClase.objects.create()
+            for clase in clases:
+                clase.programacion = programacion
             Clase.objects.bulk_create(clases)
         messages.success(request, f'Se registraron {len(clases)} fechas de clase.')
         return redirect('sala_computo')
@@ -416,14 +420,18 @@ def agenda_programada_sala_view(request):
     ).order_by('fecha', 'hora_inicio')
     return render(request, 'inicio/Sala_Computo/agenda_programada.html', {
         'clases_agendadas': clases,
+        'puede_editar_listas': request.user.is_active and puede_operar_sala(request.user),
         'eventos_agendados': eventos,
         'fecha_hoy': hoy,
     })
 
 
 def _serie_futura_de_clase(clase):
-    """Devuelve las sesiones futuras contiguas que la agenda agrupa como serie."""
+    """Sesiones futuras contiguas de la misma programación y horario."""
+    if not clase.programacion_id:
+        return [clase]
     sesiones = list(Clase.objects.filter(
+        programacion_id=clase.programacion_id,
         materia_id=clase.materia_id,
         grupo_id=clase.grupo_id,
         docente_id=clase.docente_id,
@@ -445,12 +453,12 @@ def _serie_futura_de_clase(clase):
     return next((grupo for grupo in bloques if any(item.pk == clase.pk for item in grupo)), [clase])
 
 
-def _clases_serie_desde_ids(ids_texto):
+def _clases_serie_desde_ids(ids_texto, minimo=2):
     try:
         ids = list(dict.fromkeys(int(item) for item in ids_texto.split(',') if item.strip()))
     except (AttributeError, TypeError, ValueError):
         return []
-    if len(ids) < 2:
+    if len(ids) < minimo:
         return []
     clases = list(Clase.objects.filter(pk__in=ids).select_related('materia', 'grupo', 'docente').order_by('fecha', 'hora_inicio'))
     if len(clases) != len(ids):
@@ -465,8 +473,12 @@ def _clases_serie_desde_ids(ids_texto):
 
 def editar_serie_clase_agendada_view(request):
     ids_texto = request.POST.get('clases_ids', '') if request.method == 'POST' else request.GET.get('clases', '')
-    clases = _clases_serie_desde_ids(ids_texto)
-    if not clases:
+    clases = _clases_serie_desde_ids(ids_texto, minimo=1)
+    if (
+        not clases
+        or not clases[0].programacion_id
+        or any(clase.programacion_id != clases[0].programacion_id for clase in clases)
+    ):
         messages.error(request, 'No se pudo identificar una serie recurrente válida para editar.')
         return redirect('agenda_programada_sala')
 
@@ -503,11 +515,27 @@ def editar_serie_clase_agendada_view(request):
             for offset in range((datos['fecha_fin_repeticion'] - datos['fecha']).days + 1)
             if (datos['fecha'] + timedelta(days=offset)).weekday() in dias
         ]
-        existentes_por_fecha = {clase.fecha: clase for clase in clases}
         fechas_conservadas = set(fechas)
-        obsoletas = [clase for clase in clases if clase.fecha not in fechas_conservadas]
         try:
             with transaction.atomic():
+                programacion = ProgramacionClase.objects.select_for_update().filter(
+                    pk=clase_base.programacion_id,
+                ).first()
+                if programacion is None:
+                    raise ValidationError('La programación cambió. Recarga la agenda.')
+                clases_bloqueadas = list(Clase.objects.select_for_update().filter(
+                    pk__in=[clase.pk for clase in clases],
+                    programacion_id=programacion.pk,
+                ))
+                if len(clases_bloqueadas) != len(clases):
+                    raise ValidationError('Las sesiones cambiaron. Recarga la agenda.')
+                existentes_por_fecha = {
+                    clase.fecha: clase for clase in clases_bloqueadas
+                }
+                obsoletas = [
+                    clase for clase in clases_bloqueadas
+                    if clase.fecha not in fechas_conservadas
+                ]
                 if any(clase.asistencias.exists() for clase in obsoletas):
                     raise ValidationError(
                         'No se puede quitar una fecha de la recurrencia porque tiene asistencias registradas.'
@@ -515,6 +543,7 @@ def editar_serie_clase_agendada_view(request):
                 planeadas = []
                 for fecha in fechas:
                     clase = existentes_por_fecha.get(fecha) or Clase()
+                    clase.programacion = programacion
                     clase.materia_id = datos['materia']
                     clase.grupo_id = datos['grupo']
                     clase.docente = datos['numero_cuenta_docente']
@@ -524,7 +553,10 @@ def editar_serie_clase_agendada_view(request):
                     clase.full_clean()
                     planeadas.append(clase)
                 for clase in planeadas:
+                    nueva = clase.pk is None
                     clase.save()
+                    if nueva:
+                        heredar_lista_programacion(clase)
                 if obsoletas:
                     Clase.objects.filter(pk__in=[clase.pk for clase in obsoletas]).delete()
         except ValidationError as error:
@@ -543,6 +575,7 @@ def editar_serie_clase_agendada_view(request):
         'tipo_edicion': 'serie_clase',
         'clases_serie_ids': ','.join(str(clase.pk) for clase in clases),
         'clases_serie_total': len(clases),
+        'tiene_programacion': bool(clase_base.programacion_id),
         'sesion_clase_id': sesion_seleccionada.pk,
         'fecha_sesion_seleccionada': sesion_seleccionada.fecha,
         'editar_sesion_url': reverse('editar_clase_agendada', args=[sesion_seleccionada.pk]),
@@ -610,6 +643,7 @@ def editar_clase_agendada_view(request, clase_id):
         'tipo_edicion': 'clase',
         'clases_serie_ids': ','.join(str(item.pk) for item in clases_serie),
         'clases_serie_total': len(clases_serie),
+        'tiene_programacion': bool(clase.programacion_id),
         'sesion_clase_id': clase.pk,
         'fecha_sesion_seleccionada': clase.fecha,
         'editar_sesion_url': request.path,
@@ -874,7 +908,7 @@ def alumnos_clase_registro_view(request):
 
     equipos = _ordenar_equipos_por_numero(_equipos_disponibles('Sala'))
     return JsonResponse({
-        'alumnos': _alumnos_grupo_sala(clase.grupo_id),
+        'alumnos': _datos_alumnos_sala(alumnos_clase(clase)),
         'equipos': [{'id': equipo.pk, 'nombre': equipo.no_equipo} for equipo in equipos],
     })
 
@@ -883,6 +917,10 @@ def _alumnos_grupo_sala(grupo_id):
     alumnos = Persona.objects.con_perfiles('Alumno').filter(
         grupo_id=grupo_id,
     ).order_by('apellidos', 'nombre')
+    return _datos_alumnos_sala(alumnos)
+
+
+def _datos_alumnos_sala(alumnos):
     return [
         {
             'id': alumno.pk,
@@ -1152,19 +1190,18 @@ def registrar_asistencia_view(request):
                     raise ValidationError('Selecciona Asistió o Falta para cada alumno.')
                 marcados[alumno_id] = (estado, item.get('equipo_id') or None)
 
-            alumnos = {
+            alumnos_lista = {alumno.pk: alumno for alumno in alumnos_clase(clase)}
+            alumnos = dict(alumnos_lista)
+            alumnos.update({
                 alumno.pk: alumno
                 for alumno in Persona.objects.con_perfiles('Alumno').filter(
-                    Q(grupo_id=clase.grupo_id) | Q(pk__in=marcados.keys()),
+                    pk__in=marcados.keys(),
                 )
-            }
+            })
             if marcados.keys() - alumnos.keys():
                 raise ValidationError('La lista contiene personas sin perfil de alumno o que ya no existen.')
-            alumnos_del_grupo = {
-                alumno_id for alumno_id, alumno in alumnos.items() if alumno.grupo_id == clase.grupo_id
-            }
-            if alumnos_del_grupo - marcados.keys():
-                raise ValidationError('Registra asistencia o falta para todos los alumnos del grupo.')
+            if alumnos_lista.keys() - marcados.keys():
+                raise ValidationError('Registra asistencia o falta para todos los alumnos de la lista de la clase.')
             if Asistencia.objects.filter(clase=clase).exists():
                 return JsonResponse({'error': 'Ya existe asistencia registrada para esta clase.'}, status=409)
             alumnos_presentes_ids = [

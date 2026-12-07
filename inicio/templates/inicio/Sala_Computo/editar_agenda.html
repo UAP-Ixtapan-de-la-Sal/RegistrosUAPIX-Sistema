@@ -55,8 +55,8 @@
                     <input type="radio" name="edit_scope" value="sesion" data-edit-scope-choice="sesion"{% if tipo_edicion == 'clase' %} checked{% endif %}>
                     <span><strong>Solo esta sesión</strong><small>{{ fecha_sesion_seleccionada|date:'l d/m/Y' }} · No modifica las demás fechas</small></span>
                 </label>
-                <label class="sala-edit-scope-option{% if tipo_edicion == 'serie_clase' %} is-selected{% endif %}{% if clases_serie_total < 2 %} is-disabled{% endif %}">
-                    <input type="radio" name="edit_scope" value="serie" data-edit-scope-choice="serie"{% if tipo_edicion == 'serie_clase' %} checked{% endif %}{% if clases_serie_total < 2 %} disabled{% endif %}>
+                <label class="sala-edit-scope-option{% if tipo_edicion == 'serie_clase' %} is-selected{% endif %}{% if not tiene_programacion %} is-disabled{% endif %}">
+                    <input type="radio" name="edit_scope" value="serie" data-edit-scope-choice="serie"{% if tipo_edicion == 'serie_clase' %} checked{% endif %}{% if not tiene_programacion %} disabled{% endif %}>
                     <span><strong>Toda la serie ({{ clases_serie_total }} sesiones)</strong><small>Aplica a todas las fechas y permite editar el periodo y los días</small></span>
                 </label>
             </fieldset>

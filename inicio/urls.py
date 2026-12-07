@@ -1,6 +1,6 @@
 from django.urls import path
 from django.views.generic import RedirectView
-from . import views
+from . import views, views_listas
 
 urlpatterns = [
     # Redirige el favicon directamente a la ruta estática compilada
@@ -21,6 +21,11 @@ urlpatterns = [
     path('sala_computo/', views.sala_computo_view, name='sala_computo'),
     path('sala-computo/registros/confirmar-salida/', views.confirmar_salida_registros_view, name='confirmar_salida_registros'),
     path('sala-computo/agenda/', views.agenda_programada_sala_view, name='agenda_programada_sala'),
+    path('sala-computo/listas/autorizar/', views_listas.autorizar_lista_view, name='autorizar_lista_clase'),
+    path('sala-computo/listas/buscar/', views_listas.buscar_alumnos_view, name='buscar_alumnos_lista_clase'),
+    path('sala-computo/listas/clase/<int:clase_id>/', views_listas.lista_alumnos_view, name='lista_alumnos_clase'),
+    path('sala-computo/listas/clase/<int:clase_id>/datos/', views_listas.lista_datos_view, name='lista_alumnos_clase_datos'),
+    path('sala-computo/listas/clase/<int:clase_id>/guardar/', views_listas.guardar_lista_view, name='guardar_lista_clase'),
     path('sala-computo/agenda/clase/<int:clase_id>/editar/', views.editar_clase_agendada_view, name='editar_clase_agendada'),
     path('sala-computo/agenda/clase/<int:clase_id>/eliminar/', views.eliminar_clase_agendada_view, name='eliminar_clase_agendada'),
     path('sala-computo/agenda/clase/serie/editar/', views.editar_serie_clase_agendada_view, name='editar_serie_clase_agendada'),
