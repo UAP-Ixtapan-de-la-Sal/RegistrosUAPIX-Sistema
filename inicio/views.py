@@ -1,7 +1,12 @@
 import os #Owen
 import json
 import re
+import posixpath
+from copy import copy
 from datetime import datetime, timedelta
+from io import BytesIO
+from xml.etree import ElementTree
+from zipfile import ZIP_DEFLATED, ZipFile
 from zoneinfo import ZoneInfo
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
@@ -16,6 +21,7 @@ from django.utils import timezone #Owen
 from django.conf import settings #Owen
 from django.http import HttpResponse, JsonResponse #Owen
 from openpyxl import load_workbook #Owen
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from .models import (
     Asistencia, Carrera, Clase, Equipo, EventoTallerConferencia, Externo, Grupo, BitacoraFalla,
     Materia, Persona, Registro, UsuarioSistema,
@@ -144,6 +150,138 @@ def exportar_auditoria_excel(request):
     
     return response
 # Hasta aqui modifico Owen
+
+
+def _conservar_impresora_historial_sala(plantilla, archivo):
+    """Restaura en la copia los ajustes binarios que openpyxl no conserva."""
+    ns_relaciones = 'http://schemas.openxmlformats.org/package/2006/relationships'
+    ns_documento = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+    ns_hoja = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+    ruta_hoja = 'xl/worksheets/sheet1.xml'
+    ruta_relaciones = 'xl/worksheets/_rels/sheet1.xml.rels'
+    resultado = BytesIO()
+
+    with ZipFile(BytesIO(plantilla)) as original, ZipFile(archivo) as generado:
+        relaciones_originales = ElementTree.fromstring(original.read(ruta_relaciones))
+        impresoras = [
+            relacion for relacion in relaciones_originales
+            if relacion.get('Type') == f'{ns_documento}/printerSettings'
+        ]
+        if not impresoras:
+            archivo.seek(0)
+            return archivo
+
+        relaciones = ElementTree.fromstring(generado.read(ruta_relaciones))
+        hoja = ElementTree.fromstring(generado.read(ruta_hoja))
+        tipos = ElementTree.fromstring(generado.read('[Content_Types].xml'))
+        tipos_originales = ElementTree.fromstring(original.read('[Content_Types].xml'))
+        reemplazos = {}
+        ids = {relacion.get('Id') for relacion in relaciones}
+
+        for impresora in impresoras:
+            numero = 1
+            while f'rId{numero}' in ids:
+                numero += 1
+            identificador = f'rId{numero}'
+            ids.add(identificador)
+            relacion = ElementTree.SubElement(
+                relaciones, f'{{{ns_relaciones}}}Relationship', dict(impresora.attrib),
+            )
+            relacion.set('Id', identificador)
+            hoja.find(f'{{{ns_hoja}}}pageSetup').set(
+                f'{{{ns_documento}}}id', identificador,
+            )
+            ruta_binario = posixpath.normpath(posixpath.join(
+                'xl/worksheets', impresora.get('Target'),
+            ))
+            reemplazos[ruta_binario] = original.read(ruta_binario)
+            for tipo in tipos_originales:
+                if (tipo.get('Extension') == 'bin'
+                        or tipo.get('PartName') == f'/{ruta_binario}'):
+                    if not any(dict(actual.attrib) == dict(tipo.attrib) for actual in tipos):
+                        tipos.append(copy(tipo))
+
+        for ruta, arbol in (
+            (ruta_hoja, hoja), (ruta_relaciones, relaciones), ('[Content_Types].xml', tipos),
+        ):
+            reemplazos[ruta] = ElementTree.tostring(
+                arbol, encoding='utf-8', xml_declaration=True,
+            )
+        with ZipFile(resultado, 'w', ZIP_DEFLATED) as destino:
+            for entrada in generado.infolist():
+                contenido = reemplazos.pop(entrada.filename, None)
+                destino.writestr(
+                    entrada, generado.read(entrada.filename) if contenido is None else contenido,
+                )
+            for ruta, contenido in reemplazos.items():
+                destino.writestr(ruta, contenido)
+
+    resultado.seek(0)
+    return resultado
+
+
+@require_POST
+def exportar_historial_sala_excel(request):
+    """Exporta los textos ya filtrados en el navegador, sin consultar la BD."""
+    try:
+        datos = json.loads(request.body)
+    except (ValueError, UnicodeDecodeError):
+        return JsonResponse({'error': 'No se pudo leer el historial enviado.'}, status=400)
+    filas = datos.get('filas') if isinstance(datos, dict) else None
+    if (not isinstance(filas, list) or len(filas) > 1048572
+            or any(not isinstance(fila, list) or len(fila) != 6 for fila in filas)):
+        return JsonResponse({'error': 'El historial debe contener seis columnas por registro.'}, status=400)
+    if any(
+        not isinstance(valor, str) or len(valor) > 32767 or ILLEGAL_CHARACTERS_RE.search(valor)
+        for fila in filas for valor in fila
+    ):
+        return JsonResponse({'error': 'Hay un valor que no se puede conservar en Excel.'}, status=400)
+
+    carpeta = os.path.join(settings.BASE_DIR, 'inicio', 'plantillas')
+    try:
+        with open(os.path.join(carpeta, 'plantilla_historialsalacomputo.xlsx'), 'rb') as fuente:
+            plantilla = fuente.read()
+        workbook = load_workbook(BytesIO(plantilla))
+        hoja = workbook['Hoja1']
+        for nombre, ancla, ancho_maximo in (
+            ('logo_izq.png', 'A1', 140), ('logo_der.png', 'F1', 240),
+        ):
+            imagen = Image(os.path.join(carpeta, nombre))
+            escala = min(ancho_maximo / imagen.width, 90 / imagen.height, 1)
+            imagen.width *= escala
+            imagen.height *= escala
+            hoja.add_image(imagen, ancla)
+
+        estilos = [
+            copy(celda._style if celda.has_style else hoja.column_dimensions[celda.column_letter]._style)
+            for celda in hoja[5][:6]
+        ]
+        altura = hoja.row_dimensions[5].height or hoja.sheet_format.defaultRowHeight
+        for numero, fila in enumerate(filas, start=5):
+            hoja.row_dimensions[numero].height = altura
+            for columna, valor in enumerate(fila, start=1):
+                celda = hoja.cell(row=numero, column=columna, value=valor)
+                # Conserva texto literal, incluso cuentas con ceros o valores que empiezan con '='.
+                celda.data_type = 's'
+                celda._style = copy(estilos[columna - 1])
+
+        archivo = BytesIO()
+        try:
+            workbook.save(archivo)
+        finally:
+            workbook.close()
+        archivo.seek(0)
+        archivo = _conservar_impresora_historial_sala(plantilla, archivo)
+    except FileNotFoundError:
+        return JsonResponse({'error': 'No se encuentra la plantilla del historial o uno de sus logotipos.'}, status=500)
+
+    response = HttpResponse(
+        archivo.getvalue(),
+        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    )
+    response['Content-Disposition'] = 'attachment; filename="historial-sala-computo.xlsx"'
+    return response
+
 
 # 1. VISTA DE LOGIN
 def login_view(request):
