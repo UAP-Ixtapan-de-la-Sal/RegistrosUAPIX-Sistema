@@ -5,6 +5,21 @@
     <h2 id="appConfirmTitle">¿Confirmas esta acción?</h2>
     <p id="appConfirmMessage"></p>
     <dl id="appConfirmDetails" class="app-confirm-details" hidden></dl>
+    <div class="app-confirm-reason" data-confirm-reason hidden>
+        <label for="appConfirmReason"><span data-confirm-reason-label></span></label>
+        <select id="appConfirmReason">
+            <option value="" disabled selected>Seleccionar motivo</option>
+            <option value="duplicado">Reporte duplicado</option>
+            <option value="captura">Error de captura</option>
+            <option value="equivocacion">Reporte registrado por equivocación</option>
+            <option value="incorrecta">Información incorrecta</option>
+            <option value="otro">Otro motivo</option>
+        </select>
+        <label class="app-confirm-other-reason" data-confirm-other-reason hidden>
+            <span>Especifica el motivo</span>
+            <textarea rows="2"></textarea>
+        </label>
+    </div>
     <div class="app-confirm-actions">
         <button class="app-confirm-cancel" type="button" data-confirm-cancel>Cancelar</button>
         <button class="app-confirm-accept" type="button" data-confirm-accept>Confirmar</button>

@@ -1,0 +1,92 @@
+<section id="incidentReports" class="sala-sessions-panel sala-incident-list" aria-labelledby="incidentReportsTitle" data-incident-pane hidden>
+    <h2 id="incidentReportsTitle">Historial de fallas</h2>
+    <p class="sala-incident-intro">Consulta los reportes registrados y filtra por fecha, equipo o texto.</p>
+    <form id="incidentHistoryFilters">
+        <section class="sala-incident-filter-panel" aria-labelledby="incidentHistoryFiltersTitle">
+            <header class="sala-incident-filter-heading">
+                <h3 id="incidentHistoryFiltersTitle"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Filtros de búsqueda</h3>
+                <button class="sala-back-btn" type="reset"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Limpiar filtros</button>
+            </header>
+            <div class="sala-incident-filters">
+                {% include "inicio/Sala_Computo/bitacora_filtros.html" %}
+                <label class="sala-history-field sala-incident-filter-search"><span>Buscar reporte</span><input type="search" name="q" placeholder="Folio, bien patrimonial o descripción"></label>
+            </div>
+        </section>
+        <div class="sala-incident-toolbar">
+            <p id="incidentReportsStatus" data-report-status role="status"></p>
+            <button id="incidentExport" class="sala-incident-gold" type="button"><i class="fa-solid fa-file-export" aria-hidden="true"></i> <span id="incidentExportTitle">EXPORTAR</span></button>
+        </div>
+    </form>
+    <div id="incidentReportsTable" class="sala-incident-history-table-wrap" data-report-table hidden>
+        <table class="sala-incident-history-table">
+            <thead><tr><th scope="col">Folio</th><th scope="col">Fecha y hora</th><th scope="col">Equipo afectado</th><th scope="col">Bien patrimonial</th><th scope="col">Descripción de la falla</th><th scope="col">Momento de detección</th><th scope="col">Acciones</th></tr></thead>
+            <tbody id="incidentReportsRows"></tbody>
+        </table>
+    </div>
+    <div class="sala-incident-empty" data-report-empty hidden>
+        <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>
+        <strong>No hay reportes que mostrar</strong>
+        <p data-empty-message></p>
+    </div>
+    <div id="incidentReportsPagination" class="sala-incident-pagination" hidden>
+        <button id="incidentReportsPrevious" class="sala-back-btn" type="button" data-page-step="-1">Anterior</button>
+        <span id="incidentReportsPage"></span>
+        <button id="incidentReportsNext" class="sala-back-btn" type="button" data-page-step="1">Siguiente</button>
+    </div>
+    <details class="sala-incident-preview" data-history-demo hidden>
+        <summary>Ver un ejemplo de reporte</summary>
+        <p>Datos de demostración</p>
+        <div class="sala-incident-history-table-wrap">
+            <table class="sala-incident-history-table">
+                <thead><tr><th scope="col">Folio</th><th scope="col">Fecha y hora</th><th scope="col">Equipo afectado</th><th scope="col">Bien patrimonial</th><th scope="col">Descripción de la falla</th><th scope="col">Momento de detección</th><th scope="col">Acciones</th></tr></thead>
+                <tbody data-demo-history-row></tbody>
+            </table>
+        </div>
+    </details>
+</section>
+<section id="incidentTrash" class="sala-sessions-panel sala-incident-list" aria-labelledby="incidentTrashTitle" data-incident-pane hidden>
+    <h2 id="incidentTrashTitle">Papelera</h2>
+    <p class="sala-incident-intro">Aquí podrás consultar los reportes eliminados y visualizar cómo recuperarlos.</p>
+    <div class="sala-incident-toolbar"><p>0 reportes eliminados</p></div>
+    <div class="sala-incident-empty">
+        <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+        <strong>No hay reportes eliminados</strong>
+    </div>
+    <details class="sala-incident-preview">
+        <summary>Ver un ejemplo de reporte eliminado</summary>
+        <p>Datos de demostración</p>
+        <div class="sala-incident-history-table-wrap">
+            <table class="sala-incident-history-table">
+                <thead><tr><th scope="col">Folio</th><th scope="col">Fecha original</th><th scope="col">Equipo afectado</th><th scope="col">Descripción de la falla</th><th scope="col">Fecha de eliminación</th><th scope="col">Usuario responsable</th><th scope="col">Motivo de eliminación</th><th scope="col">Acciones</th></tr></thead>
+                <tbody data-demo-trash-row></tbody>
+            </table>
+        </div>
+    </details>
+</section>
+<section id="incidentAudit" class="sala-sessions-panel sala-incident-list" aria-labelledby="incidentAuditTitle" data-incident-pane hidden>
+    <header class="sala-incident-audit-header">
+        <div>
+            <h2 id="incidentAuditTitle">Historial de cambios</h2>
+            <p class="sala-incident-intro">Datos de demostración</p>
+        </div>
+        <p class="sala-incident-audit-folio">Folio <strong>DEMO-002</strong></p>
+    </header>
+    <ol class="sala-incident-timeline">
+        <li><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><article><h3>Recuperación</h3><p><time datetime="2026-12-03T10:45">03/12/2026 · 10:45</time> · Operador de ejemplo</p><p>Motivo: Se confirmó que el reporte sigue vigente.</p></article></li>
+        <li class="sala-incident-timeline-delete"><i class="fa-solid fa-trash-can" aria-hidden="true"></i><article><h3>Eliminación</h3><p><time datetime="2026-12-02T13:20">02/12/2026 · 13:20</time> · Operador de ejemplo</p><p>Motivo: Posible duplicado.</p></article></li>
+        <li class="sala-incident-timeline-edit">
+            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+            <article>
+                <h3>Edición</h3>
+                <p><time datetime="2026-12-02T11:10">02/12/2026 · 11:10</time> · Operador de ejemplo</p>
+                <p>Motivo: Se precisó el momento de detección.</p>
+                <h4>Momento de detección</h4>
+                <dl class="sala-incident-timeline-comparison">
+                    <div><dt>Antes</dt><dd>Durante el uso</dd></div>
+                    <div><dt>Después</dt><dd>Al finalizar el uso</dd></div>
+                </dl>
+            </article>
+        </li>
+        <li><i class="fa-solid fa-plus" aria-hidden="true"></i><article><h3>Creación</h3><p><time datetime="2026-12-01T09:00">01/12/2026 · 09:00</time> · Operador de ejemplo</p><p>Motivo: Se registró un reinicio inesperado.</p></article></li>
+    </ol>
+</section>

@@ -1,0 +1,32 @@
+<div id="incidentActions" class="sala-incident-actions" popover="manual">
+    <button type="button" data-report-action="detail"><i class="fa-solid fa-eye" aria-hidden="true"></i> Ver detalle</button>
+    <button type="button" data-report-action="edit"><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar reporte</button>
+    <button type="button" data-report-action="delete" class="sala-incident-danger"><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Eliminar reporte</button>
+    <button type="button" data-report-action="restore" hidden><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Recuperar reporte</button>
+</div>
+<dialog id="incidentDialog" class="sala-incident-dialog" aria-labelledby="incidentDialogTitle">
+    <header class="sala-incident-dialog-header">
+        <i class="fa-solid fa-eye" data-dialog-icon aria-hidden="true"></i>
+        <h2 id="incidentDialogTitle">Detalle del reporte</h2>
+        <button class="sala-incident-detail-close" form="incidentExportForm" type="submit" value="cancel" aria-label="Cerrar detalle">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+    </header>
+    <p id="incidentExportStatus" class="sala-incident-intro" data-dialog-note hidden></p>
+    <p class="sala-incident-edit-readonly"><i class="fa-solid fa-lock" aria-hidden="true"></i> Información del reporte · Solo lectura</p>
+    <dl data-dialog-details></dl>
+    <form id="incidentExportForm" method="dialog">
+        <div class="sala-incident-dialog-fields" data-dialog-edit hidden>
+            <h3>Datos de la incidencia</h3>
+            <label class="sala-history-field"><span>Descripción de la falla</span><textarea name="descripcion" rows="3"></textarea></label>
+            <label class="sala-history-field"><span>Momento de detección</span><select name="momento" class="sala-form-control">
+                <option value="">Sin dato</option><option>Durante el uso</option><option>Al finalizar el uso</option><option>Después del evento o visita</option>
+            </select></label>
+        </div>
+        <div class="sala-incident-toolbar">
+            <span class="sala-incident-detail-readonly">Solo lectura</span>
+            <button class="sala-back-btn" type="submit" value="cancel" autofocus>Cerrar</button>
+            <button class="sala-incident-gold" type="submit" value="preview" hidden></button>
+        </div>
+    </form>
+</dialog>
