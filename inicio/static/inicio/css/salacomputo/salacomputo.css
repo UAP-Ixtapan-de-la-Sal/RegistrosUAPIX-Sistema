@@ -7270,15 +7270,9 @@ html:has(.sala-roster-dialog[open]) {
 .sala-roster-dialog[open] {
     display: grid;
     grid-template-rows: auto auto minmax(0, 1fr) auto;
-    height: min(42rem, calc(100dvh - 1.5rem));
-    max-height: none;
+    max-height: min(42rem, calc(100dvh - 1.5rem));
     width: min(54rem, calc(100% - 1.5rem));
     overflow: hidden;
-}
-
-.sala-roster-dialog .sala-roster-footer {
-    padding: .8rem 1rem;
-    background: #fff;
 }
 
 .sala-roster-header {
@@ -7463,6 +7457,10 @@ html:has(.sala-roster-dialog[open]) {
     transition: opacity .25s ease, transform .25s ease;
 }
 
+.sala-roster-workspace:not(.is-student-panel-open) .sala-roster-add {
+    contain: size;
+}
+
 .is-student-panel-open .sala-roster-add {
     opacity: 1;
     transform: translateX(0);
@@ -7478,6 +7476,53 @@ html:has(.sala-roster-dialog[open]) {
 .sala-roster-add .sala-account-search-row {
     display: flex;
     flex-wrap: nowrap;
+}
+
+.sala-roster-workspace.is-student-panel-open .sala-roster-add {
+    overflow-y: auto;
+}
+
+.sala-roster-feedback-slot {
+    min-block-size: 3.2rem;
+    padding-block-start: .35rem;
+}
+
+.sala-roster-feedback:not([hidden]):not(:empty) {
+    display: flex;
+    align-items: baseline;
+    gap: .45rem;
+    padding: .35rem .55rem;
+    border-radius: .45rem;
+    background-color: #f1f3f1;
+    color: #435348;
+    font-size: .8rem;
+    line-height: 1.35;
+    transition: background-color .18s ease, color .18s ease;
+}
+
+.sala-roster-feedback:not([hidden]):not(:empty)[data-level="success"] {
+    background-color: #e4efe5;
+    color: #28543a;
+}
+
+.sala-roster-feedback:not([hidden]):not(:empty)[data-level="warning"] {
+    background-color: #f6e8c7;
+    color: #89631e;
+}
+
+.sala-roster-feedback:not([hidden]):not(:empty)[data-level="error"] {
+    background-color: #f9eeee;
+    color: #b43d3d;
+}
+
+.sala-roster-add input[aria-invalid="true"] {
+    border-color: #b43d3d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sala-roster-feedback:not([hidden]):not(:empty) {
+        transition: none;
+    }
 }
 
 .sala-roster-add .sala-account-search-row button[type="submit"] {
@@ -7737,6 +7782,31 @@ html:has(.sala-roster-dialog[open]) {
     color: #59635c;
 }
 
+.sala-roster-added-label {
+    color: var(--color-green);
+    font-weight: 700;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .sala-roster-row-added {
+        animation: sala-roster-added-background 2s ease-out;
+    }
+
+    .sala-roster-row-added .sala-roster-row-avatar > i {
+        animation: sala-roster-added-icon .32s ease-out;
+    }
+}
+
+@keyframes sala-roster-added-background {
+    from { background-color: #dceedd; }
+    to { background-color: #fff; }
+}
+
+@keyframes sala-roster-added-icon {
+    from { opacity: .35; transform: scale(.7); }
+    to { opacity: 1; transform: scale(1); }
+}
+
 .sala-roster-dialog [data-roster-rows] li > div,
 .sala-roster-result:not([hidden]) {
     display: grid;
@@ -7775,10 +7845,55 @@ html:has(.sala-roster-dialog[open]) {
 
 .sala-roster-dialog .sala-roster-footer {
     margin: 0;
+    padding: .8rem 1rem;
     border-top: 1px solid #d7e2d7;
-    justify-content: flex-end;
+    background: #fff;
+    justify-content: space-between;
+    align-items: center;
     flex-wrap: wrap;
-    gap: .75rem;
+    gap: .5rem .75rem;
+}
+
+.sala-roster-pending {
+    color: #526256;
+    font-size: .875rem;
+}
+
+.sala-roster-pending.has-changes {
+    color: #785717;
+    font-weight: 700;
+}
+
+.sala-roster-footer-buttons {
+    display: flex;
+    gap: .5rem;
+    margin-inline-start: auto;
+}
+
+.sala-roster-dialog .sala-roster-footer button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: .45rem .75rem;
+    border-radius: .55rem;
+}
+
+.sala-roster-dialog .sala-roster-footer [data-cancel-roster] {
+    border: 1px solid #cbd8cd;
+    background: #fff;
+    color: #263d2e;
+}
+
+.sala-roster-dialog .sala-roster-footer [data-apply-roster] {
+    border: 1px solid var(--color-green);
+    background: var(--color-green);
+    color: #fff;
+}
+
+.sala-roster-dialog .sala-roster-footer [data-apply-roster]:disabled {
+    transform: none;
+    box-shadow: none;
 }
 
 @media (max-width: 600px) {

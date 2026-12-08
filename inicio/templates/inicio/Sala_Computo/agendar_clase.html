@@ -134,7 +134,7 @@
     </form>
 </section>
 
-<dialog class="sala-agenda-series-dialog sala-roster-dialog" id="revisarListaClase" aria-labelledby="tituloListaClase"
+<dialog class="sala-agenda-series-dialog sala-roster-dialog" id="revisarListaClase" aria-labelledby="tituloListaClase" closedby="closerequest"
         data-group-url="{% url 'alumnos_grupo_agenda' %}" data-student-url="{% url 'buscar_alumno_sala' %}">
     <header class="sala-roster-header">
         <div class="sala-roster-header-title">
@@ -175,24 +175,30 @@
                     <i class="fa-solid fa-arrow-rotate-left" aria-hidden="true"></i> Limpiar filtros
                 </button>
             </div>
-            <p data-roster-status role="status" hidden></p>
+            <p class="sala-roster-feedback" data-roster-status role="status" hidden></p>
+            <p class="sala-roster-feedback" data-roster-empty-warning data-level="warning" role="status" hidden>
+                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                No hay alumnos incluidos en la lista.
+            </p>
             <ul data-roster-rows></ul>
         </section>
         <aside class="sala-roster-add" id="panelAgregarAlumno" aria-labelledby="tituloAgregarAlumno" inert>
             <div class="sala-roster-add-content">
                 <h3 id="tituloAgregarAlumno">Agregar alumno</h3>
-                <form data-add-student>
+                <form data-add-student novalidate>
                     <label for="cuentaAlumnoAdicional">Número de cuenta</label>
                     <div class="sala-account-search-row">
                         <div class="sala-roster-search">
-                            <input id="cuentaAlumnoAdicional" class="sala-form-control" inputmode="numeric" pattern="[0-9]+" maxlength="20" autocomplete="off" required>
+                            <input id="cuentaAlumnoAdicional" class="sala-form-control" inputmode="numeric" autocomplete="off" aria-describedby="avisoCuentaAlumno" required>
                             <button type="button" data-clear-student-search aria-label="Limpiar número de cuenta" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
                         </div>
                         <button class="sala-back-btn sala-roster-search-submit" type="submit" aria-label="Buscar alumno" title="Buscar alumno" disabled>
                             <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                         </button>
                     </div>
-                    <p data-add-feedback role="status" hidden></p>
+                    <div class="sala-roster-feedback-slot">
+                        <p class="sala-roster-feedback" id="avisoCuentaAlumno" data-add-feedback role="status"></p>
+                    </div>
                 </form>
                 <p class="sala-roster-empty" data-student-empty>
                     <i class="fa-regular fa-user" aria-hidden="true"></i>
@@ -201,18 +207,23 @@
                 <div class="sala-roster-result" data-student-result hidden>
                     <strong data-student-name></strong>
                     <span data-student-account></span>
-                    <button class="sala-back-btn" type="button" data-include-student>Agregar a la lista</button>
+                    <button class="sala-back-btn" type="button" data-include-student>Incorporar alumno</button>
                 </div>
             </div>
         </aside>
     </div>
     <footer class="sala-form-actions sala-roster-footer">
-        <button class="sala-back-btn" type="button" data-cancel-roster>Cancelar</button>
-        <button class="sala-form-submit" type="button" data-apply-roster>Aplicar cambios</button>
+        <span class="sala-roster-pending" data-roster-pending role="status">Sin cambios pendientes</span>
+        <div class="sala-roster-footer-buttons">
+            <button class="sala-back-btn" type="button" data-cancel-roster>Cancelar</button>
+            <button class="sala-form-submit" type="button" data-apply-roster disabled>
+                <i class="fa-solid fa-check" aria-hidden="true"></i>
+                Aplicar cambios
+            </button>
+        </div>
     </footer>
 </dialog>
-{{ alumnos_lista_agenda|json_script:"alumnosListaAgenda" }}
-<script src="{% static 'inicio/js/sala_class_roster.js' %}?v=20261207-animacion-agregar"></script>
+<script src="{% static 'inicio/js/sala_class_roster.js' %}?v=20261208-recortar-cuenta"></script>
 <script>
     (function() {
         const cuentaInput = document.querySelector('[data-docente-lookup]');
@@ -260,7 +271,7 @@
                     boton.addEventListener('click', async function() {
                         if (select === grupoSelect) {
                             cerrar();
-                            if (!await listaClase.confirmarCambio(boton.dataset.value)) {
+                            if (select.value !== boton.dataset.value && !await listaClase.confirmarCambio('grupo')) {
                                 actualizar();
                                 input.setCustomValidity('');
                                 input.focus();
@@ -351,7 +362,17 @@
                 opcion.dataset.value = option.value;
                 opcion.textContent = option.textContent;
                 opcion.addEventListener('mousedown', function(event) { event.preventDefault(); });
-                opcion.addEventListener('click', function() {
+                opcion.addEventListener('click', async function() {
+                    const cambio = materiaSelect.value !== opcion.dataset.value;
+                    cerrarOpcionesMateria();
+                    if (cambio && !await listaClase.confirmarCambio('materia')) {
+                        materiaBusqueda.value = materiaSelect.selectedOptions[0]?.textContent ?? '';
+                        if (!materiaSelect.value) materiaBusqueda.value = '';
+                        materiaBusqueda.setCustomValidity('');
+                        return;
+                    }
+                    if (!opcion.isConnected) return;
+                    if (cambio) listaClase.descartarSeleccion();
                     materiaSelect.value = opcion.dataset.value;
                     materiaBusqueda.value = opcion.textContent;
                     materiaBusqueda.setCustomValidity('');
@@ -402,11 +423,8 @@
         materiaBusqueda.addEventListener('input', function() {
             abrirOpcionesMateria();
             filtrarOpcionesMateria();
-            const opcion = Array.from(materiaSelect.options).find(function(item) {
-                return item.value && item.textContent === materiaBusqueda.value;
-            });
-            materiaSelect.value = opcion ? opcion.value : '';
-            materiaBusqueda.setCustomValidity(materiaBusqueda.value && !opcion ? 'Selecciona una materia de la lista.' : '');
+            const seleccion = materiaSelect.value ? materiaSelect.selectedOptions[0].textContent : '';
+            materiaBusqueda.setCustomValidity(materiaBusqueda.value === seleccion ? '' : 'Selecciona una materia de la lista.');
         });
 
         materiaBusqueda.addEventListener('keydown', function(event) {
@@ -495,6 +513,10 @@
         cuentaInput.addEventListener('change', async function() {
             const cuenta = cuentaInput.value.trim();
             if (cuenta === cuentaConfirmada && docenteInput.value) return;
+            if (cuenta !== cuentaConfirmada && !await listaClase.confirmarCambio('grupo')) {
+                cuentaInput.value = cuentaConfirmada;
+                return;
+            }
             cuentaConfirmada = cuenta;
             const solicitud = ++solicitudActual;
             ++solicitudCatalogos;
@@ -502,6 +524,7 @@
             nombreDocenteInput.value = '';
             restaurarCarrerasDisponibles();
             carreraSelect.value = '';
+            carreraConfirmada = '';
             resetCatalogos();
             cuentaInput.setCustomValidity('Ingresa el número de cuenta de un docente registrado.');
 
@@ -535,6 +558,7 @@
 
                 carreraSelect.replaceChildren(new Option(resultado.carrera, resultado.carrera_id));
                 carreraSelect.value = String(resultado.carrera_id);
+                carreraConfirmada = carreraSelect.value;
                 actualizarCarrera();
                 feedback.textContent = 'Docente encontrado: ' + resultado.nombre + '. Cargando su carrera...';
                 await cargarCatalogos(cuenta, resultado.carrera_id);
@@ -548,9 +572,16 @@
             cuentaInput.dispatchEvent(new Event('change', { bubbles: true }));
         });
 
-        carreraSelect.addEventListener('change', function() {
+        let carreraConfirmada = carreraSelect.value;
+        carreraSelect.addEventListener('change', async function() {
             const cuenta = cuentaInput.value.trim();
             const carreraId = carreraSelect.value;
+            if (carreraId !== carreraConfirmada && !await listaClase.confirmarCambio('grupo')) {
+                carreraSelect.value = carreraConfirmada;
+                actualizarCarrera();
+                return;
+            }
+            carreraConfirmada = carreraId;
             cargarCatalogos(cuenta, carreraId);
         });
         actualizarCarrera();

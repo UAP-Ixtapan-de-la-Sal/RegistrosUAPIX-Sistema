@@ -77,7 +77,6 @@ class AutoAccesoForm(forms.Form):
 
 #FUNCIONES PARA REGISTRO DE ACTIVIDADES EN SALA DE CÓMPUTO
 class RegistroClaseForm(forms.Form):
-    lista_alumnos = forms.JSONField(required=False, widget=forms.HiddenInput())
     tipo_actividad = forms.ChoiceField(
         choices=(('regular', 'Clase regular'),),
         initial='regular',
@@ -161,21 +160,6 @@ class RegistroClaseForm(forms.Form):
     def clean(self):
         cleaned_data = super().clean()
         docente = cleaned_data.get('numero_cuenta_docente')
-        lista = cleaned_data.get('lista_alumnos')
-        if lista is not None:
-            ids = lista.get('alumnos') if isinstance(lista, dict) else None
-            if (
-                not isinstance(ids, list)
-                or lista.get('grupo') != cleaned_data.get('grupo')
-                or any(type(pk) is not int or not 0 < pk <= 2147483647 for pk in ids)
-            ):
-                self.add_error('lista_alumnos', 'Vuelve a revisar la lista del grupo seleccionado.')
-            else:
-                alumnos = Persona.objects.con_perfiles('Alumno').filter(pk__in=ids)
-                if alumnos.count() != len(set(ids)):
-                    self.add_error('lista_alumnos', 'La lista contiene alumnos que ya no están disponibles.')
-                else:
-                    cleaned_data['lista_alumnos'] = alumnos
         carrera_id = cleaned_data.get('carrera')
         if docente:
             if docente.carrera_id and str(docente.carrera_id) != str(carrera_id or '') and not getattr(self, 'allow_other_career', False):

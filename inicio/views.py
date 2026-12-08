@@ -21,7 +21,7 @@ from openpyxl.cell import WriteOnlyCell
 from django.core.paginator import Paginator
 from .models import (
     Asistencia, Carrera, Clase, Equipo, EventoTallerConferencia, Externo, Grupo, BitacoraFalla,
-    ListaPersonalizadaClase, Materia, Persona, ProgramacionClase, Registro, UsuarioSistema,
+    Materia, Persona, ProgramacionClase, Registro, UsuarioSistema,
 )
 from openpyxl.drawing.image import Image  # Para insertar imágenes en Excel
 from .forms import AutoAccesoForm, RegistroUsuarioForm  # Importamos tu nuevo escudo de seguridad
@@ -364,10 +364,6 @@ def sala_computo_view(request):
             for clase in clases:
                 clase.programacion = programacion
             Clase.objects.bulk_create(clases)
-            if datos['lista_alumnos'] is not None:
-                for clase in programacion.sesiones.all():
-                    lista = ListaPersonalizadaClase.objects.create(clase=clase)
-                    lista.alumnos.set(datos['lista_alumnos'])
         messages.success(request, f'Se registraron {len(clases)} fechas de clase.')
         return redirect('sala_computo')
     if es_envio_evento and evento_form.is_valid():
@@ -404,8 +400,6 @@ def sala_computo_view(request):
     ).order_by('-fecha', '-hora_entrada')
     contexto = {
         'clase_form': clase_form,
-        'alumnos_lista_agenda': _datos_alumnos_sala(clase_form.cleaned_data['lista_alumnos'])
-        if es_envio_clase and clase_form.cleaned_data.get('lista_alumnos') is not None else [],
         'evento_form': evento_form,
         'active_schedule_view': 'clase' if es_envio_clase else 'evento' if es_envio_evento else '',
         'equipos_total': total_equipos,

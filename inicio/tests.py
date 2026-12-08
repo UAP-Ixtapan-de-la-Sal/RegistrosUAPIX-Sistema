@@ -1068,7 +1068,7 @@ class SalaComputoViewTests(TestCase):
         self.assertEqual(clase.materia, subject)
         self.assertEqual(clase.grupo, group)
 
-    def test_custom_roster_is_saved_for_every_scheduled_date(self):
+    def test_agenda_group_roster_is_loaded_without_saving_a_custom_list(self):
         career = Carrera.objects.create(nombre_carrera='Sistemas')
         group = Grupo.objects.create(nombre_grupo='A', carrera=career)
         teacher = Persona.objects.create(
@@ -1098,11 +1098,6 @@ class SalaComputoViewTests(TestCase):
         self.assertEqual([item['id'] for item in roster.json()['alumnos']], [excluded.pk])
         self.assertFalse(Clase.objects.exists())
 
-        payload['lista_alumnos'] = json.dumps({'grupo': str(group.pk), 'alumnos': [teacher.pk]})
-        response = self.client.post(reverse('sala_computo'), payload)
-        self.assertIn('lista_alumnos', response.context['clase_form'].errors)
-        self.assertFalse(Clase.objects.exists())
-
         payload['lista_alumnos'] = json.dumps({'grupo': str(group.pk), 'alumnos': [added.pk]})
         response = self.client.post(reverse('sala_computo'), payload)
         self.assertRedirects(response, reverse('sala_computo'))
@@ -1113,7 +1108,7 @@ class SalaComputoViewTests(TestCase):
         self.assertIsNotNone(sessions[0].programacion_id)
         for clase in sessions:
             self.assertEqual(clase.programacion_id, sessions[0].programacion_id)
-            self.assertEqual(list(clase.lista_personalizada.alumnos.all()), [added])
+            self.assertFalse(hasattr(clase, 'lista_personalizada'))
 
     def test_class_submission_rejects_a_subject_from_another_career(self):
         career = Carrera.objects.create(nombre_carrera='Sistemas')
