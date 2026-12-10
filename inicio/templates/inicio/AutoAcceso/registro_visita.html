@@ -1,0 +1,339 @@
+<!-- Registro de entrada individual. TODO: conectar consulta de alumno y guardado con backend. -->
+<section class="sala-form-panel">
+<div class="sala-form-heading">
+<span class="sala-equipment-icon">
+<span class="icon">
+<svg aria-hidden="true" viewbox="0 0 24 24">
+<circle cx="9" cy="7" r="3">
+</circle>
+<path d="M3 20v-3a6 6 0 0 1 12 0v3m4-12v6m-3-3h6">
+</path>
+</svg>
+</span>
+</span>
+<div>
+<h2>
+    Registrar entrada
+   </h2>
+<p>
+    Registro individual o lista de asistencia de una clase.
+   </p>
+</div>
+</div>
+<div class="type-switch">
+<button class="type-card chosen" onclick="return false;" type="button">
+<span class="icon">
+<svg aria-hidden="true" viewbox="0 0 24 24">
+<circle cx="9" cy="7" r="3">
+</circle>
+<path d="M3 20v-3a6 6 0 0 1 12 0v3m4-12v6m-3-3h6">
+</path>
+</svg>
+</span>
+<b>
+    Visita individual
+   </b>
+<small>
+    Registro de un alumno
+   </small>
+</button>
+<button class="type-card" onclick="aaMostrar('clase')" type="button">
+<span class="icon">
+<svg aria-hidden="true" viewbox="0 0 24 24">
+<rect height="7" rx="1" width="7" x="3" y="3">
+</rect>
+<rect height="7" rx="1" width="7" x="14" y="3">
+</rect>
+<rect height="7" rx="1" width="7" x="3" y="14">
+</rect>
+<rect height="7" rx="1" width="7" x="14" y="14">
+</rect>
+</svg>
+</span>
+<b>
+    Clase
+   </b>
+<small>
+    Docente y lista de alumnos
+   </small>
+</button>
+</div>
+<div class="aa-modalidades" role="group" aria-label="Modalidad de registro"><button type="button" id="aaVisitaAgendada" aria-pressed="true"><i class="fa-regular fa-circle-dot"></i> Visita agendada</button><button type="button" id="aaVisitaManual" aria-pressed="false"><i class="fa-regular fa-circle"></i> Captura manual</button></div>
+<div id="aaVisitaAgendaPanel" class="aa-agenda-lista"><label for="aaVisitaAgendaCuenta">Número de cuenta</label><div class="aa-cuenta-busqueda"><input class="sala-form-control" id="aaVisitaAgendaCuenta" placeholder="Ingresa tu número de cuenta"><button type="button" class="aa-cuenta-buscar" id="aaVisitaAgendaBuscar"><i class="fa-solid fa-magnifying-glass"></i> Buscar</button></div><div class="aa-agenda-tabs"><button type="button" id="aaVisitaAhora" aria-pressed="true">Disponibles ahora</button><button type="button" id="aaVisitaProximas" aria-pressed="false">Próximas visitas</button></div><p id="aaVisitaAviso" role="status">Busca tu número de cuenta para consultar tus visitas.</p><div id="aaVisitaDetalle" class="aa-entrada-resumen" hidden><strong>María García López · DEMO001</strong><p>Estudio independiente · Reading</p><p id="aaVisitaHorario"></p><p>No requiere equipo</p><button type="button" class="sala-form-submit" id="aaVisitaElegir">Registrar entrada</button></div></div>
+<form class="sala-registration-form" id="aaEntradaFormVisual" hidden><div class="aa-etapas-indicador" id="aaEntradaPaso" role="status"></div>
+<h3>
+   Datos del alumno
+  </h3>
+<div class="sala-form-grid">
+
+<!-- TODO: mostrar únicamente después de una búsqueda exitosa validada por backend. -->
+<div class="aa-entrada-resumen full" hidden="" id="aaEntradaResumenAlumno">
+<div class="aa-entrada-resumen-cabecera">
+<span id="aaEntradaAlumnoEstado" role="status">Alumno identificado · Datos de solo lectura</span>
+<button class="secondary" id="aaEntradaCambiarAlumno" type="button">Cambiar alumno</button>
+</div>
+<div class="aa-entrada-resumen-datos">
+<span>Núm. de cuenta: <strong id="aaEntradaResumenCuenta"></strong></span>
+<span>Nombre(s): <strong id="aaEntradaResumenNombre"></strong></span>
+<span>Apellidos: <strong id="aaEntradaResumenApellidos"></strong></span>
+</div>
+</div>
+
+
+<!-- Fecha y hora de entrada: selección visual; TODO validar y guardar en backend. -->
+
+
+
+<div class="aa-etapa full" data-etapa="1"><div class="aa-entrada-datos-busqueda full" id="aaEntradaDatosBusqueda">
+<div class="sala-form-field">
+<label for="account">
+     Número de cuenta
+    </label>
+<div class="aa-cuenta-busqueda">
+<input aria-describedby="aaCuentaAyuda" class="sala-form-control" id="account" name="account" placeholder="Ingresa tu número de cuenta" required=""/>
+<button aria-label="Buscar alumno por número de cuenta" class="aa-cuenta-buscar" id="aaBuscarAlumnoEntrada" onclick="/* TODO: conectar búsqueda y completar name y last desde backend. */" title="Buscar alumno" type="button">
+<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" viewbox="0 0 24 24">
+<circle cx="10.5" cy="10.5" r="6.5"></circle>
+<path d="m16 16 5 5"></path>
+</svg>
+<span>Buscar</span>
+</button>
+</div>
+<small class="aa-cuenta-ayuda" id="aaCuentaAyuda">Ingresa tu número de cuenta y presiona Buscar para completar tus datos.</small>
+</div>
+<div class="sala-form-field">
+<label for="name">
+     Nombre(s)
+    </label>
+<input class="sala-form-control" id="name" name="name" placeholder="Se llenará automáticamente" readonly=""/>
+</div>
+<div class="sala-form-field">
+<label for="last">
+     Apellidos
+    </label>
+<input class="sala-form-control" id="last" name="last" placeholder="Se llenará automáticamente" readonly=""/>
+</div>
+</div></div><div class="aa-etapa full" data-etapa="2"><div class="sala-form-field">
+<label for="purpose">¿Cuál es el motivo de tu visita?</label>
+<!-- TODO: acordar valores del motivo de visita con backend. -->
+<select class="sala-form-control" id="purpose" name="purpose" required="">
+<option disabled="" selected="" value="">Selecciona el motivo de tu visita</option>
+<option value="asesorias">Asesorías</option>
+<option value="culturales">Actividades culturales</option>
+<option value="libros">Consulta de libros</option>
+<option value="listen">Material audiovisual</option>
+<option value="research">Investigación</option>
+<option value="study">Estudio independiente</option>
+</select>
+</div><div class="aa-entrada-fecha-hora full">
+<div class="sala-form-field">
+<label for="aaFechaEntrada">Fecha de entrada</label>
+<input class="sala-form-control" id="aaFechaEntrada" name="fecha_entrada" required="" type="date"/>
+</div>
+<div class="sala-form-field">
+<div class="aa-reloj-personalizado">
+<label for="aaHoraEntradaVisual">Hora de entrada</label>
+<input id="aaHoraEntrada" name="hora_entrada" type="hidden"/>
+<div class="aa-reloj-campo">
+<input class="aa-reloj-input" id="aaHoraEntradaVisual" placeholder="Selecciona una hora" readonly="" type="text"/>
+<button aria-expanded="false" aria-label="Abrir reloj" class="aa-reloj-icono" type="button"><svg fill="none" height="19" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24" width="19"><circle cx="12" cy="12" r="9"></circle><path d="M12 6v6l4 2"></path></svg></button>
+</div>
+<div class="aa-reloj-ventana" hidden="">
+<div class="aa-reloj-encabezado">Hora de entrada</div>
+<div class="aa-reloj-selectores">
+<div class="aa-reloj-selector" data-tipo="hora"><button aria-expanded="false" aria-label="Horas" class="aa-reloj-selector-boton" type="button"><span>03</span><span aria-hidden="true">⌄</span></button><div class="aa-reloj-opciones" hidden=""></div></div>
+<span class="aa-reloj-separador">:</span>
+<div class="aa-reloj-selector" data-tipo="minuto"><button aria-expanded="false" aria-label="Minutos" class="aa-reloj-selector-boton" type="button"><span>16</span><span aria-hidden="true">⌄</span></button><div class="aa-reloj-opciones" hidden=""></div></div>
+<div class="aa-reloj-selector" data-tipo="periodo"><button aria-expanded="false" aria-label="AM o PM" class="aa-reloj-selector-boton" type="button"><span>p. m.</span><span aria-hidden="true">⌄</span></button><div class="aa-reloj-opciones" hidden=""></div></div>
+</div>
+<button class="aa-reloj-confirmar" type="button">Aceptar</button>
+</div>
+</div>
+</div>
+</div><div class="sala-form-field full">
+<label>
+     Habilidades de inglés (selección múltiple)
+    </label>
+<div class="checkgrid">
+<label>
+<input name="skill" type="checkbox" value="Reading">
+      Reading · Lectura
+     </input></label>
+<label>
+<input name="skill" type="checkbox" value="Listening">
+      Listening · Comprensión auditiva
+     </input></label>
+<label>
+<input name="skill" type="checkbox" value="Speaking">
+      Speaking · Expresión oral
+     </input></label>
+<label>
+<input name="skill" type="checkbox" value="Writing">
+      Writing · Expresión escrita
+     </input></label>
+</div>
+<p class="hint">
+     Habilidades declaradas; no es una evaluación.
+    </p>
+</div></div><div class="aa-etapa full" data-etapa="3"><div class="aa-pc-fila full" id="aaEntradaFilaEquipo">
+<fieldset class="sala-form-field aa-pc-pregunta">
+<legend>¿Necesitas equipo de cómputo?</legend>
+<div class="aa-pc-opciones">
+<label><input checked="" name="necesita_pc" onchange="aaEntradaEquipo(this)" type="radio" value="si"/> Sí</label>
+<label><input name="necesita_pc" onchange="aaEntradaEquipo(this)" type="radio" value="no"/> No</label>
+</div>
+</fieldset>
+<div class="sala-form-field pcfield">
+<label for="pc">
+     Equipo disponible
+    </label>
+<select class="sala-form-control" id="pc" name="pc" required="">
+<option value="">
+      Seleccionar equipo
+     </option>
+<!-- TODO: cargar equipos disponibles desde backend -->
+</select>
+</div>
+</div><div class="sala-form-field full">
+<label for="notes">
+     Observaciones (opcional)
+    </label>
+<textarea class="sala-form-control" id="notes" name="notes" rows="2"></textarea>
+</div></div><div class="aa-etapa full" data-etapa="4" id="aaEntradaRevision"></div></div>
+<p class="hint">
+   La entrada se registra al confirmar. La salida se registra por separado.
+  </p>
+<div class="aa-etapas-nav"><button class="secondary" id="aaEntradaAnterior" type="button">Anterior</button><button class="sala-form-submit" id="aaEntradaContinuar" type="button">Continuar</button></div><div class="sala-form-actions">
+<button class="sala-form-submit" type="submit">
+    Registrar entrada
+   </button>
+</div>
+</form>
+</section>
+<script>
+function aaEntradaEquipo(select) {
+    const form = select.closest('form');
+    const field = form.querySelector('.pcfield');
+    const pc = form.querySelector('#pc');
+    const usaPC = select.value === 'si';
+    field.hidden = !usaPC;
+    field.style.display = usaPC ? '' : 'none';
+    field.closest('.aa-pc-fila').classList.toggle('aa-pc-sin-equipo', !usaPC);
+    pc.required = usaPC;
+    pc.disabled = !usaPC;
+    // TODO: integrar disponibilidad y asignación de equipos con backend.
+    if (!usaPC) pc.value = '';
+}
+</script>
+<script>
+
+/* Reloj personalizado | funcionamiento independiente */
+(() => {
+  const relojes = [...document.querySelectorAll('#aaEntrada .aa-reloj-personalizado')];
+  const pad = n => String(n).padStart(2, '0');
+  const opciones = { hora:Array.from({length:12},(_,i)=>pad(i+1)), minuto:Array.from({length:60},(_,i)=>pad(i)), periodo:['a. m.','p. m.'] };
+  function cerrarListas() {
+    relojes.forEach(r => r.querySelectorAll('.aa-reloj-selector').forEach(s => {
+      s.querySelector('.aa-reloj-opciones').hidden=true;
+      s.querySelector('.aa-reloj-selector-boton').setAttribute('aria-expanded','false');
+    }));
+  }
+  function cerrarRelojes(excepto) {
+    cerrarListas();
+    relojes.filter(r=>r!==excepto).forEach(r=>{
+      r.querySelector('.aa-reloj-ventana').hidden=true;
+      r.querySelector('.aa-reloj-icono').setAttribute('aria-expanded','false');
+    });
+  }
+  relojes.forEach(r=>{
+    const input=r.querySelector('.aa-reloj-input'), icono=r.querySelector('.aa-reloj-icono'), ventana=r.querySelector('.aa-reloj-ventana');
+    let valores;
+    function cargar() {
+      const ahora=new Date(), previo=input.value.match(/^(\d{2}):(\d{2}) (a\. m\.|p\. m\.)$/);
+      valores=previo?{hora:previo[1],minuto:previo[2],periodo:previo[3]}:{hora:pad(ahora.getHours()%12||12),minuto:pad(ahora.getMinutes()),periodo:ahora.getHours()>=12?'p. m.':'a. m.'};
+    }
+    function actualizar() {
+      r.querySelectorAll('.aa-reloj-selector').forEach(s=>{
+        const v=valores[s.dataset.tipo];
+        s.querySelector('.aa-reloj-selector-boton span').textContent=v;
+        s.querySelectorAll('.aa-reloj-opcion').forEach(o=>{const elegido=o.textContent===v;o.classList.toggle('seleccionado',elegido);o.setAttribute('aria-pressed',String(elegido));});
+      });
+    }
+    function abrir() {
+      const mostrar=ventana.hidden;
+      cerrarRelojes(r);
+      if(mostrar){cargar();actualizar();}
+      ventana.hidden=!mostrar;
+      icono.setAttribute('aria-expanded',String(mostrar));
+    }
+    icono.addEventListener('click',abrir); input.addEventListener('click',abrir);
+    r.querySelectorAll('.aa-reloj-selector').forEach(s=>{
+      const tipo=s.dataset.tipo, boton=s.querySelector('.aa-reloj-selector-boton'), lista=s.querySelector('.aa-reloj-opciones');
+      opciones[tipo].forEach(v=>{
+        const o=document.createElement('button');o.type='button';o.className='aa-reloj-opcion';o.textContent=v;
+        o.addEventListener('click',()=>{valores[tipo]=v;actualizar();cerrarListas();boton.focus();});lista.append(o);
+      });
+      boton.addEventListener('click',()=>{
+        const mostrar=lista.hidden;cerrarListas();if(!mostrar)return;
+        lista.hidden=false;boton.setAttribute('aria-expanded','true');lista.scrollTop=Math.max(0,opciones[tipo].indexOf(valores[tipo])-1)*32;
+      });
+    });
+    r.querySelector('.aa-reloj-confirmar').addEventListener('click',()=>{
+      input.value=`${valores.hora}:${valores.minuto} ${valores.periodo}`;
+      const hora24 = (Number(valores.hora) % 12) + (valores.periodo === 'p. m.' ? 12 : 0);
+      r.querySelector('#aaHoraEntrada').value = `${pad(hora24)}:${valores.minuto}`;
+      cerrarRelojes();input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));icono.focus();
+    });
+    cargar();actualizar();
+  });
+  document.addEventListener('click',e=>{if(!e.target.closest('.aa-reloj-personalizado'))cerrarRelojes();else if(!e.target.closest('.aa-reloj-selector'))cerrarListas();});
+  document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const lista=document.querySelector('.aa-reloj-opciones:not([hidden])');if(lista){cerrarListas();lista.parentElement.querySelector('.aa-reloj-selector-boton').focus();}else{const abierta=relojes.find(r=>!r.querySelector('.aa-reloj-ventana').hidden);cerrarRelojes();abierta?.querySelector('.aa-reloj-icono').focus();}});
+})();
+
+
+</script>
+<script>
+/* Resumen del alumno: exclusivamente presentación visual. */
+(() => {
+ const busqueda = document.getElementById('aaEntradaDatosBusqueda');
+ const resumen = document.getElementById('aaEntradaResumenAlumno');
+ if (!busqueda || !resumen) return;
+ const cuenta = busqueda.querySelector('#account');
+ const nombre = busqueda.querySelector('#name');
+ const apellidos = busqueda.querySelector('#last');
+ const cambiar = resumen.querySelector('#aaEntradaCambiarAlumno');
+ const destinos = ['aaEntradaResumenCuenta', 'aaEntradaResumenNombre', 'aaEntradaResumenApellidos'].map(id => resumen.querySelector('#' + id));
+ // TODO: backend debe rellenar los tres campos con datos reales y llamar
+ // aaMostrarResumenAlumnoEntrada() solo tras confirmar una búsqueda exitosa.
+ window.aaMostrarResumenAlumnoEntrada = function () {
+  if (![cuenta, nombre, apellidos].every(campo => campo.value.trim())) return;
+  [cuenta, nombre, apellidos].forEach((campo, i) => destinos[i].textContent = campo.value);
+  cuenta.readOnly = true;
+  busqueda.hidden = true;
+  resumen.hidden = false;
+  cambiar.focus();
+ };
+ cambiar.addEventListener('click', () => {
+  // TODO: invalidar la selección anterior en la integración de backend.
+  resumen.hidden = true;
+  busqueda.hidden = false;
+  cuenta.readOnly = false;
+  [cuenta, nombre, apellidos].forEach(campo => campo.value = '');
+  destinos.forEach(destino => destino.textContent = '');
+  cuenta.focus();
+ });
+})();
+</script>
+<dialog aria-labelledby="aaEntradaConfirmarTitulo" class="aa-registro-modal app-confirm-dialog" id="aaEntradaConfirmarModal"><div class="app-confirm-icon"><i class="fa-solid fa-clipboard-check"></i></div><h2 id="aaEntradaConfirmarTitulo">Confirmar entrada</h2><p id="aaEntradaConfirmarTexto">¿Confirmas que deseas registrar la entrada de esta visita?</p><div class="app-confirm-actions"><button class="app-confirm-cancel" id="aaEntradaCancelar" type="button">Cancelar</button><button class="app-confirm-accept" id="aaEntradaAceptar" type="button">Registrar entrada</button></div></dialog>
+<script>
+(()=>{const f=document.getElementById('aaEntradaFormVisual'),d=document.getElementById('aaEntradaConfirmarModal'),t=document.getElementById('aaEntradaConfirmarTitulo'),m=document.getElementById('aaEntradaConfirmarTexto'),a=document.getElementById('aaEntradaAceptar'),c=document.getElementById('aaEntradaCancelar');let pending=false, volver=false;d.addEventListener('close',()=>{if(volver){volver=false;window.aaEntradaPaso(1);aaMostrar('registros');}});function show(title,msg,confirm){pending=confirm;t.textContent=title;m.textContent=msg;c.hidden=!confirm;a.textContent=confirm?'Registrar entrada':'Aceptar';if(!d.open)d.showModal();}f.addEventListener('submit',ev=>{ev.preventDefault();if(AA_MODO_DEMO && (!document.getElementById('name').value || !document.getElementById('aaHoraEntrada').value)){show('Datos incompletos','Busca al alumno y selecciona la hora de entrada.',false);return;}show('Confirmar entrada','¿Confirmas que deseas registrar la entrada de esta visita?',true);});c.onclick=()=>d.close();a.onclick=()=>{d.close();if(pending){pending=false;/* TODO BACKEND: enviar datos validados; llamar aaEntradaRegistroResultado tras respuesta real. */if(AA_MODO_DEMO){const q=id=>document.getElementById(id), cuenta=aaDemo.cuenta(q('account').value), pc=f.elements.necesita_pc.value==='si'?Number(q('pc').value):null; if(aaDemo.sesiones.has(cuenta)|| (pc&&!aaDemo.libres().includes(pc))){show('No se pudo registrar','Ya existe una sesión activa o el equipo está ocupado.',false);return;} aaDemo.sesiones.set(cuenta,{cuenta,nombre:q('name').value+' '+q('last').value,entrada:new Date(q('aaFechaEntrada').value+'T'+q('aaHoraEntrada').value),pc});q('aaEntradaCambiarAlumno').click();f.reset();document.dispatchEvent(new Event('aa-demo-refresh'));show('¡Registro exitoso!','Entrada registrada correctamente (prueba).',false);volver=true;window.aaEntradaPaso(1);}else show('Registro pendiente','Confirmación visual realizada. No se guardaron datos en el sistema.',false);}};window.aaEntradaRegistroResultado=(ok,msg)=>{volver=ok;show(ok?'¡Registro exitoso!':'No fue posible registrar la entrada',msg||(ok?'Entrada registrada correctamente.':'Intenta nuevamente.'),false);};})();
+</script>
+<script>(()=>{if(!AA_MODO_DEMO)return;const q=id=>document.getElementById(id),f=q('aaEntradaFormVisual');function equipos(){const p=q('pc'),v=p.value;p.replaceChildren(new Option('Seleccionar equipo',''),...aaDemo.libres().map(n=>new Option('PC '+String(n).padStart(2,'0'),n)));p.value=v; }function buscar(){const c=aaDemo.cuenta(q('account').value),a=aaDemo.alumnos.get(c);if(!a){q('aaCuentaAyuda').textContent='No se encontró el número de cuenta.';return;}q('account').value=c;q('name').value=a[0];q('last').value=a[1];q('aaCuentaAyuda').textContent='Alumno encontrado.';aaMostrarResumenAlumnoEntrada();}q('aaBuscarAlumnoEntrada').addEventListener('click',buscar);q('account').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();buscar();}});document.addEventListener('aa-demo-refresh',equipos);equipos();})();</script>
+<script>(()=>{const q=id=>document.getElementById(id),f=q('aaEntradaFormVisual');let paso=1;const etapas=[...f.querySelectorAll('[data-etapa]')];const tr=(s,e)=>document.querySelector('[data-aa-lang="en"]')?.getAttribute('aria-pressed')==='true'?e:s;function mostrar(n){paso=n;etapas.forEach(x=>x.hidden=Number(x.dataset.etapa)!==n);q('aaEntradaPaso').textContent=tr('Paso ','Step ')+n+' / 4 · '+(tr(['Alumno','Visita','Equipo','Confirmar'][n-1],['Student','Visit','Equipment','Confirm'][n-1]));q('aaEntradaAnterior').hidden=n===1;q('aaEntradaContinuar').hidden=n===1||n===4;f.querySelector('.sala-form-actions').hidden=n!==4;if(n===4){const r=q('aaEntradaRevision');r.replaceChildren();for(const [k,v] of [[tr('Motivo','Purpose'),q('purpose').selectedOptions[0]?.textContent],[tr('Fecha y hora','Date and time'),q('aaFechaEntrada').value+' '+q('aaHoraEntradaVisual').value],[tr('Habilidades','Skills'),[...f.querySelectorAll('[name=skill]:checked')].map(x=>x.value).join(', ')],[tr('Equipo','Equipment'),f.elements.necesita_pc.value==='si'?q('pc').selectedOptions[0]?.textContent:tr('No requiere','Not required')],[tr('Observaciones','Notes'),q('notes').value]]){const p=document.createElement('p');p.textContent=k+': '+(v||'—');r.append(p);}}}window.aaEntradaPaso=mostrar;const original=window.aaMostrarResumenAlumnoEntrada;window.aaMostrarResumenAlumnoEntrada=()=>{original();if(!q('aaEntradaResumenAlumno').hidden)mostrar(2);};q('aaEntradaCambiarAlumno').addEventListener('click',()=>mostrar(1));q('aaEntradaAnterior').onclick=()=>{if(paso===2)q('aaEntradaCambiarAlumno').click();else mostrar(paso-1);};q('aaEntradaContinuar').onclick=()=>{const e=etapas.find(x=>Number(x.dataset.etapa)===paso);for(const c of e.querySelectorAll('input,select,textarea'))if(!c.checkValidity()){c.reportValidity();return;}if(paso===2&&!q('aaHoraEntrada').value){q('aaHoraEntradaVisual').focus();return;}mostrar(paso+1);};document.querySelectorAll('[data-aa-lang]').forEach(b=>b.addEventListener('click',()=>queueMicrotask(()=>mostrar(paso))));mostrar(1);})();</script>
+<script>
+(()=>{const q=id=>document.getElementById(id), a=q('aaVisitaAgendada'),m=q('aaVisitaManual'),panel=q('aaVisitaAgendaPanel'),f=q('aaEntradaFormVisual'),cuenta=q('aaVisitaAgendaCuenta'),aviso=q('aaVisitaAviso'),detalle=q('aaVisitaDetalle'),ahora=q('aaVisitaAhora'),prox=q('aaVisitaProximas'),elegir=q('aaVisitaElegir');let buscado=false,futuro=false,usada=false;const tr=(s,e)=>document.querySelector('[data-aa-lang="en"]')?.getAttribute('aria-pressed')==='true'?e:s;
+function pintar(){const valido=buscado&&AA_MODO_DEMO&&cuenta.value.trim().toUpperCase()==='DEMO001'&&(futuro||!usada);detalle.hidden=!valido; elegir.hidden=futuro; aviso.textContent=!buscado?tr('Busca tu número de cuenta para consultar tus visitas.','Search your account number to find your visits.'):!valido?tr('No se encontraron visitas programadas.','No scheduled visits found.'):futuro?tr('Próxima visita · aún no disponible.','Upcoming visit · not yet available.'):tr('Visita disponible ahora (prueba).','Visit available now (demo).');q('aaVisitaHorario').textContent=futuro?tr('Mañana · 10:00 – 11:00','Tomorrow · 10:00 – 11:00'):tr('Hoy · horario de demostración','Today · demo time');}
+function modo(manual){a.setAttribute('aria-pressed',String(!manual));m.setAttribute('aria-pressed',String(manual));a.querySelector('i').className='fa-regular '+(manual?'fa-circle':'fa-circle-dot');m.querySelector('i').className='fa-regular '+(manual?'fa-circle-dot':'fa-circle');panel.hidden=manual;f.hidden=!manual;}
+a.onclick=()=>modo(false);m.onclick=()=>modo(true);q('aaVisitaAgendaBuscar').onclick=()=>{buscado=true;pintar();};cuenta.oninput=()=>{buscado=false;pintar();};cuenta.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();q('aaVisitaAgendaBuscar').click();}};ahora.onclick=()=>{futuro=false;ahora.setAttribute('aria-pressed','true');prox.setAttribute('aria-pressed','false');pintar();};prox.onclick=()=>{futuro=true;ahora.setAttribute('aria-pressed','false');prox.setAttribute('aria-pressed','true');pintar();};
+const d=document.createElement('dialog');d.className='aa-registro-modal app-confirm-dialog';d.innerHTML='<div class="app-confirm-icon"><i class="fa-solid fa-clipboard-check"></i></div><h2></h2><p></p><div class="app-confirm-actions"><button type="button" class="app-confirm-cancel">Cancelar</button><button type="button" class="app-confirm-accept">Registrar entrada</button></div>';panel.append(d);const [cancel,accept]=d.querySelectorAll('button');let exito=false;cancel.onclick=()=>d.close();d.addEventListener('close',()=>{if(exito){exito=false;cuenta.value='';buscado=false;pintar();aaMostrar('registros');}});elegir.onclick=()=>{if(!AA_MODO_DEMO||detalle.hidden||futuro||usada)return;d.querySelector('h2').textContent=tr('Confirmar entrada','Confirm check-in');d.querySelector('p').textContent=tr('¿Confirmas que deseas registrar la entrada de esta visita?','Confirm check-in for this visit?');cancel.hidden=false;accept.textContent=tr('Registrar entrada','Check in');d.showModal();};accept.onclick=()=>{if(exito){d.close();return;}if(!AA_MODO_DEMO)return;/* TODO BACKEND: consultar reservación autorizada, validar disponibilidad y registrar llegada real. */if(aaDemo.sesiones.has('DEMO001')){d.querySelector('p').textContent=tr('Ya existe una sesión activa.','An active session already exists.');return;}aaDemo.sesiones.set('DEMO001',{cuenta:'DEMO001',nombre:'María García López',entrada:new Date(),pc:null});usada=true;exito=true;document.dispatchEvent(new Event('aa-demo-refresh'));d.querySelector('h2').textContent=tr('¡Registro exitoso!','Record saved successfully!');d.querySelector('p').textContent=tr('Entrada registrada correctamente (prueba).','Check-in recorded (demo).');cancel.hidden=true;accept.textContent=tr('Aceptar','OK');};document.querySelectorAll('[data-aa-lang]').forEach(b=>b.addEventListener('click',()=>queueMicrotask(pintar)));modo(false);pintar();})();
+</script>

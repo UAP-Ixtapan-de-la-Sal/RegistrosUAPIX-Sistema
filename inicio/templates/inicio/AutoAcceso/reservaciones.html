@@ -1,0 +1,102 @@
+<!-- Menú de reservaciones. Sin conexión al backend ni al kiosco. -->
+<div class="aa-contenedor-formulario aa-res-contenedor" data-aa-localized>
+    <div class="aa-formulario-institucional">
+        <header class="aa-formulario-institucional-header">
+            <div class="aa-formulario-institucional-identidad">
+                <span class="aa-formulario-institucional-icono"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></span>
+                <div><strong>Autoacceso</strong><small><span data-res-es="Reservaciones" data-res-en="Reservations">Reservaciones</span></small></div>
+            </div>
+            <button type="button" class="aa-res-volver" data-res-volver><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span data-res-es="Volver al panel" data-res-en="Back to dashboard">Volver al panel</span></button>
+        </header>
+        <div class="aa-formulario-institucional-contenido aa-res-contenido">
+            <div class="aa-res-menu">
+                <div class="aa-res-titulo">
+                    <h2><span data-res-es="¿Qué deseas realizar?" data-res-en="What would you like to do?">¿Qué deseas realizar?</span></h2>
+                    <p><span data-res-es="Elige una opción para programar o consultar las reservaciones de Autoacceso." data-res-en="Choose an option to schedule or view Autoacceso reservations.">Elige una opción para programar o consultar las reservaciones de Autoacceso.</span></p>
+                </div>
+                <div class="aa-res-grid">
+                    <button type="button" class="aa-res-tarjeta aa-res-visita" data-res-opcion="visita">
+                        <span class="aa-res-icono"><i class="fa-solid fa-user" aria-hidden="true"></i></span>
+                        <span class="aa-res-etiqueta"><span data-res-es="VISITA INDIVIDUAL" data-res-en="INDIVIDUAL VISIT">VISITA INDIVIDUAL</span></span>
+                        <span class="aa-res-nombre"><span data-res-es="Agendar visita" data-res-en="Schedule a visit">Agendar visita</span></span>
+                        <span class="aa-res-descripcion"><span data-res-es="Programa una visita individual para utilizar las instalaciones de Autoacceso." data-res-en="Schedule an individual visit to use the Autoacceso facilities.">Programa una visita individual para utilizar las instalaciones de Autoacceso.</span></span>
+                        <span class="aa-res-seleccionar"><span data-res-es="Seleccionar" data-res-en="Select">Seleccionar</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+                    </button>
+                    <button type="button" class="aa-res-tarjeta aa-res-clase" data-res-opcion="clase">
+                        <span class="aa-res-icono"><i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i></span>
+                        <span class="aa-res-etiqueta"><span data-res-es="HORARIO ACADÉMICO" data-res-en="ACADEMIC SCHEDULE">HORARIO ACADÉMICO</span></span>
+                        <span class="aa-res-nombre"><span data-res-es="Agendar clase" data-res-en="Schedule a class">Agendar clase</span></span>
+                        <span class="aa-res-descripcion"><span data-res-es="Registra los datos del docente y programa el horario de la clase." data-res-en="Enter the teacher details and schedule the class.">Registra los datos del docente y programa el horario de la clase.</span></span>
+                        <span class="aa-res-seleccionar"><span data-res-es="Seleccionar" data-res-en="Select">Seleccionar</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+                    </button>
+                    <button type="button" class="aa-res-tarjeta aa-res-consulta" data-res-opcion="consulta">
+                        <span class="aa-res-icono"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></span>
+                        <span class="aa-res-etiqueta"><span data-res-es="GESTIÓN DE RESERVAS" data-res-en="RESERVATION MANAGEMENT">GESTIÓN DE RESERVAS</span></span>
+                        <span class="aa-res-nombre"><span data-res-es="Consultar reservaciones" data-res-en="View reservations">Consultar reservaciones</span></span>
+                        <span class="aa-res-descripcion"><span data-res-es="Consulta y administra las visitas y clases previamente agendadas." data-res-en="View and manage previously scheduled visits and classes.">Consulta y administra las visitas y clases previamente agendadas.</span></span>
+                        <span class="aa-res-seleccionar"><span data-res-es="Seleccionar" data-res-en="Select">Seleccionar</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+                    </button>
+                </div>
+            </div>
+            <!-- Subpantallas provisionales: desarrollar cada formulario después de su aprobación. -->
+            <section class="aa-res-pendiente" data-res-panel="visita" hidden>
+                <h2 tabindex="-1"><span data-res-es="Agendar visita" data-res-en="Schedule a visit">Agendar visita</span></h2>
+                <p><span data-res-es="Este apartado está pendiente de desarrollo." data-res-en="This section is pending development.">Este apartado está pendiente de desarrollo.</span></p>
+                <button type="button" class="aa-res-regresar" data-res-menu><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span data-res-es="Volver a reservaciones" data-res-en="Back to reservations">Volver a reservaciones</span></button>
+            </section>
+            <section class="aa-res-pendiente" data-res-panel="clase" hidden>
+                <h2 tabindex="-1"><span data-res-es="Agendar clase" data-res-en="Schedule a class">Agendar clase</span></h2>
+                <p><span data-res-es="Este apartado está pendiente de desarrollo." data-res-en="This section is pending development.">Este apartado está pendiente de desarrollo.</span></p>
+                <button type="button" class="aa-res-regresar" data-res-menu><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span data-res-es="Volver a reservaciones" data-res-en="Back to reservations">Volver a reservaciones</span></button>
+            </section>
+            <section class="aa-res-pendiente" data-res-panel="consulta" hidden>
+                <h2 tabindex="-1"><span data-res-es="Consultar reservaciones" data-res-en="View reservations">Consultar reservaciones</span></h2>
+                <p><span data-res-es="Este apartado está pendiente de desarrollo." data-res-en="This section is pending development.">Este apartado está pendiente de desarrollo.</span></p>
+                <button type="button" class="aa-res-regresar" data-res-menu><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span data-res-es="Volver a reservaciones" data-res-en="Back to reservations">Volver a reservaciones</span></button>
+            </section>
+        </div>
+    </div>
+</div>
+<script>
+(() => {
+    const root = document.getElementById('aaReservaciones');
+    const menu = root.querySelector('.aa-res-menu');
+    const panels = [...root.querySelectorAll('[data-res-panel]')];
+    let anterior = null;
+    function mostrarMenu(enfocar = false) {
+        panels.forEach(panel => panel.hidden = true);
+        menu.hidden = false;
+        if (enfocar && anterior) anterior.focus();
+        anterior = null;
+    }
+    root.querySelectorAll('[data-res-opcion]').forEach(button => {
+        button.addEventListener('click', () => {
+            const panel = panels.find(p => p.dataset.resPanel === button.dataset.resOpcion);
+            if (!panel) return;
+            anterior = button;
+            menu.hidden = true;
+            panels.forEach(p => p.hidden = p !== panel);
+            panel.querySelector('h2').focus();
+        });
+    });
+    root.querySelectorAll('[data-res-menu]').forEach(button => {
+        button.addEventListener('click', () => mostrarMenu(true));
+    });
+    root.querySelector('[data-res-volver]').addEventListener('click', () => {
+        mostrarMenu();
+        aaMostrar('dashboard');
+        document.querySelector('#aaDashboard button[onclick="aaMostrar(\'reservaciones\')"]')?.focus();
+    });
+    function idioma() {
+        const en = document.querySelector('[data-aa-lang="en"]')?.getAttribute('aria-pressed') === 'true';
+        root.querySelectorAll('[data-res-es]').forEach(el => {
+            el.textContent = en ? el.dataset.resEn : el.dataset.resEs;
+        });
+    }
+    document.querySelectorAll('[data-aa-lang]').forEach(button => {
+        button.addEventListener('click', () => queueMicrotask(idioma));
+    });
+    document.addEventListener('DOMContentLoaded', idioma);
+    idioma();
+})();
+</script>

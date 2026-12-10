@@ -1,0 +1,73 @@
+
+<div class="ar-shell">
+  <header class="ar-header">
+    <div class="ar-title"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i><div><strong>Reporte de Observaciones</strong><small>Incidencias y reportes · Autoacceso UAPIX</small></div></div>
+    <button type="button" class="ar-back" onclick="aaMostrar('dashboard')" aria-label="Volver al panel principal"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver</button>
+  </header>
+  <div class="ar-body">
+    <p class="ar-intro">Registra las observaciones detectadas durante el uso de las instalaciones.</p>
+    <form id="arFormulario" novalidate>
+      <div class="ar-grid">
+        <div class="ar-field"><label for="arCuenta">Número de cuenta</label><div class="ar-search"><input id="arCuenta" name="numero_cuenta" class="ar-input" type="text" inputmode="numeric" autocomplete="off" placeholder="Ingresa el número de cuenta" required><button class="ar-search-btn" id="arBuscar" type="button" aria-label="Buscar número de cuenta"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button></div></div>
+        <div class="ar-field"><label for="arMotivo">Motivo de uso</label><select id="arMotivo" name="motivo_uso" class="ar-select" required><option value="">Selecciona un motivo</option><option value="clase">Clase</option><option value="visita">Visita (uso de PC)</option><option value="conversacion">Conversación (sala de estar)</option></select></div>
+      </div>
+      <div class="ar-readonly"><h2 class="ar-subtitle"><i class="fa-solid fa-lock" aria-hidden="true"></i> Datos de solo lectura</h2><div class="ar-details"><div class="ar-detail"><span>Nombre</span><strong id="arNombre">—</strong></div><div class="ar-detail"><span>Equipo asignado</span><strong id="arEquipo">—</strong></div><div class="ar-detail"><span>No. de cuenta</span><strong id="arCuentaLectura">—</strong></div><div class="ar-detail"><span>Hora de entrada</span><strong id="arHora">—</strong></div></div></div>
+      <div class="ar-observation"><h2 class="ar-subtitle"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Reporte de observaciones</h2><p>¿Se detectó alguna incidencia al finalizar el uso del equipo o de las instalaciones?</p><div class="ar-field"><label for="arDescripcion">Descripción detallada</label><textarea id="arDescripcion" name="descripcion" class="ar-textarea" placeholder="Describe qué ocurrió, el equipo involucrado y cualquier detalle relevante..." required maxlength="2000"></textarea></div></div>
+      <div class="ar-actions"><button type="submit" class="ar-save"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Registrar observación</button></div>
+      <p id="arMensaje" class="ar-message" role="status" hidden></p>
+    </form>
+  </div>
+</div>
+<div id="arModal" class="ar-modal" hidden>
+  <div class="ar-dialog" role="dialog" aria-modal="true" aria-labelledby="arModalTitulo" aria-describedby="arModalTexto"><div class="ar-modal-icon"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></div><h2 id="arModalTitulo">Confirmar observación</h2><p id="arModalTexto">¿Confirmas que deseas registrar este reporte de observaciones?</p><div class="ar-modal-actions"><button type="button" id="arCancelar" class="ar-cancel">Cancelar</button><button type="button" id="arConfirmar" class="ar-confirm">Confirmar</button></div></div>
+</div>
+<script>
+(function () {
+  function iniciarReportes() {
+    const raiz = document.getElementById('aaReportes');
+    if (!raiz || raiz.dataset.arIniciado === '1') return;
+    raiz.dataset.arIniciado = '1';
+    const formulario = raiz.querySelector('#arFormulario');
+    const cuenta = raiz.querySelector('#arCuenta');
+    const motivo = raiz.querySelector('#arMotivo');
+    const descripcion = raiz.querySelector('#arDescripcion');
+    const mensaje = raiz.querySelector('#arMensaje');
+    const modal = raiz.querySelector('#arModal');
+    const cancelar = raiz.querySelector('#arCancelar');
+    const confirmar = raiz.querySelector('#arConfirmar');
+    const buscar = raiz.querySelector('#arBuscar');
+    let focoAnterior = null;
+    function aviso(texto) { mensaje.textContent = texto; mensaje.hidden = false; }
+    function limpiarDatos() { ['arNombre','arEquipo','arCuentaLectura','arHora'].forEach(id => { raiz.querySelector('#' + id).textContent = '—'; }); }
+    cuenta.addEventListener('input', () => { limpiarDatos(); mensaje.hidden = true; });
+    motivo.addEventListener('change', () => { limpiarDatos(); mensaje.hidden = true; });
+    buscar.addEventListener('click', () => {
+      limpiarDatos();
+      if (!cuenta.value.trim()) { aviso('Ingresa un número de cuenta para realizar la búsqueda.'); cuenta.focus(); return; }
+      if (!motivo.value) { aviso('Selecciona el motivo de uso.'); motivo.focus(); return; }
+      aviso('La búsqueda de sesiones todavía no está conectada al backend. No se muestran datos de otros usuarios.');
+    });
+    formulario.addEventListener('submit', evento => {
+      evento.preventDefault();
+      if (!cuenta.value.trim()) { aviso('Ingresa un número de cuenta.'); cuenta.focus(); return; }
+      if (!motivo.value) { aviso('Selecciona el motivo de uso.'); motivo.focus(); return; }
+      if (!descripcion.value.trim()) { aviso('Escribe la descripción de la observación.'); descripcion.focus(); return; }
+      mensaje.hidden = true;
+      focoAnterior = document.activeElement;
+      modal.hidden = false;
+      cancelar.focus();
+    });
+    function cerrar() { modal.hidden = true; focoAnterior?.focus(); }
+    cancelar.addEventListener('click', cerrar);
+    modal.addEventListener('click', evento => { if (evento.target === modal) cerrar(); });
+    document.addEventListener('keydown', evento => { if (evento.key === 'Escape' && !modal.hidden) cerrar(); });
+    confirmar.addEventListener('click', () => {
+      cerrar();
+      aviso('Reporte preparado. El registro en la base de datos estará disponible cuando se conecte el backend.');
+      formulario.dispatchEvent(new CustomEvent('uapix:confirmar-observacion', {bubbles:true, detail:{numeroCuenta:cuenta.value.trim(), motivo:motivo.value, descripcion:descripcion.value.trim()}}));
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciarReportes);
+  else iniciarReportes();
+})();
+</script>
