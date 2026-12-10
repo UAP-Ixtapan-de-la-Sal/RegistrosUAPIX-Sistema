@@ -262,6 +262,8 @@
                     <div><dt>Horario</dt><dd data-selected-class-time></dd></div>
                 </dl>
             </section>
+            {% include 'inicio/Sala_Computo/vista_previa_asistencia_agendada.html' %}
+            <div data-scheduled-live hidden>
             <div class="registros-section-title registros-roster-heading">
                 <h3><i class="fa-solid fa-users" aria-hidden="true"></i> Alumnos de la clase</h3>
                 <p>Marca asistencia y asigna equipo a cada alumno.</p>
@@ -289,6 +291,7 @@
                 <button class="sala-form-submit" type="button" data-register-attendance disabled>
                     <i class="fa-solid fa-check" aria-hidden="true"></i> Registrar entrada de clase
                 </button>
+            </div>
             </div>
             </div>
         </div>
@@ -548,6 +551,9 @@
         const scheduledClasses = agendaSection.querySelector('[data-agenda-class]');
         const scheduledStatus = agendaSection.querySelector('[data-scheduled-status]');
         const scheduledAttendance = document.querySelector('[data-scheduled-attendance]');
+        const vistaPreviaAsistencia = prepararVistaPreviaAsistencia(scheduledAttendance,
+            cuenta => requestJson(apiUrl('{% url "buscar_alumno_sala" %}', { cuenta })),
+            enviarSeleccionAgendada);
         const selectedClassSubject = scheduledAttendance.querySelector('[data-selected-class-subject]');
         const classTabs = Array.from(agendaSection.querySelectorAll('[data-class-tab]'));
         let scheduledData = [];
@@ -1199,6 +1205,7 @@
             scheduledStudentForm.reset();
             setStudentFormEnabled(scheduledStudentForm, false);
             scheduledEquipment = [];
+            vistaPreviaAsistencia.limpiar();
         }
 
         function resetEntry() {
@@ -1385,7 +1392,8 @@
             scheduledAttendance.querySelector('[data-selected-class-time]').textContent = clase.hora_inicio + ' – ' + clase.hora_fin;
             agendaSection.hidden = true;
             scheduledAttendance.hidden = false;
-            scheduledAttendance.querySelector('.registros-table-wrap').scrollTop = 0;
+            vistaPreviaAsistencia.limpiar(true, true);
+            rosterBody.closest('.registros-table-wrap').scrollTop = 0;
             selectedClassSubject.focus({ preventScroll: true });
             classFeedback.textContent = 'Cargando alumnos y equipos...';
             try {
@@ -1400,8 +1408,10 @@
                     : 'El grupo no tiene alumnos registrados.';
                 classSubmit.disabled = result.alumnos.length === 0;
                 updateEquipmentAvailability();
+                vistaPreviaAsistencia.cargar(result.alumnos, result.equipos);
             } catch (error) {
                 if (version !== rosterVersion) return;
+                vistaPreviaAsistencia.limpiar(true);
                 selectedClassId = '';
                 classFeedback.textContent = '';
                 window.salaToast('error', error.message);
@@ -1644,8 +1654,19 @@
             return document.querySelector(selector).value;
         }
 
-        classSubmit.addEventListener('click', async function () {
-            if (this.disabled) return;
+        async function enviarSeleccionAgendada(seleccion) {
+            const equipos = new Map(seleccion.map(item => [String(item.alumnoId), item.equipoId]));
+            const filas = [...rosterBody.rows];
+            if (equipos.size !== filas.length || filas.some(fila => !equipos.has(fila.dataset.alumnoId))) return;
+            for (const fila of filas) {
+                fila.querySelector('[data-attendance-state][value="Asistió"]').checked = true;
+                fila.querySelector('[data-attendance-equipment]').value = equipos.get(fila.dataset.alumnoId);
+            }
+            await registrarAsistenciaAgendada(true);
+        }
+
+        async function registrarAsistenciaAgendada(confirmada = false) {
+            if (classSubmit.disabled) return;
             const classId = selectedClassId;
             const version = rosterVersion;
             const rows = Array.from(rosterBody.querySelectorAll('tr'));
@@ -1660,10 +1681,10 @@
                 window.salaToast('warning', 'Selecciona asistencia o falta para cada alumno antes de registrar.');
                 return;
             }
-            this.disabled = true;
+            classSubmit.disabled = true;
             setStudentFormEnabled(scheduledStudentForm, false);
             try {
-                const confirmed = await window.confirmarAccion('¿Confirmas que deseas registrar la asistencia de esta clase?', {
+                const confirmed = confirmada || await window.confirmarAccion('¿Confirmas que deseas registrar la asistencia de esta clase?', {
                     title: 'Confirmar asistencia', acceptText: 'Registrar asistencia',
                 });
                 if (!confirmed || version !== rosterVersion) return;
@@ -1676,11 +1697,12 @@
                 if (version === rosterVersion) window.salaToast('error', error.message);
             } finally {
                 if (version === rosterVersion) {
-                    this.disabled = !selectedClassId || rosterBody.rows.length === 0;
+                    classSubmit.disabled = !selectedClassId || rosterBody.rows.length === 0;
                     setStudentFormEnabled(scheduledStudentForm, Boolean(selectedClassId));
                 }
             }
-        });
+        }
+        classSubmit.addEventListener('click', () => registrarAsistenciaAgendada());
 
         visitAccount.addEventListener('input', function () {
             const soloNumeros = visitAccount.value.replace(/[^0-9]/g, '');

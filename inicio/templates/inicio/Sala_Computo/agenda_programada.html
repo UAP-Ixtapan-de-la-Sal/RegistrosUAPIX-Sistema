@@ -4,7 +4,7 @@
 {% block title %}Agenda programada | Sala de Cómputo{% endblock %}
 {% block body_class %}sala-computo-body sala-agenda-body{% endblock %}
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261203-agenda-tipo-clase-texto">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261210-consulta-alumnos">
 {% include 'inicio/Sala_Computo/toast_assets.html' %}
 {% endblock %}
 
@@ -140,8 +140,10 @@
                     <h3>{{ clase.materia }}</h3>
                     <p>{{ clase.grupo }} · {{ clase.docente }}</p>
                     <p class="sala-agenda-datetime"><i class="fa-regular fa-calendar" aria-hidden="true"></i> {{ clase.fecha|date:'l d \d\e F \d\e Y' }} · {{ clase.hora_inicio|time:'g:i a' }}–{{ clase.hora_fin|time:'g:i a' }}</p>
+                    <p class="sala-agenda-roster-count"><i class="fa-solid fa-user-group" aria-hidden="true"></i> Incluidos: <span data-agenda-roster-count>No disponible</span></p>
                 </div>
                 <div class="sala-agenda-actions">
+                    <button class="sala-agenda-edit" type="button" data-agenda-roster-open aria-haspopup="dialog" aria-controls="revisarListaClase"><i class="fa-solid fa-list" aria-hidden="true"></i> Consultar lista</button>
                     <a class="sala-agenda-edit" href="{% url 'editar_clase_agendada' clase.id_clase %}"><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar</a>
                     <form method="post" action="{% url 'eliminar_clase_agendada' clase.id_clase %}" data-confirm-submit data-confirm-action="eliminar esta fecha de clase" data-confirm-message="¿Confirmas que deseas eliminar esta fecha de clase?">
                         {% csrf_token %}
@@ -204,6 +206,9 @@
     </main>
     </div>
 </section>
+{% if listas_alumnos_agenda %}{{ listas_alumnos_agenda|json_script:"listasAlumnosAgenda" }}{% endif %}
+{% include 'inicio/Sala_Computo/dialogo_lista_clase.html' with solo_consulta=True %}
+<script src="{% static 'inicio/js/sala_class_roster.js' %}?v=20261210-consulta-alumnos"></script>
 <script>
     (function() {
         const SESSION_PAGE_SIZE = 2;
@@ -225,6 +230,7 @@
         const listObservers = new Map();
         const recurringList = document.querySelector('[data-agenda-list="recurrentes"]');
         const agendaPage = document.querySelector('.sala-agenda-page');
+        inicializarConsultaListaClase(agendaPage);
         const helpToggle = agendaPage.querySelector('[data-agenda-help-toggle]');
         const helpContent = document.getElementById(helpToggle.getAttribute('aria-controls'));
         helpToggle.addEventListener('click', function() {

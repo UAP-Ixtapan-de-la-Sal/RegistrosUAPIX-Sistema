@@ -1,0 +1,84 @@
+<section class="registros-scheduled-preview" id="vistaPreviaAsistenciaAgendada"
+         aria-labelledby="tituloVistaPreviaAsistencia" data-scheduled-preview hidden>
+    <div class="registros-section-title">
+        <h3 id="tituloVistaPreviaAsistencia"><i class="fa-solid fa-users" aria-hidden="true"></i> Alumnos de la clase</h3>
+    </div>
+    <div class="registros-scheduled-preview-tools">
+        <div class="sala-roster-counts" aria-live="polite">
+            <span><strong data-preview-total>0</strong> En lista</span>
+            <span><strong data-preview-selected>0</strong> Asistentes seleccionados</span>
+            <span><strong data-preview-equipment>0</strong> Equipos asignados</span>
+        </div>
+        <label class="sala-form-field" for="buscarAlumnoAsistenciaAgendada">
+            <span class="sala-sr-only">Buscar en la lista</span>
+            <input class="sala-form-control" id="buscarAlumnoAsistenciaAgendada" type="search"
+                   placeholder="Nombre o número de cuenta" autocomplete="off" data-preview-filter>
+        </label>
+        <div class="sala-roster-segments" role="group" aria-label="Filtrar asistencias">
+            <button class="sala-back-btn" type="button" data-preview-list-filter="todos" aria-pressed="true">Todos</button>
+            <button class="sala-back-btn" type="button" data-preview-list-filter="pendientes" aria-pressed="false">Por registrar</button>
+            <button class="sala-back-btn" type="button" data-preview-list-filter="seleccionados" aria-pressed="false">Seleccionados</button>
+        </div>
+        <button class="registros-view-back" type="button" data-preview-toggle-add aria-expanded="false" aria-controls="agregarAlumnoAsistenciaAgendada"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Agregar alumno</button>
+    </div>
+    <section id="agregarAlumnoAsistenciaAgendada" class="registros-scheduled-add-student" data-preview-add hidden>
+        <form class="registros-add-student" data-preview-search novalidate>
+            <label class="sala-form-field" for="cuentaAgregarAsistenciaAgendada">
+                <span>Número de cuenta</span>
+                <input class="sala-form-control" id="cuentaAgregarAsistenciaAgendada" type="text" inputmode="numeric"
+                       autocomplete="off" required aria-describedby="estadoBusquedaAsistenciaAgendada">
+            </label>
+            <button class="sala-form-submit" type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Buscar alumno</button>
+            <button class="registros-view-back" type="button" data-preview-cancel-student>Cancelar</button>
+        </form>
+        <p class="sala-roster-feedback" id="estadoBusquedaAsistenciaAgendada" role="status" data-preview-search-status hidden></p>
+        <section class="registros-selected-class" data-preview-result aria-labelledby="tituloAlumnoEncontradoAsistencia" hidden>
+            <h4 id="tituloAlumnoEncontradoAsistencia">Verifica los datos del alumno</h4>
+            <dl class="registros-manual-summary">
+                <div><dt>Número de cuenta</dt><dd data-preview-student-account></dd></div>
+                <div><dt>Nombre</dt><dd data-preview-student-name></dd></div>
+                <div><dt>Carrera</dt><dd data-preview-student-career></dd></div>
+                <div><dt>Grupo de procedencia</dt><dd data-preview-student-group></dd></div>
+            </dl>
+            <div class="registros-form-actions registros-preview-result-actions">
+                <button class="registros-view-back" type="button" data-preview-other-student>Buscar otro alumno</button>
+                <button class="sala-form-submit" type="button" data-preview-include-student>Confirmar incorporación</button>
+            </div>
+        </section>
+    </section>
+    <p class="sala-roster-feedback" data-preview-recurrence-note hidden>En clases recurrentes, las incorporaciones podrán aplicarse a esta sesión y a las siguientes cuando esté disponible su guardado.</p>
+    <p class="sala-roster-feedback" data-preview-filter-status role="status" hidden></p>
+    <div class="registros-table-wrap" tabindex="0" role="region" aria-label="Alumnos de la clase agendada">
+        <table class="registros-table">
+            <thead><tr><th scope="col">Cuenta</th><th scope="col">Nombre</th><th scope="col">Asistió</th><th scope="col">Equipo opcional</th></tr></thead>
+            <tbody data-preview-roster></tbody>
+        </table>
+    </div>
+    <div class="registros-form-actions">
+        <button class="sala-form-submit" type="button" data-preview-review disabled>Revisar selección</button>
+    </div>
+
+    <template data-preview-student-row>
+        <tr>
+            <td data-preview-row-account></td>
+            <td>
+                <strong data-preview-row-name></strong>
+                <small class="sala-roster-added-label" data-preview-added hidden>Incorporado</small>
+                <button class="registros-view-back" type="button" data-preview-remove hidden>Retirar</button>
+            </td>
+            <td><input type="checkbox" data-preview-attendance></td>
+            <td><select class="sala-form-control registros-equipment-select" data-preview-row-equipment disabled></select></td>
+        </tr>
+    </template>
+    <dialog class="app-confirm-dialog registros-attendance-review" data-preview-review-dialog aria-labelledby="tituloRevisionAsistencia" aria-describedby="totalesRevisionAsistencia">
+        <h3 id="tituloRevisionAsistencia">Revisar selección</h3>
+        <p id="totalesRevisionAsistencia" data-preview-review-totals></p>
+        <ul data-preview-review-rows></ul>
+        <p class="sala-roster-feedback" data-preview-review-status role="status" hidden></p>
+        <label><input type="checkbox" data-preview-reviewed> He revisado que los asistentes seleccionados están presentes</label>
+        <div class="app-confirm-actions">
+            <button class="app-confirm-cancel" type="button" data-preview-review-back autofocus>Seguir editando</button>
+            <button class="app-confirm-accept" type="button" data-preview-register disabled>Confirmar registro</button>
+        </div>
+    </dialog>
+</section>

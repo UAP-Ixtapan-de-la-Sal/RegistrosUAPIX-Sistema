@@ -1,0 +1,36 @@
+<section class="sala-class-panel sala-roster-section" aria-labelledby="tituloResumenListaClase">
+    <h2 class="sala-class-panel-heading" id="tituloResumenListaClase"><i class="fa-solid fa-user-group" aria-hidden="true"></i> Lista de alumnos</h2>
+    <div class="sala-roster-card">
+        <div class="sala-roster-card-text" role="status">
+            <strong data-roster-group>{% if editar_lista %}Información de alumnos no disponible{% else %}Sin grupo seleccionado{% endif %}</strong>
+            <span data-roster-summary>{% if editar_lista %}La recuperación de la lista está pendiente.{% else %}Selecciona un grupo{% endif %}</span>
+            <span data-roster-full-group hidden>Se incluirá el grupo completo</span>
+            <div class="sala-roster-card-counts" data-roster-card-counts hidden>
+                <span><i class="fa-solid fa-user-minus" aria-hidden="true"></i><strong data-roster-card-excluded>0</strong> Excluidos</span>
+                <span><i class="fa-solid fa-user-plus" aria-hidden="true"></i><strong data-roster-card-added>0</strong> Agregados</span>
+                <span class="sala-roster-card-total"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i><strong data-roster-card-total-count>0</strong> Total para la clase</span>
+            </div>
+            <p class="sala-roster-feedback sala-roster-card-warning" data-roster-card-warning data-level="error" tabindex="-1" hidden>
+                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                <span><strong>No hay alumnos incluidos</strong><br>{% if editar_lista %}Agrega o reincorpora al menos un alumno a la lista temporal{% else %}Agrega o reincorpora al menos un alumno para registrar la clase{% endif %}</span>
+            </p>
+        </div>
+        <button class="sala-back-btn sala-roster-trigger" type="button" data-review-roster aria-haspopup="dialog" aria-controls="revisarListaClase" disabled>Revisar lista</button>
+        <details class="sala-roster-changes" data-roster-changes hidden>
+            <summary>Ver resumen de cambios</summary>
+            <div class="sala-roster-changes-grid" role="region" aria-label="Alumnos agregados y excluidos" tabindex="0">
+                <section class="sala-roster-change-group" data-roster-changes-added hidden>
+                    <h3><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Alumnos agregados</h3>
+                    <ul role="list"></ul>
+                </section>
+                <section class="sala-roster-change-group" data-roster-changes-excluded hidden>
+                    <h3><i class="fa-solid fa-user-minus" aria-hidden="true"></i> Alumnos excluidos</h3>
+                    <ul role="list"></ul>
+                </section>
+            </div>
+        </details>
+        {% if not editar_lista %}
+        <p class="sala-roster-class-days"><i class="fa-regular fa-calendar" aria-hidden="true"></i> <span data-roster-class-days>Días de clase: sin seleccionar</span></p>
+        {% endif %}
+    </div>
+</section>

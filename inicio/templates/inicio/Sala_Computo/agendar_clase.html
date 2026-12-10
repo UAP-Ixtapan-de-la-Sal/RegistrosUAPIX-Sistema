@@ -123,40 +123,7 @@
         {% endwith %}
         </div>
         </section>
-        <section class="sala-class-panel sala-roster-section" aria-labelledby="tituloResumenListaClase">
-            <h2 class="sala-class-panel-heading" id="tituloResumenListaClase"><i class="fa-solid fa-user-group" aria-hidden="true"></i> Lista de alumnos</h2>
-            <div class="sala-roster-card">
-                <div class="sala-roster-card-text" role="status">
-                    <strong data-roster-group>Sin grupo seleccionado</strong>
-                    <span data-roster-summary>Selecciona un grupo</span>
-                    <span data-roster-full-group hidden>Se incluirá el grupo completo</span>
-                    <div class="sala-roster-card-counts" data-roster-card-counts hidden>
-                        <span><i class="fa-solid fa-user-minus" aria-hidden="true"></i><strong data-roster-card-excluded>0</strong> Excluidos</span>
-                        <span><i class="fa-solid fa-user-plus" aria-hidden="true"></i><strong data-roster-card-added>0</strong> Agregados</span>
-                        <span class="sala-roster-card-total"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i><strong data-roster-card-total-count>0</strong> Total para la clase</span>
-                    </div>
-                    <p class="sala-roster-feedback sala-roster-card-warning" data-roster-card-warning data-level="error" hidden>
-                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-                        <span><strong>No hay alumnos incluidos</strong><br>Reincorpora o agrega al menos un alumno</span>
-                    </p>
-                </div>
-                <button class="sala-back-btn sala-roster-trigger" type="button" data-review-roster aria-haspopup="dialog" aria-controls="revisarListaClase" disabled>Revisar lista</button>
-                <details class="sala-roster-changes" data-roster-changes hidden>
-                    <summary>Ver resumen de cambios</summary>
-                    <div class="sala-roster-changes-grid" role="region" aria-label="Alumnos agregados y excluidos" tabindex="0">
-                        <section class="sala-roster-change-group" data-roster-changes-added hidden>
-                            <h3><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Alumnos agregados</h3>
-                            <ul role="list"></ul>
-                        </section>
-                        <section class="sala-roster-change-group" data-roster-changes-excluded hidden>
-                            <h3><i class="fa-solid fa-user-minus" aria-hidden="true"></i> Alumnos excluidos</h3>
-                            <ul role="list"></ul>
-                        </section>
-                    </div>
-                </details>
-                <p class="sala-roster-class-days"><i class="fa-regular fa-calendar" aria-hidden="true"></i> <span data-roster-class-days>Días de clase: sin seleccionar</span></p>
-            </div>
-        </section>
+        {% include 'inicio/Sala_Computo/resumen_lista_clase.html' %}
         </div>
         <div class="sala-form-actions sala-class-registration-actions">
             <button class="sala-back-btn" type="button" onclick="volverASeleccionAgendar()">Cancelar</button>
@@ -167,100 +134,10 @@
     </form>
 </section>
 
-<dialog class="sala-agenda-series-dialog sala-roster-dialog" id="revisarListaClase" aria-labelledby="tituloListaClase" closedby="closerequest"
-        data-group-url="{% url 'alumnos_grupo_agenda' %}" data-student-url="{% url 'buscar_alumno_sala' %}">
-    <header class="sala-roster-header">
-        <div class="sala-roster-header-title">
-            <span class="sala-roster-header-icon" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span>
-            <h2 id="tituloListaClase">Revisar lista de alumnos</h2>
-        </div>
-        <div class="sala-roster-header-details">
-            <p class="sala-roster-subject" data-roster-subject></p>
-            <p class="sala-roster-group-context" data-roster-group-context></p>
-        </div>
-    </header>
-    <div class="sala-roster-overview">
-        <div class="sala-roster-counts" role="status">
-            <span><strong data-roster-included>0</strong> Incluidos</span>
-            <span><strong data-roster-excluded>0</strong> Excluidos</span>
-            <span><strong data-roster-added>0</strong> Agregados</span>
-        </div>
-        <div class="sala-roster-empty-notice" role="status">
-            <p class="sala-roster-feedback" data-level="error">
-                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-                <span><strong>No hay alumnos incluidos</strong><br>Reincorpora o agrega al menos un alumno</span>
-            </p>
-        </div>
-    </div>
-    <div class="sala-roster-workspace">
-        <section class="sala-roster-list" aria-label="Alumnos de la clase">
-            <div class="sala-roster-list-toolbar">
-                <label class="sala-sr-only" for="buscarEnListaClase">Buscar por nombre o número de cuenta</label>
-                <div class="sala-roster-search">
-                    <input id="buscarEnListaClase" class="sala-form-control" type="search" placeholder="Buscar por nombre o cuenta" autocomplete="off" autofocus>
-                    <button type="button" data-clear-roster-search aria-label="Limpiar búsqueda en la lista" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-                </div>
-                <button class="sala-back-btn sala-roster-toggle" type="button" data-toggle-student-panel
-                        aria-expanded="false" aria-controls="panelAgregarAlumno">
-                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                    <span>Agregar alumno</span>
-                </button>
-            </div>
-            <div class="sala-roster-filters">
-                <div class="sala-roster-segments" role="group" aria-label="Filtrar alumnos">
-                    <button class="sala-back-btn" type="button" data-roster-filter="todos" aria-pressed="true">Todos</button>
-                    <button class="sala-back-btn" type="button" data-roster-filter="incluidos" aria-pressed="false">Incluidos</button>
-                    <button class="sala-back-btn" type="button" data-roster-filter="excluidos" aria-pressed="false">Excluidos</button>
-                </div>
-                <button class="sala-back-btn sala-roster-reset" type="button" data-reset-roster-filters>
-                    <i class="fa-solid fa-arrow-rotate-left" aria-hidden="true"></i> Limpiar filtros
-                </button>
-            </div>
-            <p class="sala-roster-feedback" data-roster-status role="status" hidden></p>
-            <ul data-roster-rows tabindex="0" aria-label="Registros de alumnos"></ul>
-        </section>
-        <aside class="sala-roster-add" id="panelAgregarAlumno" aria-labelledby="tituloAgregarAlumno" inert>
-            <div class="sala-roster-add-content">
-                <h3 id="tituloAgregarAlumno">Agregar alumno</h3>
-                <form data-add-student novalidate>
-                    <label for="cuentaAlumnoAdicional">Número de cuenta</label>
-                    <div class="sala-account-search-row">
-                        <div class="sala-roster-search">
-                            <input id="cuentaAlumnoAdicional" class="sala-form-control" inputmode="numeric" autocomplete="off" aria-describedby="avisoCuentaAlumno" required>
-                            <button type="button" data-clear-student-search aria-label="Limpiar número de cuenta" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-                        </div>
-                        <button class="sala-back-btn sala-roster-search-submit" type="submit" aria-label="Buscar alumno" title="Buscar alumno" disabled>
-                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                    <div class="sala-roster-feedback-slot">
-                        <p class="sala-roster-feedback" id="avisoCuentaAlumno" data-add-feedback role="status"></p>
-                    </div>
-                </form>
-                <p class="sala-roster-empty" data-student-empty>
-                    <i class="fa-regular fa-user" aria-hidden="true"></i>
-                    <span>Busca al alumno que deseas incorporar a esta clase</span>
-                </p>
-                <div class="sala-roster-result" data-student-result hidden>
-                    <strong data-student-name></strong>
-                    <span data-student-account></span>
-                    <button class="sala-back-btn" type="button" data-include-student>Incorporar alumno</button>
-                </div>
-            </div>
-        </aside>
-    </div>
-    <footer class="sala-form-actions sala-roster-footer">
-        <span class="sala-roster-pending" data-roster-pending role="status">Sin cambios pendientes</span>
-        <div class="sala-roster-footer-buttons">
-            <button class="sala-back-btn" type="button" data-cancel-roster>Cancelar</button>
-            <button class="sala-form-submit" type="button" data-apply-roster disabled>
-                <i class="fa-solid fa-check" aria-hidden="true"></i>
-                Aplicar cambios
-            </button>
-        </div>
-    </footer>
-</dialog>
-<script src="{% static 'inicio/js/sala_class_roster.js' %}?v=20261209-restablecer-clase"></script>
+{% include 'inicio/Sala_Computo/dialogo_lista_clase.html' %}
+<script src="{% static 'inicio/js/sala_class_roster.js' %}?v=20261210-cuenta-alumno"></script>
+<script src="{% static 'inicio/js/sala_class_name_tooltip.js' %}?v=20261210-tooltip-compartido"></script>
+<script src="{% static 'inicio/js/sala_class_leave.js' %}?v=20261210-salida-clase"></script>
 <script>
     (function() {
         const cuentaInput = document.querySelector('[data-docente-lookup]');
@@ -280,6 +157,10 @@
         if (!cuentaInput || !docenteInput || !nombreDocenteInput || !carreraSelect || !materiaSelect || !grupoSelect || !feedback) return;
         const listaClase = inicializarListaClase(grupoSelect);
         let cuentaConfirmada = cuentaInput.value.trim();
+
+        const actualizarTooltipNombre = inicializarTooltipsNombresClase([
+            carreraBusqueda, materiaBusqueda, nombreDocenteInput, grupoBusqueda,
+        ]);
 
         materiaSelect.required = false;
         materiaSelect.tabIndex = -1;
@@ -320,6 +201,7 @@
                         const cambio = select.value !== boton.dataset.value;
                         select.value = boton.dataset.value;
                         input.value = boton.textContent;
+                        actualizarTooltipNombre();
                         input.setCustomValidity('');
                         cerrar();
                         if (cambio) select.dispatchEvent(new Event('change', { bubbles: true }));
@@ -333,6 +215,7 @@
                     return option.value && option.value === select.value;
                 });
                 input.value = seleccion ? seleccion.textContent : '';
+                actualizarTooltipNombre();
                 filtrar();
             }
             function filtrar() {
@@ -405,6 +288,7 @@
                     if (cambio && !await listaClase.confirmarCambio('materia')) {
                         materiaBusqueda.value = materiaSelect.selectedOptions[0]?.textContent ?? '';
                         if (!materiaSelect.value) materiaBusqueda.value = '';
+                        actualizarTooltipNombre();
                         materiaBusqueda.setCustomValidity('');
                         return;
                     }
@@ -412,6 +296,7 @@
                     if (cambio) listaClase.descartarSeleccion();
                     materiaSelect.value = opcion.dataset.value;
                     materiaBusqueda.value = opcion.textContent;
+                    actualizarTooltipNombre();
                     materiaBusqueda.setCustomValidity('');
                     cerrarOpcionesMateria();
                 });
@@ -419,6 +304,7 @@
             });
             materiaBusqueda.disabled = materiaSelect.options.length < 2;
             materiaBusqueda.value = '';
+            actualizarTooltipNombre();
             materiaSelect.value = '';
             materiaBusqueda.placeholder = materiaBusqueda.disabled ? 'Primero busca al docente' : 'Busca una materia';
             filtrarOpcionesMateria();
@@ -542,10 +428,7 @@
             }
         }
 
-        cuentaInput.addEventListener('input', function() {
-            const soloNumeros = cuentaInput.value.replace(/[^0-9]/g, '');
-            if (cuentaInput.value !== soloNumeros) cuentaInput.value = soloNumeros;
-        });
+        prepararCuentaDocenteClase(cuentaInput);
 
         cuentaInput.addEventListener('change', async function() {
             const cuenta = cuentaInput.value.trim();
@@ -559,6 +442,7 @@
             ++solicitudCatalogos;
             docenteInput.value = '';
             nombreDocenteInput.value = '';
+            actualizarTooltipNombre();
             restaurarCarrerasDisponibles();
             carreraSelect.value = '';
             carreraConfirmada = '';
@@ -568,6 +452,13 @@
             if (!cuenta) {
                 cuentaInput.setCustomValidity('');
                 feedback.textContent = 'Busca al docente por su número de cuenta.';
+                return;
+            }
+
+            const errorCuenta = errorCuentaDocenteClase(cuentaInput);
+            if (errorCuenta) {
+                cuentaInput.setCustomValidity(errorCuenta);
+                feedback.textContent = errorCuenta;
                 return;
             }
 
@@ -586,6 +477,7 @@
                 }
 
                 nombreDocenteInput.value = resultado.nombre || '';
+                actualizarTooltipNombre();
                 docenteInput.value = resultado.persona_id;
                 cuentaInput.setCustomValidity('');
                 if (!resultado.carrera_id || !resultado.carrera) {
@@ -632,8 +524,7 @@
             cuentaInput, carreraSelect, materiaSelect, grupoSelect, carreraBusqueda, materiaBusqueda, grupoBusqueda,
             ...formulario.querySelectorAll('[data-calendar-value], input[type="time"], [name="dias_repeticion"]'),
         ];
-        const estadoFormulario = () => JSON.stringify(camposEditables.map(campo =>
-            campo.type === 'checkbox' ? campo.checked : campo.value.trim()));
+        const estadoFormulario = () => estadoFormularioClase(camposEditables);
         const fechasIniciales = {
             fecha: formulario.dataset.defaultStart ?? formulario.elements.fecha.value,
             fecha_fin_repeticion: formulario.dataset.defaultEnd ?? formulario.elements.fecha_fin_repeticion.value,
@@ -641,21 +532,8 @@
         let estadoInicial = formulario.hasAttribute('data-class-bound')
             ? JSON.stringify(camposEditables.map(campo => fechasIniciales[campo.name] ?? (campo.type === 'checkbox' ? false : '')))
             : estadoFormulario();
-        let enviando = false;
-        let salidaPendiente = false;
-
         function tieneCambios() {
             return estadoFormulario() !== estadoInicial || listaClase.tieneCambios();
-        }
-
-        function advertirSalida(event) {
-            event.preventDefault();
-            event.returnValue = '';
-        }
-
-        function actualizarProteccion() {
-            if (!enviando && tieneCambios()) window.addEventListener('beforeunload', advertirSalida);
-            else window.removeEventListener('beforeunload', advertirSalida);
         }
 
         function descartarDatos() {
@@ -664,6 +542,7 @@
             formulario.reset();
             cuentaInput.value = cuentaConfirmada = '';
             docenteInput.value = nombreDocenteInput.value = '';
+            actualizarTooltipNombre();
             restaurarCarrerasDisponibles();
             carreraSelect.value = carreraConfirmada = '';
             actualizarCarrera();
@@ -681,23 +560,18 @@
             formulario.querySelectorAll('[data-calendar-value], input[type="time"]').forEach(campo =>
                 campo.dispatchEvent(new Event('change', { bubbles: true })));
             estadoInicial = estadoFormulario();
-            actualizarProteccion();
         }
 
-        window.protegerSalidaAgendarClase = async function(salir) {
-            if (salidaPendiente) return;
-            if (tieneCambios()) {
-                salidaPendiente = true;
-                const descartar = await window.confirmarAccion(
-                    'Se perderán los datos de la clase y las modificaciones realizadas en la lista de alumnos.',
-                    { title: '¿Descartar los cambios?', cancelText: 'Seguir editando', acceptText: 'Descartar y salir', danger: true }
-                ).catch(() => false);
-                salidaPendiente = false;
-                if (!descartar) return;
-                descartarDatos();
-            }
-            salir();
-        };
+        window.protegerSalidaAgendarClase = prepararProteccionSalidaClase(formulario, {
+            tieneCambios,
+            mensaje: 'Se perderán los datos de la clase y las modificaciones realizadas en la lista de alumnos.',
+            alDescartar: descartarDatos,
+            alEnviar: () => recordarVistaAgendarClase(false),
+            alVolver: () => {
+                if (document.body.classList.contains('sala-class-form-active')) recordarVistaAgendarClase(true);
+            },
+            eventosAdicionales: ['sala-roster-change'],
+        });
 
         document.querySelector('.header-action--home')?.addEventListener('click', function(event) {
             if (!document.body.classList.contains('sala-class-form-active') || event.defaultPrevented ||
@@ -710,22 +584,6 @@
             });
         });
 
-        formulario.addEventListener('input', actualizarProteccion);
-        formulario.addEventListener('change', actualizarProteccion);
-        formulario.addEventListener('sala-roster-change', actualizarProteccion);
-        formulario.addEventListener('submit', function(event) {
-            if (event.defaultPrevented) return;
-            enviando = true;
-            actualizarProteccion();
-            recordarVistaAgendarClase(false);
-        });
-        window.addEventListener('pageshow', function(event) {
-            if (!event.persisted) return;
-            enviando = false;
-            if (document.body.classList.contains('sala-class-form-active')) recordarVistaAgendarClase(true);
-            actualizarProteccion();
-        });
-        actualizarProteccion();
     })();
 </script>
 
@@ -743,27 +601,12 @@
 
         const indicadorModalidad = document.querySelector('[data-class-modality]');
         const formularioClase = document.querySelector('[aria-labelledby="claseFormTitle"] form');
-        const milisegundosPorDia = 86400000;
-
-        function fechaUtc(valor) {
-            const fecha = new Date(valor + 'T00:00:00Z');
-            return Number.isFinite(fecha.getTime()) && fecha.toISOString().slice(0, 10) === valor
-                ? fecha.getTime() : NaN;
-        }
-
         function actualizarModalidadClase() {
-            const inicio = fechaUtc(formularioClase.elements.fecha.value);
-            const fin = fechaUtc(formularioClase.elements.fecha_fin_repeticion.value);
+            const inicio = fechaUtcClase(formularioClase.elements.fecha.value);
+            const fin = fechaUtcClase(formularioClase.elements.fecha_fin_repeticion.value);
             const dias = new Set(Array.from(formularioClase.querySelectorAll('[name="dias_repeticion"]:checked'),
                 campo => Number(campo.value)));
-            let sesiones = 0;
-            if (dias.size) {
-                // Django numera los días desde el lunes. Se recorren fechas UTC para evitar cambios de hora.
-                for (let fecha = inicio; fecha <= fin && sesiones < 2; fecha += milisegundosPorDia) {
-                    const dia = (new Date(fecha).getUTCDay() + 6) % 7;
-                    if (dias.has(dia)) sesiones++;
-                }
-            }
+            const sesiones = diasEnPeriodoClase(inicio, fin, dias, 2);
             indicadorModalidad.hidden = sesiones === 0;
             indicadorModalidad.classList.toggle('is-recurrent', sesiones === 2);
             const modalidad = sesiones === 0 ? '' : sesiones === 1 ? 'Clase regular' : 'Clase recurrente';
@@ -836,7 +679,6 @@
             popover.id = input.id + '-calendar-popover';
             picker.dataset.calendarPopoverId = popover.id;
             trigger.setAttribute('aria-controls', popover.id);
-            const fieldName = input.name;
             let visibleMonth = parseDate(input.value) || new Date();
             visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1);
 
@@ -864,12 +706,7 @@
 
             function minimumDate() {
                 if (picker.hasAttribute('data-allow-past')) return null;
-                const today = new Date();
-                today.setHours(0, 0, 0, 0);
-                if (fieldName !== 'fecha_fin_repeticion') return today;
-
-                const startDate = parseDate(picker.closest('form').querySelector('input[name="fecha"]').value);
-                return startDate && startDate > today ? startDate : today;
+                return parseDate(fechaMinimaClase(input));
             }
 
             function renderCalendar() {

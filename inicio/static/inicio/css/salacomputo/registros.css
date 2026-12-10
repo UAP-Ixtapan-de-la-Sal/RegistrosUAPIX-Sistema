@@ -1235,6 +1235,173 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     background: #edf3e9;
 }
 
+.registros-scheduled-preview [hidden] {
+    display: none;
+}
+
+.registros-scheduled-preview-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem .65rem;
+    margin-block: .4rem;
+}
+
+.registros-scheduled-preview-tools > label {
+    flex: 1 1 14rem;
+    min-inline-size: 0;
+}
+
+.registros-scheduled-preview-tools .sala-roster-segments {
+    flex-wrap: wrap;
+}
+
+.registros-scheduled-preview-tools .sala-roster-segments [aria-pressed="true"] {
+    border-color: var(--color-green-hover);
+    background: var(--color-green-hover);
+    color: #fff;
+}
+
+.registros-scheduled-preview [data-preview-toggle-add] {
+    margin-inline-start: auto;
+}
+
+.registros-scheduled-preview .sala-roster-counts {
+    padding: .4rem;
+    background: transparent;
+    border: 0;
+}
+
+.registros-scheduled-preview .registros-table {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.registros-scheduled-preview .registros-table-wrap {
+    max-block-size: clamp(10rem, 38dvh, 26rem);
+}
+
+.registros-scheduled-preview .registros-table :is(th, td) {
+    padding: clamp(.3rem, 1vw, .65rem);
+}
+
+.registros-scheduled-preview .registros-table .registros-equipment-select {
+    width: 100%;
+    min-width: 0;
+}
+
+.registros-scheduled-preview .registros-equipment-select:disabled {
+    background: #eef0ed;
+    color: #4f5d52;
+    opacity: 1;
+}
+
+.registros-scheduled-preview [data-preview-attendance] {
+    inline-size: 1.2rem;
+    block-size: 1.2rem;
+    margin: 0;
+    accent-color: var(--color-green);
+    cursor: pointer;
+}
+
+.registros-scheduled-preview .registros-table :is(th, td):nth-child(3) {
+    text-align: center;
+}
+
+.registros-scheduled-preview .registros-table tr:has([data-preview-attendance]:checked) {
+    background: #edf4ed;
+}
+
+.registros-scheduled-preview .registros-table tbody tr {
+    transition: background-color .18s ease, opacity .16s ease, display .16s allow-discrete;
+}
+
+.registros-scheduled-preview .registros-table tbody tr[hidden] {
+    opacity: 0;
+}
+
+.registros-scheduled-preview [data-preview-added]:not([hidden]) {
+    display: inline-block;
+    padding: .15rem .45rem;
+    border-radius: .35rem;
+    background: #f6e8c7;
+    color: #765516;
+}
+
+.sala-toast-text .registros-attendance-undo {
+    margin-block-start: .35rem;
+}
+
+.app-confirm-dialog.registros-attendance-review {
+    inline-size: min(36rem, calc(100% - 1rem));
+    max-block-size: calc(100dvh - 1rem);
+    overflow: auto;
+}
+
+.registros-attendance-review [data-preview-review-rows] {
+    display: grid;
+    gap: .35rem;
+    max-block-size: min(40dvh, 18rem);
+    overflow: auto;
+    padding: 0;
+    list-style: none;
+    text-align: start;
+}
+
+.registros-attendance-review [data-preview-review-rows] li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: .3rem .65rem;
+    padding: .4rem;
+    border-block-end: 1px solid #dce4dc;
+    overflow-wrap: anywhere;
+}
+
+.registros-attendance-review .app-confirm-actions {
+    flex-wrap: wrap;
+    margin-block-start: .65rem;
+}
+
+.registros-attendance-review .app-confirm-accept:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.registros-scheduled-preview [data-preview-remove] {
+    margin-block-start: .2rem;
+    text-align: start;
+}
+
+.registros-preview-result-actions {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: .45rem;
+}
+
+.registros-scheduled-preview [data-preview-search] input[aria-invalid="true"] {
+    border-color: #b43d3d;
+}
+
+@media (max-width: 600px) {
+    .registros-scheduled-preview .registros-table {
+        table-layout: fixed;
+    }
+
+    .registros-scheduled-preview .registros-table th:nth-child(1) {
+        width: 19%;
+    }
+
+    .registros-scheduled-preview .registros-table th:nth-child(3) {
+        width: 17%;
+    }
+
+    .registros-scheduled-preview .registros-table th:nth-child(4) {
+        width: 27%;
+    }
+}
+
 .registros-class-attendance [data-class-feedback] {
     margin: 12px;
     padding: 8px 12px;

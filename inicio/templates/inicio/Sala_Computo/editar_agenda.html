@@ -2,15 +2,19 @@
 {% load static %}
 
 {% block title %}{{ titulo }} | Sala de Cómputo{% endblock %}
-{% block body_class %}sala-computo-body sala-edit-booking-body{% endblock %}
+{% block body_class %}sala-computo-body sala-edit-booking-body{% if tipo_edicion != 'evento' %} sala-edit-class-body{% endif %}{% endblock %}
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261127-reloj-estilo">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261210-confirmacion-edicion">
 {% include 'inicio/Sala_Computo/toast_assets.html' %}
 <script src="{% static 'inicio/js/sala_time_picker.js' %}?v=20261127-reloj-estilo" defer></script>
+{% if tipo_edicion != 'evento' %}<script src="{% static 'inicio/js/sala_class_validation.js' %}?v=20261210-cuenta-docente"></script>{% endif %}
 {% endblock %}
 
 {% block content %}
 {% include 'inicio/Sala_Computo/toasts.html' %}
+{% if tipo_edicion != 'evento' and form.is_bound and form.errors %}
+<span hidden data-sala-toast-level="error" data-sala-toast-message="Revisa los campos señalados y vuelve a guardar los cambios."></span>
+{% endif %}
 <section class="sala-computo-page sala-agenda-page sala-edit-booking-page"
     data-edit-type="{{ tipo_edicion }}"
     data-series-edit-url="{% if editar_serie_url %}{{ editar_serie_url }}{% else %}{% url 'editar_serie_clase_agendada' %}{% endif %}"
@@ -44,8 +48,8 @@
         </div>
         {% endif %}
 
-        <form class="sala-registration-form sala-edit-registration-form" method="post" data-confirm-submit data-confirm-action="guardar los cambios"
-            {% if tipo_edicion == 'serie_clase' %}data-confirm-title="Confirmar cambios en toda la serie" data-confirm-accept-text="Actualizar serie" data-confirm-message="Los cambios se aplicarán a las {{ clases_serie_total }} sesiones de esta serie. También se crearán o quitarán fechas según el periodo y los días que elijas. ¿Deseas continuar?"{% else %}data-confirm-message="¿Confirmas que deseas guardar los cambios de esta reservación?"{% endif %}>
+        <form class="sala-registration-form sala-edit-registration-form" method="post" data-confirm-submit data-confirm-action="guardar los cambios"{% if tipo_edicion != 'evento' %} data-confirm-cancel-focus{% endif %}
+            {% if tipo_edicion == 'serie_clase' %}data-confirm-title="Confirmar cambios en toda la serie" data-confirm-accept-text="Actualizar serie" data-confirm-message="Los cambios se aplicarán a las {{ clases_serie_total }} sesiones de esta serie. También se crearán o quitarán fechas según el periodo y los días que elijas. ¿Deseas continuar?"{% elif tipo_edicion == 'clase' %}data-confirm-title="Confirmar cambios en esta sesión" data-confirm-message="¿Confirmas que deseas guardar los cambios solo para la sesión del {{ fecha_sesion_seleccionada|date:'d/m/Y' }}?"{% else %}data-confirm-message="¿Confirmas que deseas guardar los cambios de esta reservación?"{% endif %}>
             {% csrf_token %}
             {% if tipo_edicion == 'serie_clase' %}<input type="hidden" name="clases_ids" value="{{ clases_serie_ids }}">{% endif %}
             {% if tipo_edicion == 'clase' or tipo_edicion == 'serie_clase' %}
@@ -63,14 +67,21 @@
             <input type="hidden" name="sesion_clase_id" value="{{ sesion_clase_id }}">
             {% endif %}
             {% if tipo_edicion == 'evento' %}<aside class="sala-edit-form-notice" role="note">Al guardar, se actualizarán los datos de este evento. Revisa la fecha y el horario antes de confirmar.</aside>{% endif %}
-            {% if tipo_edicion == 'clase' or tipo_edicion == 'serie_clase' %}<div class="sala-class-type-badge">Tipo: Clase regular</div>{% endif %}
             {% if form.non_field_errors %}<div class="sala-form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            {% if tipo_edicion != 'evento' %}
+            <div class="sala-class-panels">
+            <section class="sala-class-panel sala-class-data" aria-labelledby="tituloDatosClase">
+                <h2 class="sala-class-panel-heading" id="tituloDatosClase"><i class="fa-regular fa-calendar" aria-hidden="true"></i> Datos de la clase</h2>
+            {% endif %}
             <div class="sala-form-grid">
                 {% for field in form %}
                     {% if field.name == 'fecha' or field.name == 'fecha_fin_repeticion' %}
+                    {% if field.name == 'fecha' and tipo_edicion != 'evento' %}
+                    <div class="sala-edit-schedule-divider" aria-hidden="true"></div>
+                    {% endif %}
                     <div class="sala-form-field{% if field.errors %} has-error{% endif %}">
                         <label class="sala-form-label" for="{{ field.id_for_label }}-trigger">{% if field.name == 'fecha' %}{% if tipo_edicion == 'evento' %}Fecha{% elif tipo_edicion == 'clase' %}Fecha de la sesión{% else %}Fecha de inicio{% endif %}{% else %}Repetir hasta{% endif %}</label>
-                        <div class="sala-custom-date-picker" data-sala-date-picker>
+                        <div class="sala-custom-date-picker" data-sala-date-picker{% if tipo_edicion != 'evento' %} data-sala-class-date{% endif %}>
                             {{ field }}
                             <button id="{{ field.id_for_label }}-trigger" class="sala-date-trigger" type="button" aria-label="Elegir {{ field.label|lower }}" aria-haspopup="dialog" aria-expanded="false" data-sala-date-trigger>
                                 <span data-sala-date-label></span><i class="fa-regular fa-calendar" aria-hidden="true"></i>
@@ -86,54 +97,62 @@
                                 <div class="sala-calendar-footer"><button type="button" data-sala-date-today>Hoy</button></div>
                             </div>
                         </div>
-                        {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
+                        {% for error in field.errors %}<span class="sala-field-error" data-edit-server-error>{{ error }}</span>{% endfor %}
+                        {% if tipo_edicion != 'evento' %}<span class="sala-field-error" data-edit-client-error data-edit-schedule-name="{{ field.name }}" hidden></span>{% endif %}
                     </div>
                     {% elif field.is_hidden %}
                     {{ field }}
-                    {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
+                    {% if field.name != 'docente_id' %}{% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}{% endif %}
                     {% elif field.name == 'hora_inicio' or field.name == 'hora_fin' %}
-                    {% if field.name == 'hora_inicio' and tipo_edicion == 'clase' %}
-                    <div class="sala-form-field sala-series-only-field">
-                        <label class="sala-form-label" for="fechaFinSerie">Repetir hasta (Solo serie)</label>
-                        <input id="fechaFinSerie" class="sala-form-control" type="text" value="{{ fecha_fin_serie|date:'d/m/Y' }}" disabled>
-                    </div>
-                    {% endif %}
-                    <div class="sala-form-field{% if field.errors %} has-error{% endif %}">
+                    <div class="sala-form-field{% if field.name == 'hora_inicio' %} sala-edit-time-start{% endif %}{% if field.errors %} has-error{% endif %}">
                         <span class="sala-form-label">{{ field.label }}</span>
                         <div class="sala-time-picker" data-time-picker>
                             {{ field }}
                             {% include 'inicio/Sala_Computo/selector_hora.html' with titulo=field.label only %}
                         </div>
-                        <span class="sala-field-error" data-time-error hidden>Selecciona una hora.</span>
-                        {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
+                        <span class="sala-field-error" data-time-error{% if tipo_edicion != 'evento' %} data-edit-client-error data-edit-schedule-name="{{ field.name }}"{% endif %} hidden>Selecciona una hora.</span>
+                        {% for error in field.errors %}<span class="sala-field-error" data-edit-server-error>{{ error }}</span>{% endfor %}
                     </div>
                     {% elif field.name == 'carrera' or field.name == 'grupo' or field.name == 'materia' %}
-                    <div class="sala-form-field{% if field.errors %} has-error{% endif %}">
+                    <div class="sala-form-field{% if field.name == 'carrera' %} sala-class-career{% endif %}{% if field.errors %} has-error{% endif %}">
                         <label for="{{ field.name }}Busqueda">{{ field.label }}</label>
                         <div class="sala-search-select" data-search-select{% if field.name == 'materia' %} data-materia-search-select{% endif %}>
-                            <input id="{{ field.name }}Busqueda" class="sala-form-control" type="search" placeholder="Busca {{ field.label|lower }}" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ field.name }}Opciones">
+                            <div class="sala-roster-search sala-edit-catalog-search">
+                                <input id="{{ field.name }}Busqueda" class="sala-form-control" type="search" placeholder="Busca {{ field.label|lower }}" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ field.name }}Opciones">
+                                <button type="button" data-edit-clear-search aria-label="Limpiar {{ field.label|lower }}" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                            </div>
                             <div id="{{ field.name }}Opciones" class="sala-search-select-options" role="listbox" hidden></div>
                         </div>
                         <div hidden aria-hidden="true">{{ field }}</div>
-                        {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
+                        {% for error in field.errors %}<span class="sala-field-error" data-edit-server-error>{{ error }}</span>{% endfor %}
+                        <span class="sala-field-error" data-edit-client-error data-required-message="Selecciona {% if field.name == 'grupo' %}un grupo{% else %}una {{ field.label|lower }}{% endif %}." hidden></span>
                     </div>
                     {% elif field.name == 'numero_cuenta_docente' %}
-                    <div class="sala-form-field sala-teacher-lookup-field sala-teacher-account-field{% if field.errors %} has-error{% endif %}">
-                        {{ field.label_tag }}
-                        <div class="sala-account-search-row">{{ field }}<button class="sala-search-teacher-btn" type="button" data-buscar-docente aria-label="Buscar docente" title="Buscar docente"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button></div>
-                        <span class="sala-field-hint" id="docenteLookupFeedback" role="status" aria-live="polite">Verifica el número de cuenta del docente.</span>
-                        {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
-                    </div>
-                    <div class="sala-form-field sala-teacher-name-field">
-                        <label for="docenteNombre">Nombre del docente</label>
-                        <input id="docenteNombre" class="sala-form-control" type="text" data-docente-name readonly value="{{ form.initial.nombre_docente|default:'' }}" placeholder="Se completará al buscar por cuenta" aria-live="polite">
+                    <div class="sala-edit-teacher-fields">
+                        <div class="sala-form-field sala-teacher-lookup-field sala-teacher-account-field{% if field.errors or form.docente_id.errors %} has-error{% endif %}">
+                            {{ field.label_tag }}
+                            <div class="sala-account-search-row">{{ field }}<button class="sala-search-teacher-btn" type="button" data-buscar-docente aria-label="Buscar docente" title="Buscar docente"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button></div>
+                            <div class="sala-edit-teacher-feedback">
+                                <span class="sala-field-hint" id="docenteLookupFeedback" role="status" aria-live="polite">Verifica el número de cuenta del docente.</span>
+                                {% for error in field.errors %}<span class="sala-field-error" data-edit-server-error>{{ error }}</span>{% endfor %}
+                                {% for error in form.docente_id.errors %}<span class="sala-field-error" data-edit-server-error>{{ error }}</span>{% endfor %}
+                                <span class="sala-field-error" data-edit-client-error hidden></span>
+                            </div>
+                        </div>
+                        <div class="sala-form-field sala-teacher-name-field">
+                            <label for="docenteNombre">Nombre del docente</label>
+                            <input id="docenteNombre" class="sala-form-control" type="text" data-docente-name readonly value="{% if form.numero_cuenta_docente.value == form.initial.numero_cuenta_docente %}{{ form.initial.nombre_docente|default:'' }}{% endif %}" placeholder="Se completará al buscar por cuenta" aria-live="polite">
+                        </div>
                     </div>
                     {% elif field.name == 'dias_repeticion' %}
                     <fieldset class="sala-form-field sala-weekday-field{% if field.errors %} has-error{% endif %}">
                         <legend class="sala-form-label">{{ field.label }}</legend>
-                        <p class="sala-field-hint">La clase se reservará cada semana en los días seleccionados.</p>
-                        <div class="sala-weekday-options">{% for checkbox in field %}<label class="sala-weekday-option">{{ checkbox.tag }}<span>{{ checkbox.choice_label }}</span></label>{% endfor %}</div>
-                        {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
+                        <div class="sala-class-weekday-content">
+                            <div class="sala-weekday-options">{% for checkbox in field %}<label class="sala-weekday-option">{{ checkbox.tag }}<span>{{ checkbox.choice_label }}</span></label>{% endfor %}</div>
+                            <p class="sala-field-hint">La clase se reservará cada semana en los días seleccionados.</p>
+                        </div>
+                        {% for error in field.errors %}<span class="sala-field-error" data-edit-server-error>{{ error }}</span>{% endfor %}
+                        <span class="sala-field-error" data-edit-client-error data-edit-schedule-name="{{ field.name }}" hidden></span>
                     </fieldset>
                     {% elif field.name == 'pertenece_al_plantel' %}
                     <div class="sala-form-field{% if field.errors %} has-error{% endif %}">{{ field.label_tag }}{{ field }}{% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}</div>
@@ -151,34 +170,134 @@
                     <div class="sala-form-field{% if field.errors %} has-error{% endif %}">{{ field.label_tag }}{{ field }}{% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}</div>
                     {% endif %}
                 {% endfor %}
-                {% if tipo_edicion == 'clase' %}
-                <fieldset class="sala-form-field sala-weekday-field sala-series-only-field">
-                    <legend>Días de clase (Solo serie)</legend>
-                    <div class="sala-weekday-options">
-                        {% for dia, etiqueta in dias_serie_opciones %}
-                        <label class="sala-weekday-option is-disabled"><input type="checkbox" disabled{% if dia in dias_serie %} checked{% endif %}><span>{{ etiqueta }}</span></label>
-                        {% endfor %}
-                    </div>
-                </fieldset>
-                {% endif %}
             </div>
-            <div class="sala-form-actions">
+            {% if tipo_edicion != 'evento' %}
+            </section>
+            {% include 'inicio/Sala_Computo/resumen_lista_clase.html' with editar_lista=True %}
+            </div>
+            {% endif %}
+            <div class="sala-form-actions{% if tipo_edicion != 'evento' %} sala-class-registration-actions{% endif %}">
                 <a class="sala-agenda-edit sala-edit-cancel" href="{% url 'agenda_programada_sala' %}">Cancelar</a>
                 <button class="sala-form-submit" type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar cambios</button>
             </div>
         </form>
     </section>
 </section>
-
+{% if tipo_edicion != 'evento' %}
+{% include 'inicio/Sala_Computo/dialogo_lista_clase.html' with editar_lista=True %}
+{% if form.is_bound %}{{ form.initial|json_script:"salaEditarClaseInicial" }}{% endif %}
+{% endif %}
 {% endblock %}
 
 {% block extra_js %}
+{% if tipo_edicion != 'evento' %}
+<script src="{% static 'inicio/js/sala_class_name_tooltip.js' %}?v=20261210-tooltip-compartido"></script>
+<script src="{% static 'inicio/js/sala_class_leave.js' %}?v=20261210-salida-clase"></script>
+{% endif %}
 <script>
 (function() {
     const page = document.querySelector('.sala-edit-booking-page');
     if (!page) return;
     const form = page.querySelector('form');
     const type = page.dataset.editType;
+    const esClase = type === 'clase' || type === 'serie_clase';
+    const actualizarTooltipNombre = esClase ? inicializarTooltipsNombresClase([
+        document.getElementById('carreraBusqueda'),
+        document.getElementById('materiaBusqueda'),
+        form.querySelector('[data-docente-name]'),
+        document.getElementById('grupoBusqueda'),
+    ]) : null;
+    let erroresCuentaDocente;
+    const camposProgramacion = new Map();
+    let programacionValidada = false;
+
+    if (esClase) {
+        for (const campo of form.querySelectorAll('.sala-class-data .sala-form-field')) {
+            const control = campo.querySelector('[data-docente-lookup], [role="combobox"], [data-sala-date-trigger], [data-time-trigger]')
+                || (campo.matches('fieldset') ? campo : null);
+            const erroresServidor = [...campo.querySelectorAll('[data-edit-server-error]')];
+            const errorCliente = campo.querySelector('[data-edit-client-error]');
+            const nombreProgramacion = errorCliente?.dataset.editScheduleName;
+            if (!control || (!erroresServidor.length && !errorCliente)) continue;
+
+            const errores = errorCliente ? [...erroresServidor, errorCliente] : erroresServidor;
+            const idCampo = control.id || campo.querySelector('input[id]')?.id || 'editar-dias-clase';
+            errores.forEach((error, index) => { error.id = idCampo + '-error-' + (index + 1); });
+
+            function actualizarEstado() {
+                const activos = errores.filter(error => !error.hidden);
+                campo.classList.toggle('has-error', activos.length > 0);
+                if (activos.length) {
+                    control.setAttribute('aria-invalid', 'true');
+                    control.setAttribute('aria-errormessage', activos.map(error => error.id).join(' '));
+                } else {
+                    control.removeAttribute('aria-invalid');
+                    control.removeAttribute('aria-errormessage');
+                }
+            }
+
+            function presentarMensaje(mensaje) {
+                if (!errorCliente) return;
+                errorCliente.textContent = mensaje;
+                errorCliente.hidden = !mensaje || erroresServidor.some(error => !error.hidden && error.textContent === mensaje);
+                actualizarEstado();
+            }
+
+            function presentarValidez() {
+                const obligatorio = control.validity?.valueMissing ? errorCliente?.dataset.requiredMessage : '';
+                presentarMensaje(obligatorio || control.validationMessage);
+            }
+
+            function alModificarCampo() {
+                erroresServidor.forEach(error => { error.hidden = true; });
+                if (!nombreProgramacion && errorCliente && !errorCliente.hidden) presentarValidez();
+                else actualizarEstado();
+            }
+
+            campo.addEventListener('input', alModificarCampo);
+            campo.addEventListener('change', alModificarCampo);
+            control.addEventListener('invalid', presentarValidez);
+            if (control.matches('[role="combobox"]')) {
+                const buscador = control.closest('[data-search-select]');
+                buscador.addEventListener('focusout', evento => {
+                    if (buscador.contains(evento.relatedTarget)) return;
+                    if (control.validity.customError) presentarValidez();
+                });
+            }
+            if (control.matches('[data-docente-lookup]')) {
+                erroresCuentaDocente = { presentarValidez, alModificarCampo };
+            }
+            if (nombreProgramacion) camposProgramacion.set(nombreProgramacion, { control, presentarMensaje });
+            actualizarEstado();
+        }
+
+        function presentarErroresProgramacion() {
+            const errores = erroresProgramacionClase(form, { recurrencia: type === 'serie_clase' });
+            for (const [nombre, campo] of camposProgramacion) {
+                campo.presentarMensaje(errores.get(nombre) || '');
+            }
+            return errores.keys().next().value;
+        }
+
+        window.validarHorasSala = formulario => {
+            if (formulario !== form) return true;
+            programacionValidada = true;
+            const primerError = camposProgramacion.get(presentarErroresProgramacion());
+            if (!primerError) return true;
+            const control = primerError.control;
+            const objetivo = control.matches('fieldset') ? control.querySelector('input:enabled') : control;
+            objetivo?.focus();
+            if (objetivo?.matches('[data-sala-date-trigger], [data-time-trigger]') &&
+                objetivo.getAttribute('aria-expanded') !== 'true') objetivo.click();
+            return false;
+        };
+
+        form.addEventListener('change', evento => {
+            if (programacionValidada && camposProgramacion.has(evento.target.name)) {
+                queueMicrotask(presentarErroresProgramacion);
+            }
+        });
+    }
 
     function initSearch(select, input, list) {
         if (!select || !input || !list) return;
@@ -186,19 +305,41 @@
         select.required = false;
         select.tabIndex = -1;
         select.setAttribute('aria-hidden', 'true');
-        function render() {
+        const buscador = input.closest('[data-search-select]');
+        const limpiar = buscador.querySelector('[data-edit-clear-search]');
+        function actualizarLimpieza() {
+            limpiar.hidden = !input.value || input.disabled;
+        }
+        function cerrar() {
+            list.hidden = true;
+            input.setAttribute('aria-expanded', 'false');
+        }
+        function render(actualizarEstado = false) {
+            const valorAnterior = input.value;
             list.replaceChildren();
             Array.from(select.options).filter(o => o.value).forEach(option => {
                 const item = document.createElement('button');
                 item.type = 'button'; item.className = 'sala-search-select-option'; item.setAttribute('role', 'option');
                 item.dataset.value = option.value; item.textContent = option.textContent;
                 item.addEventListener('mousedown', e => e.preventDefault());
-                item.addEventListener('click', () => { select.value = item.dataset.value; input.value = item.textContent; input.setCustomValidity(''); list.hidden = true; input.setAttribute('aria-expanded', 'false'); select.dispatchEvent(new Event('change', {bubbles:true})); });
+                item.addEventListener('click', () => {
+                    select.value = item.dataset.value;
+                    input.value = item.textContent;
+                    actualizarLimpieza();
+                    actualizarTooltipNombre?.();
+                    input.setCustomValidity('');
+                    cerrar();
+                    select.dispatchEvent(new Event('change', {bubbles:true}));
+                });
                 list.appendChild(item);
             });
             const selected = select.selectedOptions[0];
             input.value = selected && selected.value ? selected.textContent : '';
+            input.setCustomValidity('');
+            actualizarLimpieza();
+            actualizarTooltipNombre?.();
             filter();
+            if (actualizarEstado && valorAnterior !== input.value) input.dispatchEvent(new Event('change', { bubbles: true }));
         }
         function filter() {
             const q = input.value.trim().toLocaleLowerCase(); let count = 0;
@@ -208,16 +349,49 @@
             empty.hidden = count > 0;
         }
         input.addEventListener('focus', () => { list.hidden = false; input.setAttribute('aria-expanded','true'); filter(); });
-        input.addEventListener('input', () => { list.hidden = false; input.setAttribute('aria-expanded','true'); filter(); const match = Array.from(select.options).find(o => o.value && o.textContent === input.value); select.value = match ? match.value : ''; input.setCustomValidity(input.value && !match ? 'Selecciona una opción de la lista.' : ''); });
-        input.addEventListener('keydown', e => { if (e.key === 'Escape') { list.hidden = true; input.setAttribute('aria-expanded','false'); } if (e.key === 'Enter' && !list.hidden) { const first = list.querySelector('[role="option"]:not([hidden])'); if (first) { e.preventDefault(); first.click(); } } });
+        input.addEventListener('input', () => {
+            list.hidden = false;
+            input.setAttribute('aria-expanded', 'true');
+            filter();
+            const match = Array.from(select.options).find(o => o.value && o.textContent === input.value);
+            select.value = match ? match.value : '';
+            input.setCustomValidity(input.value && !match ? 'Selecciona una opción de la lista.' : '');
+            actualizarLimpieza();
+        });
+        limpiar.addEventListener('click', () => {
+            input.value = '';
+            input.focus();
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        input.addEventListener('keydown', e => {
+            if (e.key === 'Escape') cerrar();
+            if (e.key === 'ArrowDown' && list.hidden) {
+                list.hidden = false;
+                input.setAttribute('aria-expanded', 'true');
+                filter();
+            }
+            if (e.key === 'Enter' && !list.hidden) {
+                const first = list.querySelector('[role="option"]:not([hidden])');
+                if (first) {
+                    e.preventDefault();
+                    first.click();
+                }
+            }
+        });
+        document.addEventListener('click', event => {
+            if (!buscador.contains(event.target)) cerrar();
+        });
+        buscador.addEventListener('focusout', event => {
+            if (!buscador.contains(event.relatedTarget)) cerrar();
+        });
         select.dataset.editSearchReady = 'true';
-        select.refreshEditSearch = render;
+        select.refreshEditSearch = () => render(true);
         render();
     }
 
     ['carrera','materia','grupo'].forEach(name => initSearch(form.querySelector('[name="'+name+'"]'), document.getElementById(name+'Busqueda'), document.getElementById(name+'Opciones')));
 
-    if (type === 'clase' || type === 'serie_clase') {
+    if (esClase) {
         const account = form.querySelector('[data-docente-lookup]');
         const lookupButton = form.querySelector('[data-buscar-docente]');
         const docenteId = form.querySelector('[data-docente-id]');
@@ -226,8 +400,24 @@
         const subject = form.querySelector('[data-materia-select]');
         const group = form.querySelector('[data-grupo-select]');
         const feedback = document.getElementById('docenteLookupFeedback');
+        const lookupIcon = lookupButton.querySelector('i');
+        prepararCuentaDocenteClase(account);
         let lookupToken = 0;
         const careersAvailable = Array.from(career.options).filter(option => option.value).map(option => [option.textContent, option.value]);
+
+        function mostrarEstadoDocente(mensaje, estado = 'info', errorDeCuenta = false) {
+            feedback.textContent = errorDeCuenta ? '' : mensaje;
+            feedback.dataset.editLookupState = estado;
+            const cargando = estado === 'loading';
+            lookupButton.setAttribute('aria-busy', String(cargando));
+            lookupIcon.classList.toggle('fa-magnifying-glass', !cargando);
+            lookupIcon.classList.toggle('fa-spinner', cargando);
+            lookupIcon.classList.toggle('fa-spin', cargando);
+            if (errorDeCuenta) erroresCuentaDocente?.presentarValidez();
+            if (estado === 'success' || estado === 'error' || estado === 'warning') {
+                window.salaToast?.(estado, mensaje, estado === 'success' ? 'Docente encontrado' : 'Búsqueda de docente');
+            }
+        }
         function resetTeacherCatalogs() {
             career.replaceChildren(new Option('Selecciona la carrera', ''), ...careersAvailable.map(item => new Option(item[0], item[1])));
             subject.replaceChildren(new Option('Primero busca al docente', ''));
@@ -237,39 +427,63 @@
         async function loadCatalogs(token) {
             const number = account.value.trim(), careerId = career.value;
             if (!number || !careerId) return;
-            feedback.textContent = 'Cargando materias y grupos...';
+            mostrarEstadoDocente('Cargando materias y grupos…', 'loading');
             try {
                 const url = new URL(page.dataset.catalogosUrl, location.origin); url.searchParams.set('cuenta', number); url.searchParams.set('carrera', careerId); url.searchParams.set('allow_other_career', '1');
                 const response = await fetch(url, {headers:{'X-Requested-With':'XMLHttpRequest'}}); const data = await response.json();
                 if (token !== lookupToken) return;
-                if (!response.ok) { feedback.textContent = data.error || 'No se pudieron cargar las materias y grupos.'; return; }
+                if (!response.ok) { mostrarEstadoDocente(data.error || 'No se pudieron cargar las materias y grupos.', 'error'); return; }
                 subject.replaceChildren(new Option('Selecciona la materia','')); data.materias.forEach(x => subject.add(new Option(x.nombre,x.id)));
                 group.replaceChildren(new Option('Selecciona el grupo','')); data.grupos.forEach(x => group.add(new Option(x.nombre,x.id)));
                 subject.refreshEditSearch(); group.refreshEditSearch();
-                feedback.textContent = 'Docente, carrera, materias y grupos cargados.';
-            } catch (_) { if (token === lookupToken) feedback.textContent = 'No fue posible cargar las materias y grupos.'; }
+                if (!data.materias.length || !data.grupos.length) {
+                    mostrarEstadoDocente('El catálogo de esta carrera aún no tiene materias o grupos registrados.', 'warning');
+                } else {
+                    mostrarEstadoDocente('Docente, carrera, materias y grupos cargados.', 'success');
+                }
+            } catch (_) { if (token === lookupToken) mostrarEstadoDocente('No fue posible cargar las materias y grupos.', 'error'); }
         }
         async function findTeacher() {
             const token = ++lookupToken, number = account.value.trim();
             docenteId.value = ''; teacherName.value = ''; account.setCustomValidity('Ingresa el número de cuenta de un docente registrado.');
-            if (!number) { feedback.textContent = 'Busca al docente por su número de cuenta.'; return; }
-            feedback.textContent = 'Buscando docente...';
+            const mensaje = errorCuentaDocenteClase(account);
+            if (mensaje) {
+                account.setCustomValidity(mensaje);
+                erroresCuentaDocente?.presentarValidez();
+                mostrarEstadoDocente('Verifica el número de cuenta del docente.');
+                return;
+            }
+            mostrarEstadoDocente('Buscando docente…', 'loading');
             try {
                 const url = new URL(page.dataset.docenteUrl, location.origin); url.searchParams.set('cuenta', number); url.searchParams.set('numeric_only', '1');
                 const response = await fetch(url, {headers:{'X-Requested-With':'XMLHttpRequest'}}); const data = await response.json();
                 if (token !== lookupToken) return;
-                if (!response.ok || !data.encontrado) { feedback.textContent = data.error || 'No se encontró el docente.'; account.setCustomValidity(feedback.textContent); return; }
+                if (!response.ok || !data.encontrado) {
+                    const mensaje = data.error || 'No se encontró el docente.';
+                    account.setCustomValidity(mensaje);
+                    mostrarEstadoDocente(mensaje, 'error', true);
+                    return;
+                }
                 docenteId.value = data.persona_id; teacherName.value = data.nombre; account.setCustomValidity('');
-                if (!data.carrera_id) { feedback.textContent = 'Docente encontrado. Selecciona su carrera para cargar materias y grupos.'; return; }
+                erroresCuentaDocente?.alModificarCampo();
+                actualizarTooltipNombre();
+                if (!data.carrera_id) { mostrarEstadoDocente('Selecciona la carrera para cargar sus materias y grupos.', 'success'); return; }
                 if (!Array.from(career.options).some(option => option.value === String(data.carrera_id))) career.add(new Option(data.carrera, data.carrera_id));
                 career.value = String(data.carrera_id);
                 career.refreshEditSearch();
                 await loadCatalogs(token);
-            } catch (_) { if (token === lookupToken) feedback.textContent = 'No fue posible buscar al docente. Intenta nuevamente.'; }
+            } catch (_) { if (token === lookupToken) mostrarEstadoDocente('No fue posible buscar al docente. Intenta nuevamente.', 'error'); }
         }
         career.addEventListener('change', () => { if (docenteId.value) loadCatalogs(++lookupToken); });
         account.addEventListener('change', findTeacher); lookupButton.addEventListener('click', findTeacher);
-        account.addEventListener('input', () => { const soloNumeros = account.value.replace(/[^0-9]/g, ''); if (account.value !== soloNumeros) account.value = soloNumeros; lookupToken++; docenteId.value = ''; teacherName.value = ''; resetTeacherCatalogs(); account.setCustomValidity('Verifica el número de cuenta del docente.'); });
+        account.addEventListener('input', () => {
+            lookupToken++;
+            docenteId.value = '';
+            teacherName.value = '';
+            resetTeacherCatalogs();
+            account.setCustomValidity('Verifica el número de cuenta del docente.');
+            mostrarEstadoDocente('Verifica el número de cuenta del docente.');
+        });
     }
 
     if (type === 'evento') {
@@ -286,23 +500,61 @@
         account.addEventListener('change', async () => { const url = new URL(page.dataset.ponenteUrl, location.origin); url.searchParams.set('cuenta', account.value.trim()); try { const response = await fetch(url, {headers:{'X-Requested-With':'XMLHttpRequest'}}); const data = await response.json(); if (!response.ok || !data.encontrado) { account.setCustomValidity(data.error || 'No se encontró el ponente.'); return; } personId.value=data.persona_id; internalName.value=data.nombre; internalNameField.hidden=false; account.setCustomValidity(''); } catch (_) { account.setCustomValidity('No fue posible buscar al ponente.'); } });
     }
 
-    form.querySelectorAll('[data-edit-scope-choice]').forEach(choice => {
-        choice.addEventListener('change', () => {
-            if (!choice.checked) return;
-            document.querySelectorAll('.sala-edit-scope-option').forEach(card => card.classList.remove('is-selected'));
-            choice.closest('.sala-edit-scope-option')?.classList.add('is-selected');
-            if (choice.value === 'serie' && type === 'clase') {
-                const ids = page.dataset.seriesIds;
-                if (!ids) return;
-                const url = new URL(page.dataset.seriesEditUrl, location.origin);
-                url.searchParams.set('clases', ids);
-                url.searchParams.set('sesion', page.dataset.sessionId);
-                location.assign(url);
-            } else if (choice.value === 'sesion' && type === 'serie_clase') {
-                location.assign(page.dataset.sessionEditUrl);
+    if (esClase) {
+        const camposEditables = [...form.querySelectorAll(
+            '[data-docente-lookup], [data-carrera-select], [data-materia-select], [data-grupo-select], ' +
+            '.sala-class-data [role="combobox"], [data-calendar-value], input[type="time"], [name="dias_repeticion"]'
+        )];
+        const normalizarValor = (campo, valor) => campo.type === 'time' ? String(valor ?? '').slice(0, 5) : String(valor ?? '').trim();
+        const estadoActual = () => estadoFormularioClase(camposEditables, campo =>
+            campo.type === 'checkbox' ? campo.checked : normalizarValor(campo, campo.value)
+        );
+        const datosIniciales = document.getElementById('salaEditarClaseInicial');
+        const inicial = datosIniciales ? JSON.parse(datosIniciales.textContent) : null;
+        const estadoInicial = inicial ? estadoFormularioClase(camposEditables, campo => {
+            if (campo.type === 'checkbox') return (inicial[campo.name] || []).includes(campo.value);
+            if (campo.getAttribute('role') === 'combobox') {
+                const nombre = campo.id.replace(/Busqueda$/, '');
+                const opcion = Array.from(form.elements[nombre].options).find(item => item.value === String(inicial[nombre]));
+                return opcion?.textContent.trim() || '';
             }
+            return normalizarValor(campo, inicial[campo.name]);
+        }) : estadoActual();
+
+        const protegerSalida = prepararProteccionSalidaClase(form, {
+            tieneCambios: () => estadoActual() !== estadoInicial,
+            warningIcon: true,
+            mensaje: type === 'serie_clase'
+                ? 'Se perderán los cambios que no hayas guardado en esta serie.'
+                : 'Se perderán los cambios que no hayas guardado en esta sesión.',
         });
-    });
+
+        for (const enlace of page.querySelectorAll('.sala-agenda-back, .sala-edit-cancel')) {
+            enlace.addEventListener('click', evento => {
+                if (evento.defaultPrevented || evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
+                evento.preventDefault();
+                protegerSalida(() => location.assign(enlace.href));
+            });
+        }
+
+        const alcanceActual = form.querySelector('[data-edit-scope-choice]:checked');
+        form.querySelectorAll('[data-edit-scope-choice]').forEach(choice => {
+            choice.addEventListener('change', async () => {
+                if (!choice.checked || choice === alcanceActual) return;
+                let destino = page.dataset.sessionEditUrl;
+                if (choice.value === 'serie' && type === 'clase') {
+                    const ids = page.dataset.seriesIds;
+                    if (ids) {
+                        const url = new URL(page.dataset.seriesEditUrl, location.origin);
+                        url.searchParams.set('clases', ids);
+                        url.searchParams.set('sesion', page.dataset.sessionId);
+                        destino = url;
+                    } else destino = '';
+                }
+                if (!destino || !await protegerSalida(() => location.assign(destino))) alcanceActual.checked = true;
+            });
+        });
+    }
 })();
 </script>
 {% endblock %}

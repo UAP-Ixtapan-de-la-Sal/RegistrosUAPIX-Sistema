@@ -1,0 +1,142 @@
+<dialog class="sala-agenda-series-dialog sala-roster-dialog{% if solo_consulta %} sala-roster-dialog--consulta{% endif %}" id="revisarListaClase" aria-labelledby="tituloListaClase" closedby="closerequest"
+        {% if not solo_consulta %}data-group-url="{% url 'alumnos_grupo_agenda' %}" data-student-url="{% url 'buscar_alumno_sala' %}"{% endif %}>
+    <header class="sala-roster-header">
+        <div class="sala-roster-header-title">
+            <span class="sala-roster-header-icon" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span>
+            <h2 id="tituloListaClase">{% if solo_consulta %}Alumnos incluidos{% else %}Revisar lista de alumnos{% endif %}</h2>
+        </div>
+        <div class="sala-roster-header-details">
+            <p class="sala-roster-subject" data-roster-subject></p>
+            <p class="sala-roster-group-context" data-roster-group-context></p>
+        </div>
+    </header>
+    {% if solo_consulta %}
+    <div data-roster-consultation-controls hidden>
+        <div class="sala-roster-counts" role="status">
+            <span><strong data-roster-included></strong> Incluidos</span>
+        </div>
+        <div class="sala-roster-search sala-roster-consultation-search">
+            <label class="sala-sr-only" for="buscarAlumnosIncluidos">Buscar por nombre o número de cuenta</label>
+            <input id="buscarAlumnosIncluidos" class="sala-form-control" type="search" placeholder="Buscar por nombre o número de cuenta" autocomplete="off" aria-controls="tablaAlumnosIncluidos">
+        </div>
+    </div>
+    <section class="sala-roster-list sala-roster-consultation-content" aria-label="Lista de alumnos incluidos">
+        <p class="sala-roster-feedback" data-roster-consultation-status="loading" role="status" hidden>
+            <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+            <span>Cargando alumnos…</span>
+        </p>
+        <p class="sala-roster-feedback" data-roster-consultation-status="unavailable" role="status">
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+            <span>La lista de esta sesión aún no está disponible.</span>
+        </p>
+        <p class="sala-roster-feedback" data-roster-consultation-status="empty" role="status" hidden>
+            <i class="fa-solid fa-user-group" aria-hidden="true"></i>
+            <span>Esta sesión no tiene alumnos incluidos.</span>
+        </p>
+        <p class="sala-roster-feedback" data-roster-consultation-status="no-results" role="status" hidden>
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <span>No se encontraron alumnos con esa búsqueda.</span>
+        </p>
+        <div class="sala-roster-consultation-scroll" tabindex="0" role="region" aria-label="Tabla de alumnos incluidos" hidden>
+            <table id="tablaAlumnosIncluidos" class="sala-roster-consultation-table">
+                <thead><tr><th scope="col">Número de cuenta</th><th scope="col">Nombre del alumno</th></tr></thead>
+                <tbody data-roster-consultation-rows></tbody>
+            </table>
+        </div>
+        <template data-roster-consultation-row>
+            <tr>
+                <td class="sala-roster-row-account" data-roster-consultation-account></td>
+                <td>
+                    <strong data-roster-consultation-name></strong>
+                    <span class="sala-roster-added-label" data-roster-consultation-added hidden>Agregado a la lista</span>
+                </td>
+            </tr>
+        </template>
+    </section>
+    {% else %}
+    <div class="sala-roster-overview">
+        <div class="sala-roster-counts" role="status"{% if editar_lista %} hidden{% endif %}>
+            <span><strong data-roster-included>0</strong> Incluidos</span>
+            <span><strong data-roster-excluded>0</strong> Excluidos</span>
+            <span><strong data-roster-added>0</strong> Agregados</span>
+        </div>
+        <div class="sala-roster-empty-notice" role="status">
+            <p class="sala-roster-feedback" data-level="error">
+                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                <span><strong>No hay alumnos incluidos</strong><br>Reincorpora o agrega al menos un alumno</span>
+            </p>
+        </div>
+    </div>
+    <div class="sala-roster-workspace">
+        <section class="sala-roster-list" aria-label="Alumnos de la clase">
+            <div class="sala-roster-list-toolbar">
+                <label class="sala-sr-only" for="buscarEnListaClase">Buscar por nombre o número de cuenta</label>
+                <div class="sala-roster-search">
+                    <input id="buscarEnListaClase" class="sala-form-control" type="search" placeholder="Buscar por nombre o cuenta" autocomplete="off" autofocus>
+                    <button type="button" data-clear-roster-search aria-label="Limpiar búsqueda en la lista" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                </div>
+                <button class="sala-back-btn sala-roster-toggle" type="button" data-toggle-student-panel
+                        aria-expanded="false" aria-controls="panelAgregarAlumno">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    <span>Agregar alumno</span>
+                </button>
+            </div>
+            <div class="sala-roster-filters">
+                <div class="sala-roster-segments" role="group" aria-label="Filtrar alumnos">
+                    <button class="sala-back-btn" type="button" data-roster-filter="todos" aria-pressed="true">Todos</button>
+                    <button class="sala-back-btn" type="button" data-roster-filter="incluidos" aria-pressed="false">Incluidos</button>
+                    <button class="sala-back-btn" type="button" data-roster-filter="excluidos" aria-pressed="false">Excluidos</button>
+                </div>
+                <button class="sala-back-btn sala-roster-reset" type="button" data-reset-roster-filters>
+                    <i class="fa-solid fa-arrow-rotate-left" aria-hidden="true"></i> Limpiar filtros
+                </button>
+            </div>
+            <p class="sala-roster-feedback" data-roster-status role="status" hidden></p>
+            <ul data-roster-rows tabindex="0" aria-label="Registros de alumnos"></ul>
+        </section>
+        <aside class="sala-roster-add" id="panelAgregarAlumno" aria-labelledby="tituloAgregarAlumno" inert>
+            <div class="sala-roster-add-content">
+                <h3 id="tituloAgregarAlumno">Agregar alumno</h3>
+                <form data-add-student novalidate>
+                    <label for="cuentaAlumnoAdicional">Número de cuenta</label>
+                    <div class="sala-account-search-row">
+                        <div class="sala-roster-search">
+                            <input id="cuentaAlumnoAdicional" class="sala-form-control" inputmode="numeric" autocomplete="off" aria-describedby="avisoCuentaAlumno" required>
+                            <button type="button" data-clear-student-search aria-label="Limpiar número de cuenta" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                        </div>
+                        <button class="sala-back-btn sala-roster-search-submit" type="submit" aria-label="Buscar alumno" title="Buscar alumno" disabled>
+                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <div class="sala-roster-feedback-slot">
+                        <p class="sala-roster-feedback" id="avisoCuentaAlumno" data-add-feedback role="status"></p>
+                    </div>
+                </form>
+                <p class="sala-roster-empty" data-student-empty>
+                    <i class="fa-regular fa-user" aria-hidden="true"></i>
+                    <span>Busca al alumno que deseas incorporar a esta clase</span>
+                </p>
+                <div class="sala-roster-result" data-student-result hidden>
+                    <strong data-student-name></strong>
+                    <span data-student-account></span>
+                    <button class="sala-back-btn" type="button" data-include-student>Incorporar alumno</button>
+                </div>
+            </div>
+        </aside>
+    </div>
+    {% endif %}
+    <footer class="sala-form-actions sala-roster-footer">
+        {% if solo_consulta %}
+        <form method="dialog"><button class="sala-back-btn" type="submit" autofocus>Cerrar</button></form>
+        {% else %}
+        <span class="sala-roster-pending" data-roster-pending role="status">Sin cambios pendientes</span>
+        <div class="sala-roster-footer-buttons">
+            <button class="sala-back-btn" type="button" data-cancel-roster>Cancelar</button>
+            <button class="sala-form-submit" type="button" data-apply-roster disabled>
+                <i class="fa-solid fa-check" aria-hidden="true"></i>
+                Aplicar cambios
+            </button>
+        </div>
+        {% endif %}
+    </footer>
+</dialog>
