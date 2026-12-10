@@ -2,7 +2,10 @@
 <header class="sala-computo-heading sala-view-heading">
     <div>
         <p class="sala-computo-eyebrow">Registro de clase</p>
-        <h1 id="claseFormTitle" tabindex="-1">Agendar clase</h1>
+        <div class="sala-class-heading-title">
+            <h1 id="claseFormTitle" tabindex="-1">Agendar clase</h1>
+            <span role="status"><span class="sala-class-type-badge" data-class-modality hidden></span></span>
+        </div>
         <p class="sala-computo-subtitle">Selecciona la carrera, materia, grupo y horario que se reservará.</p>
     </div>
     <button class="sala-back-btn" type="button" onclick="volverASeleccionAgendar()">
@@ -11,13 +14,16 @@
 </header>
 
 <section class="sala-form-panel sala-form-panel--class sala-form-panel--schedule" aria-labelledby="claseFormTitle">
-    <form class="sala-registration-form" method="post" data-confirm-submit data-confirm-action="registrar la clase" data-confirm-message="¿Confirmas que deseas registrar la clase?">
+    <form class="sala-registration-form" method="post" data-confirm-submit data-confirm-action="registrar la clase" data-confirm-message="¿Confirmas que deseas registrar la clase?"
+        {% if clase_form.is_bound %}data-class-bound data-default-start="{% now 'Y-m-d' %}" data-default-end="{{ clase_form.fields.fecha_fin_repeticion.initial|date:'Y-m-d' }}"{% endif %}>
         {% csrf_token %}
         <input type="hidden" name="categoria" value="clase">
-        <div class="sala-class-type-badge"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Tipo: Clase regular</div>
         {% if clase_form.non_field_errors %}
         <div class="sala-form-errors" role="alert">{{ clase_form.non_field_errors }}</div>
         {% endif %}
+        <div class="sala-class-panels">
+        <section class="sala-class-panel sala-class-data" aria-labelledby="tituloDatosClase">
+        <h2 class="sala-class-panel-heading" id="tituloDatosClase"><i class="fa-regular fa-calendar" aria-hidden="true"></i> Datos de la clase</h2>
         <div class="sala-form-grid">
             {% for field in clase_form %}
                 {% if field.name == 'fecha' or field.name == 'fecha_fin_repeticion' %}
@@ -48,7 +54,7 @@
                 {{ field }}
                 {% for error in field.errors %}<span class="sala-field-error" role="alert">{{ error }}</span>{% endfor %}
                 {% elif field.name == 'carrera' or field.name == 'grupo' %}
-                <div class="sala-form-field{% if field.errors %} has-error{% endif %}">
+                <div class="sala-form-field{% if field.name == 'carrera' %} sala-class-career{% endif %}{% if field.errors %} has-error{% endif %}">
                     <label for="{{ field.name }}Busqueda">{{ field.label }}</label>
                     <div class="sala-search-select" data-search-select>
                         <input id="{{ field.name }}Busqueda" class="sala-form-control" type="search" placeholder="Primero busca al docente" autocomplete="off" disabled required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ field.name }}Opciones">
@@ -78,21 +84,7 @@
                     <span class="sala-field-error" data-time-error hidden></span>
                     {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
                 </div>
-                {% elif field.name == 'dias_repeticion' %}
-                <fieldset class="sala-form-field sala-weekday-field{% if field.errors %} has-error{% endif %}">
-                    <legend class="sala-form-label">{{ field.label }}</legend>
-                    <p class="sala-field-hint">La clase se reservará cada semana en los días seleccionados.</p>
-                    <div class="sala-weekday-options">
-                        {% for checkbox in field %}
-                        <label class="sala-weekday-option">
-                            {{ checkbox.tag }}
-                            <span>{{ checkbox.choice_label }}</span>
-                        </label>
-                        {% endfor %}
-                    </div>
-                    {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
-                </fieldset>
-                {% else %}
+                {% elif field.name != 'dias_repeticion' %}
                 <div class="sala-form-field{% if field.name == 'numero_cuenta_docente' %} sala-teacher-lookup-field{% endif %}{% if field.errors %} has-error{% endif %}">
                     {{ field.label_tag }}
                     {% if field.name == 'numero_cuenta_docente' %}<div class="sala-account-search-row">{% endif %}
@@ -112,24 +104,65 @@
                 </div>
                 {% endif %}
             {% endfor %}
+        {% with field=clase_form.dias_repeticion %}
+        <fieldset class="sala-form-field sala-weekday-field{% if field.errors %} has-error{% endif %}" aria-describedby="ayudaDiasClase">
+            <legend class="sala-form-label">{{ field.label }}</legend>
+            <div class="sala-class-weekday-content">
+                <div class="sala-weekday-options">
+                    {% for checkbox in field %}
+                    <label class="sala-weekday-option">
+                        {{ checkbox.tag }}
+                        <span>{{ checkbox.choice_label }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+                <p class="sala-field-hint" id="ayudaDiasClase">Una sesión por cada día marcado entre ambas fechas, inclusive.</p>
+            </div>
+            {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
+        </fieldset>
+        {% endwith %}
         </div>
-        <div class="sala-class-registration-actions">
-        <section class="sala-form-field sala-roster-section" aria-labelledby="tituloResumenListaClase">
-            <span class="sala-form-label" id="tituloResumenListaClase">Lista de alumnos</span>
+        </section>
+        <section class="sala-class-panel sala-roster-section" aria-labelledby="tituloResumenListaClase">
+            <h2 class="sala-class-panel-heading" id="tituloResumenListaClase"><i class="fa-solid fa-user-group" aria-hidden="true"></i> Lista de alumnos</h2>
             <div class="sala-roster-card">
-                <i class="fa-solid fa-user-group" aria-hidden="true"></i>
                 <div class="sala-roster-card-text" role="status">
                     <strong data-roster-group>Sin grupo seleccionado</strong>
                     <span data-roster-summary>Selecciona un grupo</span>
+                    <span data-roster-full-group hidden>Se incluirá el grupo completo</span>
+                    <div class="sala-roster-card-counts" data-roster-card-counts hidden>
+                        <span><i class="fa-solid fa-user-minus" aria-hidden="true"></i><strong data-roster-card-excluded>0</strong> Excluidos</span>
+                        <span><i class="fa-solid fa-user-plus" aria-hidden="true"></i><strong data-roster-card-added>0</strong> Agregados</span>
+                        <span class="sala-roster-card-total"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i><strong data-roster-card-total-count>0</strong> Total para la clase</span>
+                    </div>
+                    <p class="sala-roster-feedback sala-roster-card-warning" data-roster-card-warning data-level="error" hidden>
+                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                        <span><strong>No hay alumnos incluidos</strong><br>Reincorpora o agrega al menos un alumno</span>
+                    </p>
                 </div>
                 <button class="sala-back-btn sala-roster-trigger" type="button" data-review-roster aria-haspopup="dialog" aria-controls="revisarListaClase" disabled>Revisar lista</button>
+                <details class="sala-roster-changes" data-roster-changes hidden>
+                    <summary>Ver resumen de cambios</summary>
+                    <div class="sala-roster-changes-grid" role="region" aria-label="Alumnos agregados y excluidos" tabindex="0">
+                        <section class="sala-roster-change-group" data-roster-changes-added hidden>
+                            <h3><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Alumnos agregados</h3>
+                            <ul role="list"></ul>
+                        </section>
+                        <section class="sala-roster-change-group" data-roster-changes-excluded hidden>
+                            <h3><i class="fa-solid fa-user-minus" aria-hidden="true"></i> Alumnos excluidos</h3>
+                            <ul role="list"></ul>
+                        </section>
+                    </div>
+                </details>
+                <p class="sala-roster-class-days"><i class="fa-regular fa-calendar" aria-hidden="true"></i> <span data-roster-class-days>Días de clase: sin seleccionar</span></p>
             </div>
         </section>
-        <div class="sala-form-actions">
-                <button class="sala-form-submit sala-class-submit" type="submit">
+        </div>
+        <div class="sala-form-actions sala-class-registration-actions">
+            <button class="sala-back-btn" type="button" onclick="volverASeleccionAgendar()">Cancelar</button>
+            <button class="sala-form-submit sala-class-submit" type="submit">
                 <i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Registrar clase
             </button>
-        </div>
         </div>
     </form>
 </section>
@@ -146,10 +179,18 @@
             <p class="sala-roster-group-context" data-roster-group-context></p>
         </div>
     </header>
-    <div class="sala-roster-counts" role="status">
-        <span><strong data-roster-included>0</strong> Incluidos</span>
-        <span><strong data-roster-excluded>0</strong> Excluidos</span>
-        <span><strong data-roster-added>0</strong> Agregados</span>
+    <div class="sala-roster-overview">
+        <div class="sala-roster-counts" role="status">
+            <span><strong data-roster-included>0</strong> Incluidos</span>
+            <span><strong data-roster-excluded>0</strong> Excluidos</span>
+            <span><strong data-roster-added>0</strong> Agregados</span>
+        </div>
+        <div class="sala-roster-empty-notice" role="status">
+            <p class="sala-roster-feedback" data-level="error">
+                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                <span><strong>No hay alumnos incluidos</strong><br>Reincorpora o agrega al menos un alumno</span>
+            </p>
+        </div>
     </div>
     <div class="sala-roster-workspace">
         <section class="sala-roster-list" aria-label="Alumnos de la clase">
@@ -176,11 +217,7 @@
                 </button>
             </div>
             <p class="sala-roster-feedback" data-roster-status role="status" hidden></p>
-            <p class="sala-roster-feedback" data-roster-empty-warning data-level="warning" role="status" hidden>
-                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-                No hay alumnos incluidos en la lista.
-            </p>
-            <ul data-roster-rows></ul>
+            <ul data-roster-rows tabindex="0" aria-label="Registros de alumnos"></ul>
         </section>
         <aside class="sala-roster-add" id="panelAgregarAlumno" aria-labelledby="tituloAgregarAlumno" inert>
             <div class="sala-roster-add-content">
@@ -223,7 +260,7 @@
         </div>
     </footer>
 </dialog>
-<script src="{% static 'inicio/js/sala_class_roster.js' %}?v=20261208-recortar-cuenta"></script>
+<script src="{% static 'inicio/js/sala_class_roster.js' %}?v=20261209-restablecer-clase"></script>
 <script>
     (function() {
         const cuentaInput = document.querySelector('[data-docente-lookup]');
@@ -589,6 +626,106 @@
         sincronizarBuscadorMateria();
         materiaSelect.value = materiaInicial;
         if (materiaInicial) materiaBusqueda.value = materiaSelect.selectedOptions[0].textContent;
+
+        const formulario = cuentaInput.form;
+        const camposEditables = [
+            cuentaInput, carreraSelect, materiaSelect, grupoSelect, carreraBusqueda, materiaBusqueda, grupoBusqueda,
+            ...formulario.querySelectorAll('[data-calendar-value], input[type="time"], [name="dias_repeticion"]'),
+        ];
+        const estadoFormulario = () => JSON.stringify(camposEditables.map(campo =>
+            campo.type === 'checkbox' ? campo.checked : campo.value.trim()));
+        const fechasIniciales = {
+            fecha: formulario.dataset.defaultStart ?? formulario.elements.fecha.value,
+            fecha_fin_repeticion: formulario.dataset.defaultEnd ?? formulario.elements.fecha_fin_repeticion.value,
+        };
+        let estadoInicial = formulario.hasAttribute('data-class-bound')
+            ? JSON.stringify(camposEditables.map(campo => fechasIniciales[campo.name] ?? (campo.type === 'checkbox' ? false : '')))
+            : estadoFormulario();
+        let enviando = false;
+        let salidaPendiente = false;
+
+        function tieneCambios() {
+            return estadoFormulario() !== estadoInicial || listaClase.tieneCambios();
+        }
+
+        function advertirSalida(event) {
+            event.preventDefault();
+            event.returnValue = '';
+        }
+
+        function actualizarProteccion() {
+            if (!enviando && tieneCambios()) window.addEventListener('beforeunload', advertirSalida);
+            else window.removeEventListener('beforeunload', advertirSalida);
+        }
+
+        function descartarDatos() {
+            ++solicitudActual;
+            ++solicitudCatalogos;
+            formulario.reset();
+            cuentaInput.value = cuentaConfirmada = '';
+            docenteInput.value = nombreDocenteInput.value = '';
+            restaurarCarrerasDisponibles();
+            carreraSelect.value = carreraConfirmada = '';
+            actualizarCarrera();
+            listaClase.descartarSeleccion();
+            resetCatalogos();
+            feedback.textContent = 'Busca al docente por su número de cuenta.';
+            formulario.elements.fecha.value = fechasIniciales.fecha;
+            formulario.elements.fecha_fin_repeticion.value = fechasIniciales.fecha_fin_repeticion;
+            formulario.elements.hora_inicio.value = formulario.elements.hora_fin.value = '';
+            formulario.querySelectorAll('[name="dias_repeticion"]').forEach(campo => { campo.checked = false; });
+            formulario.querySelectorAll('.has-error').forEach(campo => campo.classList.remove('has-error'));
+            formulario.querySelectorAll('.sala-form-errors, .sala-field-error').forEach(error => { error.hidden = true; });
+            formulario.querySelectorAll('[data-date-error], [data-time-error]').forEach(error => { error.textContent = ''; });
+            camposEditables.forEach(campo => campo.setCustomValidity(''));
+            formulario.querySelectorAll('[data-calendar-value], input[type="time"]').forEach(campo =>
+                campo.dispatchEvent(new Event('change', { bubbles: true })));
+            estadoInicial = estadoFormulario();
+            actualizarProteccion();
+        }
+
+        window.protegerSalidaAgendarClase = async function(salir) {
+            if (salidaPendiente) return;
+            if (tieneCambios()) {
+                salidaPendiente = true;
+                const descartar = await window.confirmarAccion(
+                    'Se perderán los datos de la clase y las modificaciones realizadas en la lista de alumnos.',
+                    { title: '¿Descartar los cambios?', cancelText: 'Seguir editando', acceptText: 'Descartar y salir', danger: true }
+                ).catch(() => false);
+                salidaPendiente = false;
+                if (!descartar) return;
+                descartarDatos();
+            }
+            salir();
+        };
+
+        document.querySelector('.header-action--home')?.addEventListener('click', function(event) {
+            if (!document.body.classList.contains('sala-class-form-active') || event.defaultPrevented ||
+                event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            const destino = event.currentTarget.href;
+            window.protegerSalidaAgendarClase(() => {
+                recordarVistaAgendarClase(false);
+                window.location.assign(destino);
+            });
+        });
+
+        formulario.addEventListener('input', actualizarProteccion);
+        formulario.addEventListener('change', actualizarProteccion);
+        formulario.addEventListener('sala-roster-change', actualizarProteccion);
+        formulario.addEventListener('submit', function(event) {
+            if (event.defaultPrevented) return;
+            enviando = true;
+            actualizarProteccion();
+            recordarVistaAgendarClase(false);
+        });
+        window.addEventListener('pageshow', function(event) {
+            if (!event.persisted) return;
+            enviando = false;
+            if (document.body.classList.contains('sala-class-form-active')) recordarVistaAgendarClase(true);
+            actualizarProteccion();
+        });
+        actualizarProteccion();
     })();
 </script>
 
@@ -603,6 +740,41 @@
             month: 'long',
             year: 'numeric'
         });
+
+        const indicadorModalidad = document.querySelector('[data-class-modality]');
+        const formularioClase = document.querySelector('[aria-labelledby="claseFormTitle"] form');
+        const milisegundosPorDia = 86400000;
+
+        function fechaUtc(valor) {
+            const fecha = new Date(valor + 'T00:00:00Z');
+            return Number.isFinite(fecha.getTime()) && fecha.toISOString().slice(0, 10) === valor
+                ? fecha.getTime() : NaN;
+        }
+
+        function actualizarModalidadClase() {
+            const inicio = fechaUtc(formularioClase.elements.fecha.value);
+            const fin = fechaUtc(formularioClase.elements.fecha_fin_repeticion.value);
+            const dias = new Set(Array.from(formularioClase.querySelectorAll('[name="dias_repeticion"]:checked'),
+                campo => Number(campo.value)));
+            let sesiones = 0;
+            if (dias.size) {
+                // Django numera los días desde el lunes. Se recorren fechas UTC para evitar cambios de hora.
+                for (let fecha = inicio; fecha <= fin && sesiones < 2; fecha += milisegundosPorDia) {
+                    const dia = (new Date(fecha).getUTCDay() + 6) % 7;
+                    if (dias.has(dia)) sesiones++;
+                }
+            }
+            indicadorModalidad.hidden = sesiones === 0;
+            indicadorModalidad.classList.toggle('is-recurrent', sesiones === 2);
+            const modalidad = sesiones === 0 ? '' : sesiones === 1 ? 'Clase regular' : 'Clase recurrente';
+            if (indicadorModalidad.textContent !== modalidad) indicadorModalidad.textContent = modalidad;
+        }
+
+        formularioClase.addEventListener('change', function(event) {
+            if (event.target.matches('[data-calendar-value], [name="dias_repeticion"]')) actualizarModalidadClase();
+        });
+        formularioClase.addEventListener('reset', () => requestAnimationFrame(actualizarModalidadClase));
+        actualizarModalidadClase();
 
         function parseDate(value) {
             if (!value) return null;

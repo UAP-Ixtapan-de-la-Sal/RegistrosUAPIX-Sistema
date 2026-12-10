@@ -2,11 +2,23 @@ function inicializarListaClase(grupoSelect) {
     const dialogo = document.getElementById('revisarListaClase');
     const revisar = document.querySelector('[data-review-roster]');
     const resumen = document.querySelector('[data-roster-summary]');
+    const grupoCompleto = document.querySelector('[data-roster-full-group]');
+    const contadoresResumen = document.querySelector('[data-roster-card-counts]');
+    const excluidosResumen = contadoresResumen.querySelector('[data-roster-card-excluded]');
+    const agregadosResumen = contadoresResumen.querySelector('[data-roster-card-added]');
+    const avisoResumen = document.querySelector('[data-roster-card-warning]');
+    const cantidadTotal = contadoresResumen.querySelector('[data-roster-card-total-count]');
+    const diasClase = grupoSelect.form.querySelector('.sala-weekday-field');
+    const diasResumen = document.querySelector('[data-roster-class-days]');
+    const cambios = document.querySelector('[data-roster-changes]');
+    const controlResumen = cambios.querySelector('summary');
+    const cambiosAgregados = cambios.querySelector('[data-roster-changes-added]');
+    const cambiosExcluidos = cambios.querySelector('[data-roster-changes-excluded]');
     const nombreGrupo = document.querySelector('[data-roster-group]');
     const buscador = dialogo.querySelector('input[type="search"]');
     const filas = dialogo.querySelector('[data-roster-rows]');
     const estado = dialogo.querySelector('[data-roster-status]');
-    const avisoListaVacia = dialogo.querySelector('[data-roster-empty-warning]');
+    const vistaGeneral = dialogo.querySelector('.sala-roster-overview');
     const incluidosIndicador = dialogo.querySelector('[data-roster-included]');
     const excluidosIndicador = dialogo.querySelector('[data-roster-excluded]');
     const agregadosIndicador = dialogo.querySelector('[data-roster-added]');
@@ -55,11 +67,16 @@ function inicializarListaClase(grupoSelect) {
             alumno.incluido !== (alumnosAplicados.get(alumno.id)?.incluido ?? false));
     }
 
+    function tieneCambios() {
+        return esPersonalizada(idsAplicados) || hayCambiosPendientes();
+    }
+
     function actualizarPie() {
         const hayCambios = hayCambiosPendientes();
         aplicar.disabled = !hayCambios;
         pendientes.classList.toggle('has-changes', hayCambios);
         pendientes.textContent = hayCambios ? 'Cambios pendientes' : 'Sin cambios pendientes';
+        grupoSelect.form.dispatchEvent(new Event('sala-roster-change'));
     }
 
     function actualizarContador() {
@@ -69,7 +86,7 @@ function inicializarListaClase(grupoSelect) {
         incluidosIndicador.textContent = incluidos;
         excluidosIndicador.textContent = borrador.size - incluidos;
         agregadosIndicador.textContent = agregados;
-        avisoListaVacia.hidden = incluidos > 0;
+        vistaGeneral.classList.toggle('has-no-included-students', incluidos === 0);
         actualizarPie();
     }
 
@@ -266,22 +283,91 @@ function inicializarListaClase(grupoSelect) {
 
     function actualizarResumen() {
         const seleccionado = grupoSelect.value;
+        const hayModificaciones = Boolean(alumnosBase) && esPersonalizada(idsAplicados);
         revisar.disabled = !seleccionado;
         nombreGrupo.textContent = seleccionado ? grupoSelect.selectedOptions[0].textContent : 'Sin grupo seleccionado';
+        grupoCompleto.hidden = !alumnosBase || hayModificaciones;
+        contadoresResumen.hidden = !hayModificaciones;
+        cambios.hidden = !hayModificaciones;
+        if (cambios.hidden) cambios.open = false;
+        avisoResumen.hidden = true;
         if (!seleccionado) {
-            resumen.textContent = 'Selecciona un grupo';
-        } else if (esPersonalizada(idsAplicados)) {
-            resumen.textContent = 'Vista previa modificada';
+            resumen.textContent = 'Selecciona un grupo para consultar su lista de alumnos.';
         } else if (alumnosBase) {
-            resumen.textContent = `${alumnosBase.length} alumnos del grupo`;
+            const aplicados = alumnosAplicados ? Array.from(alumnosAplicados.values()) : [];
+            const idsBase = new Set(alumnosBase.map(alumno => alumno.id));
+            const agregados = aplicados.filter(alumno => alumno.incluido && !idsBase.has(alumno.id));
+            const excluidos = aplicados.filter(alumno => !alumno.incluido);
+            const incluidos = idsAplicados?.size ?? alumnosBase.length;
+            resumen.textContent = `Grupo original: ${alumnosBase.length} ${alumnosBase.length === 1 ? 'alumno' : 'alumnos'}`;
+            cantidadTotal.textContent = incluidos;
+            avisoResumen.hidden = !hayModificaciones || incluidos > 0;
+            excluidosResumen.textContent = excluidos.length;
+            agregadosResumen.textContent = agregados.length;
+            mostrarCambiosLista(cambiosAgregados, agregados);
+            mostrarCambiosLista(cambiosExcluidos, excluidos);
         } else {
             resumen.textContent = carga ? 'Cargando alumnos…' : 'Abre la lista para reintentar la consulta';
         }
+        grupoSelect.form.dispatchEvent(new Event('sala-roster-change'));
+    }
+
+    function actualizarDiasResumen() {
+        const dias = Array.from(diasClase.querySelectorAll('input:checked'), opcion =>
+            opcion.closest('label').textContent.trim().toLocaleLowerCase('es'));
+        diasResumen.textContent = `Días de clase: ${dias.join(', ') || 'sin seleccionar'}`;
+    }
+
+    function mostrarCambiosLista(seccion, alumnos) {
+        const lista = seccion.querySelector('ul');
+        const esAgregado = seccion === cambiosAgregados;
+        const etiqueta = esAgregado ? 'Deshacer agregado' : 'Reincorporar';
+        lista.replaceChildren();
+        for (const [indice, alumno] of alumnos.entries()) {
+            const fila = document.createElement('li');
+            const datos = document.createElement('div');
+            const nombre = document.createElement('strong');
+            const numeroCuenta = document.createElement('span');
+            const accion = document.createElement('button');
+            const icono = document.createElement('i');
+            nombre.textContent = alumno.nombre;
+            numeroCuenta.textContent = alumno.matricula || 'Sin número de cuenta';
+            datos.append(nombre, numeroCuenta);
+            accion.type = 'button';
+            accion.className = 'sala-roster-quick-action';
+            accion.setAttribute('aria-label', `${etiqueta}: ${alumno.nombre}`);
+            icono.className = esAgregado ? 'fa-solid fa-rotate-left' : 'fa-solid fa-user-plus';
+            icono.setAttribute('aria-hidden', 'true');
+            accion.append(icono, etiqueta);
+            accion.addEventListener('click', () => {
+                const seleccion = new Map(alumnosAplicados);
+                if (esAgregado) {
+                    seleccion.delete(alumno.id);
+                } else {
+                    seleccion.set(alumno.id, { ...alumno, incluido: true });
+                }
+                aplicarSeleccion(seleccion);
+                const acciones = lista.querySelectorAll('button');
+                const siguiente = acciones[Math.min(indice, acciones.length - 1)] ||
+                    (cambios.hidden ? revisar : controlResumen);
+                siguiente.focus({ preventScroll: true });
+                const mensaje = esAgregado ? 'Se deshizo el agregado' : 'Se reincorporó al alumno';
+                window.salaToast('success', mensaje, 'Lista actualizada');
+            });
+            fila.append(datos, accion);
+            lista.append(fila);
+        }
+        seccion.hidden = alumnos.length === 0;
     }
 
     function descartarSeleccion() {
         idsAplicados = null;
         alumnosAplicados = null;
+        filas.replaceChildren();
+        formularioAgregar.reset();
+        invalidarBusquedaAlumno();
+        mostrarCambiosLista(cambiosAgregados, []);
+        mostrarCambiosLista(cambiosExcluidos, []);
         actualizarResumen();
     }
 
@@ -315,7 +401,7 @@ function inicializarListaClase(grupoSelect) {
             indicador.textContent = '0';
         });
         filas.replaceChildren();
-        avisoListaVacia.hidden = true;
+        vistaGeneral.classList.remove('has-no-included-students');
         mostrarAviso(estado, 'Cargando alumnos…');
         actualizarPie();
         dialogo.showModal();
@@ -378,6 +464,7 @@ function inicializarListaClase(grupoSelect) {
     }));
     dialogo.addEventListener('close', () => {
         borrador = null;
+        grupoSelect.form.dispatchEvent(new Event('sala-roster-change'));
         ++solicitudAlumno;
         clearTimeout(avisoIncorporacion);
     });
@@ -397,14 +484,18 @@ function inicializarListaClase(grupoSelect) {
         evento.preventDefault();
         cancelarRevision();
     });
-    aplicar.addEventListener('click', () => {
-        const alumnos = Array.from(borrador.values()).filter(alumno => alumno.incluido).map(alumno => alumno.id);
+    function aplicarSeleccion(seleccion) {
+        const alumnos = Array.from(seleccion.values()).filter(alumno => alumno.incluido).map(alumno => alumno.id);
         const ids = new Set(alumnos);
         const personalizada = esPersonalizada(ids);
         idsAplicados = personalizada ? ids : null;
         // Si se restauró la lista del grupo, descarta también las filas agregadas y luego excluidas.
-        alumnosAplicados = personalizada ? borrador : null;
+        alumnosAplicados = personalizada ? seleccion : null;
         actualizarResumen();
+    }
+
+    aplicar.addEventListener('click', () => {
+        aplicarSeleccion(borrador);
         dialogo.close();
         window.salaToast('success', 'Los cambios se aplicaron al formulario', 'Lista actualizada');
     });
@@ -473,7 +564,7 @@ function inicializarListaClase(grupoSelect) {
     });
 
     async function confirmarCambio(campo) {
-        if (!esPersonalizada(idsAplicados) && !hayCambiosPendientes()) return true;
+        if (!tieneCambios()) return true;
         return window.confirmarAccion(
             'Se descartarán las modificaciones de la lista actual.',
             { title: `¿Cambiar de ${campo}?`, acceptText: `Cambiar ${campo}`, cancelText: 'Conservar lista' },
@@ -481,6 +572,12 @@ function inicializarListaClase(grupoSelect) {
     }
 
     grupoSelect.addEventListener('change', cargarGrupo);
+    cambios.addEventListener('toggle', () => {
+        controlResumen.textContent = cambios.open ? 'Ocultar resumen de cambios' : 'Ver resumen de cambios';
+    });
+    diasClase.addEventListener('change', actualizarDiasResumen);
+    grupoSelect.form.addEventListener('reset', () => requestAnimationFrame(actualizarDiasResumen));
+    actualizarDiasResumen();
     cargarGrupo();
-    return { cargarGrupo, confirmarCambio, descartarSeleccion };
+    return { cargarGrupo, confirmarCambio, descartarSeleccion, tieneCambios };
 }

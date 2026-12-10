@@ -6,7 +6,7 @@
 {% block body_class %}sala-computo-body{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261208-avisos-lista">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261209-proteccion-clase">
 <script src="{% static 'inicio/js/sala_time_picker.js' %}?v=20261127-reloj-estilo" defer></script>
 <link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros.css' %}?v=20261203-bitacora-selector-modal">
 {% include 'inicio/Sala_Computo/toast_assets.html' %}
@@ -1011,7 +1011,16 @@
         }
     })();
 
+    function recordarVistaAgendarClase(activa) {
+        const estado = { ...history.state };
+        if (activa) estado.salaAgendarClase = true;
+        else if (estado.salaAgendarClase) delete estado.salaAgendarClase;
+        else return;
+        history.replaceState(estado, '');
+    }
+
     function seleccionarTipoAgendamiento(tipo) {
+        recordarVistaAgendarClase(tipo === 'clase');
         document.body.classList.toggle('sala-class-form-active', tipo === 'clase');
         document.body.classList.add('sala-schedule-form-active');
         document.getElementById('salaActivityPicker').classList.add('sala-view-hidden');
@@ -1022,16 +1031,20 @@
     }
 
     function volverASeleccionAgendar() {
-        document.body.classList.remove('sala-class-form-active');
-        document.body.classList.remove('sala-schedule-form-active');
-        document.getElementById('agendarClaseView').classList.add('sala-view-hidden');
-        document.getElementById('agendarEventoView').classList.add('sala-view-hidden');
-        document.getElementById('salaActivityPicker').classList.remove('sala-view-hidden');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        document.getElementById('scheduleTitle').focus();
+        function mostrarSelector() {
+            recordarVistaAgendarClase(false);
+            mostrarSelectorAgendar();
+        }
+
+        if (document.body.classList.contains('sala-class-form-active')) {
+            window.protegerSalidaAgendarClase(mostrarSelector);
+            return;
+        }
+        mostrarSelector();
     }
 
-    const vistaAgendamientoActiva = '{{ active_schedule_view|escapejs }}';
+    const vistaAgendamientoActiva = '{{ active_schedule_view|escapejs }}' ||
+        (history.state?.salaAgendarClase ? 'clase' : '');
     if (vistaAgendamientoActiva) {
         mostrarSelectorAgendar();
         seleccionarTipoAgendamiento(vistaAgendamientoActiva);
