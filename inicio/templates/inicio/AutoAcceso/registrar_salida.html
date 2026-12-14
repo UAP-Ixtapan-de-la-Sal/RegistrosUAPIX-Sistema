@@ -1,892 +1,137 @@
-
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Sesiones Activas | Portal UAPIX</title>
-
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-    <!-- Font Awesome -->
-    <link rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-    <style>
-
-        /* =====================================================
-           1. IDENTIDAD VISUAL
-           ===================================================== */
-
-        :root {
-            --color-green: #526855;
-            --color-green-hover: #384033;
-            --color-gold: #CA9E52;
-            --color-light-gray: #F2F2F2;
-            --color-white: #FFFFFF;
-
-            --color-text: #263329;
-            --color-muted: #788579;
-
-            --border-main: rgba(82, 104, 85, 0.20);
-
-            --shadow-main:
-                0 10px 30px rgba(56, 64, 51, 0.08);
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            min-height: 100vh;
-            font-family: 'DM Sans', sans-serif;
-            color: var(--color-text);
-
-            background:
-                linear-gradient(
-                    rgba(248, 250, 248, 0.90),
-                    rgba(248, 250, 248, 0.90)
-                ),
-                url("../../images/FONDO-MODULOS/fondo-flores-blanco.jpg");
-
-            background-position: center;
-            background-repeat: no-repeat;
-            background-size: cover;
-            background-attachment: fixed;
-        }
-
-        /* =====================================================
-           2. CONTENEDOR PRINCIPAL
-           ===================================================== */
-
-        .active-page {
-            width: 100%;
-            min-height: 100vh;
-            padding: 30px;
-            display: flex;
-            justify-content: center;
-        }
-
-        .active-container {
-            width: 100%;
-            max-width: 1350px;
-            min-height: 600px;
-            margin: 0 auto;
-            padding: 30px;
-
-            display: flex;
-            flex-direction: column;
-            gap: 30px;
-
-            background: rgba(255, 255, 255, 0.97);
-
-            border: 1px solid var(--border-main);
-            border-radius: 18px;
-
-            box-shadow: var(--shadow-main);
-
-            animation: fade-up .55s ease both;
-        }
-
-        /* =====================================================
-           3. ENCABEZADO
-           ===================================================== */
-
-        .active-header {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            position: relative;
-        }
-
-        .active-header h1 {
-            color: var(--color-green-hover);
-            font-size: clamp(1.5rem, 2.5vw, 2rem);
-            font-weight: 700;
-            text-align: center;
-        }
-
-        .active-header p {
-            margin-top: 5px;
-            color: var(--color-muted);
-            font-size: .9rem;
-            text-align: center;
-        }
-
-        .active-header-icon {
-            position: absolute;
-            right: 0;
-
-            width: 44px;
-            height: 44px;
-
-            display: grid;
-            place-items: center;
-
-            border-radius: 12px;
-            background: rgba(82, 104, 85, .10);
-            color: var(--color-green);
-
-            font-size: 1.1rem;
-        }
-
-        /* =====================================================
-           4. BÚSQUEDA Y FILTROS
-           ===================================================== */
-
-        .active-toolbar {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 25px;
-        }
-
-        .active-search {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            flex: 1;
-            min-width: 280px;
-        }
-
-        .active-search label {
-            color: var(--color-green-hover);
-            font-size: .9rem;
-            font-weight: 700;
-            white-space: nowrap;
-        }
-
-        .active-search-control {
-            width: 100%;
-            max-width: 370px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .active-input,
-        .active-select {
-            width: 100%;
-            height: 46px;
-            padding: 10px 13px;
-
-            border: 1px solid var(--border-main);
-            border-radius: 10px;
-
-            background: white;
-            color: var(--color-text);
-
-            font-family: inherit;
-            font-size: .9rem;
-
-            outline: none;
-            transition: .2s ease;
-        }
-
-        .active-input:focus,
-        .active-select:focus {
-            border-color: var(--color-green);
-            box-shadow: 0 0 0 3px rgba(82, 104, 85, .12);
-        }
-
-        .active-search-btn {
-            width: 46px;
-            height: 46px;
-            flex-shrink: 0;
-
-            display: grid;
-            place-items: center;
-
-            border: none;
-            border-radius: 10px;
-
-            background: var(--color-green);
-            color: white;
-
-            font-size: 1.15rem;
-            cursor: pointer;
-            transition: .2s ease;
-        }
-
-        .active-search-btn:hover {
-            background: var(--color-green-hover);
-            transform: translateY(-2px);
-        }
-
-        .active-filter {
-            width: 230px;
-            display: flex;
-            flex-direction: column;
-            gap: 7px;
-        }
-
-        .active-filter label {
-            color: var(--color-green-hover);
-            font-size: .85rem;
-            font-weight: 700;
-        }
-
-        /* =====================================================
-           5. LISTADO DE SESIONES
-           ===================================================== */
-
-        .active-list-section {
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
-
-        .active-list-heading {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 15px;
-        }
-
-        .active-list-heading h2 {
-            color: var(--color-green-hover);
-            font-size: 1.1rem;
-            font-weight: 700;
-        }
-
-        .active-count {
-            padding: 7px 14px;
-
-            border-radius: 20px;
-
-            background: rgba(82, 104, 85, .10);
-            color: var(--color-green);
-
-            font-size: .82rem;
-            font-weight: 700;
-        }
-
-        /* =====================================================
-           6. TABLA DE SESIONES
-           ===================================================== */
-
-        .active-table-wrapper {
-            width: 100%;
-            overflow-x: auto;
-
-            border: 1px solid var(--border-main);
-            border-radius: 13px;
-
-            background: white;
-        }
-
-        .active-table {
-            width: 100%;
-            min-width: 900px;
-            border-collapse: separate;
-            border-spacing: 0;
-            text-align: left;
-        }
-
-        .active-table thead th {
-            padding: 16px 14px;
-
-            background: var(--color-green);
-            color: white;
-
-            font-size: .85rem;
-            font-weight: 700;
-            white-space: nowrap;
-
-            border-bottom: 3px solid var(--color-gold);
-        }
-
-        .active-table thead th:first-child {
-            border-radius: 11px 0 0 0;
-        }
-
-        .active-table thead th:last-child {
-            border-radius: 0 11px 0 0;
-        }
-
-        .active-table tbody td {
-            padding: 17px 14px;
-
-            border-bottom: 1px solid rgba(82, 104, 85, .13);
-
-            color: var(--color-text);
-            font-size: .9rem;
-            vertical-align: middle;
-        }
-
-        .active-table tbody tr {
-            background: white;
-            transition: background .2s ease;
-        }
-
-        .active-table tbody tr:nth-child(even) {
-            background: #F8F9F7;
-        }
-
-        .active-table tbody tr:hover {
-            background: rgba(202, 158, 82, .09);
-        }
-
-        .active-table tbody tr:last-child td {
-            border-bottom: none;
-        }
-
-        /* =====================================================
-           7. COLUMNA EQUIPO
-           ===================================================== */
-
-        .active-equipment {
-            width: 100px;
-            text-align: center;
-        }
-
-        .equipment-number {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-
-            min-width: 43px;
-            height: 35px;
-            padding: 5px 12px;
-
-            border-radius: 8px;
-
-            background: rgba(82, 104, 85, .11);
-            color: var(--color-green-hover);
-
-            font-weight: 700;
-        }
-
-        /* =====================================================
-           8. COLUMNA NOMBRE
-           ===================================================== */
-
-        .active-name {
-            min-width: 180px;
-            font-weight: 600;
-        }
-
-        .active-empty {
-            color: #A0AAA0 !important;
-        }
-
-        /* =====================================================
-           9. TIPO DE USUARIO
-           ===================================================== */
-
-        .active-type {
-            min-width: 130px;
-        }
-
-        .type-badge {
-            display: inline-block;
-            padding: 6px 12px;
-
-            border-radius: 20px;
-
-            background: rgba(82, 104, 85, .10);
-            color: var(--color-green-hover);
-
-            font-size: .78rem;
-            font-weight: 700;
-        }
-
-        /* =====================================================
-           10. COLUMNA ACCIONES
-           ===================================================== */
-
-        .active-actions-heading {
-            min-width: 290px;
-            text-align: center;
-        }
-
-        .active-actions {
-            min-width: 290px;
-
-            display: flex;
-            align-items: center;
-            justify-content: space-around;
-            gap: 15px;
-        }
-
-        .active-exit-option {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-
-            color: var(--color-green-hover);
-
-            font-size: .88rem;
-            font-weight: 600;
-
-            white-space: nowrap;
-            cursor: pointer;
-        }
-
-        .active-exit-option input {
-            width: 16px;
-            height: 16px;
-            accent-color: var(--color-green);
-            cursor: pointer;
-        }
-
-        .active-exit-time {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-
-            color: var(--color-text);
-
-            font-size: .88rem;
-            font-weight: 600;
-            white-space: nowrap;
-        }
-
-        .active-exit-time i {
-            color: var(--color-gold);
-            font-size: 1rem;
-        }
-
-        /* =====================================================
-           11. PIE DEL LISTADO
-           ===================================================== */
-
-        .active-footer {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 15px;
-
-            padding-top: 10px;
-
-            border-top: 1px solid var(--border-main);
-        }
-
-        .active-footer p {
-            color: var(--color-muted);
-            font-size: .85rem;
-        }
-
-        .active-footer strong {
-            color: var(--color-green);
-        }
-
-        .active-status {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-
-            color: var(--color-green);
-            font-size: .85rem;
-            font-weight: 700;
-        }
-
-        .active-status i {
-            font-size: .55rem;
-            color: #6C9A70;
-        }
-
-        /* =====================================================
-           12. ANIMACIONES
-           ===================================================== */
-
-        @keyframes fade-up {
-            from {
-                opacity: 0;
-                transform: translateY(15px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        /* =====================================================
-           13. RESPONSIVE
-           ===================================================== */
-
-        @media (max-width: 900px) {
-
-            .active-toolbar {
-                align-items: flex-start;
-                flex-direction: column;
-            }
-
-            .active-search {
-                width: 100%;
-            }
-
-            .active-filter {
-                width: 100%;
-                max-width: 370px;
-            }
-
-        }
-
-        @media (max-width: 600px) {
-
-            .active-page {
-                padding: 12px;
-            }
-
-            .active-container {
-                padding: 20px 15px;
-                gap: 24px;
-                border-radius: 13px;
-            }
-
-            .active-search {
-                min-width: 0;
-                align-items: flex-start;
-                flex-direction: column;
-            }
-
-            .active-search-control {
-                max-width: 100%;
-            }
-
-            .active-filter {
-                max-width: 100%;
-            }
-
-            .active-header h1 {
-                font-size: 1.5rem;
-            }
-
-            .active-list-heading {
-                align-items: flex-start;
-                flex-direction: column;
-            }
-
-            .active-footer {
-                align-items: flex-start;
-                flex-direction: column;
-            }
-
-        }
-
-    </style>
-</head>
-
-<body>
-
-    <main class="active-page">
-
-        <div class="active-container">
-
-            <!-- ==========================================
-                 ENCABEZADO
-                 ========================================== -->
-
-            <header class="active-header">
-
-                <div>
-                    <h1>Sesiones Activas</h1>
-                    <p>Consulta y seguimiento de usuarios en sala de cómputo.</p>
-                </div>
-
-                <div class="active-header-icon">
-                    <i class="fa-solid fa-desktop"></i>
-                </div>
-
-            </header>
-
-
-            <!-- ==========================================
-                 BÚSQUEDA Y FILTROS
-                 ========================================== -->
-
-            <section class="active-toolbar">
-
-                <!-- BÚSQUEDA -->
-
-                <div class="active-search">
-
-                    <label for="numero-cuenta">
-                        Buscar
-                    </label>
-
-                    <div class="active-search-control">
-
-                        <input
-                            type="text"
-                            id="numero-cuenta"
-                            class="active-input"
-                            placeholder="No. Cuenta"
-                        >
-
-                        <button
-                            type="button"
-                            class="active-search-btn"
-                            aria-label="Buscar cuenta"
-                        >
-                            <i class="fa-solid fa-magnifying-glass"></i>
-                        </button>
-
-                    </div>
-
-                </div>
-
-
-                <!-- FILTRO DE MOTIVO -->
-
-                <div class="active-filter">
-
-                    <label for="filtro-motivo">
-                        Motivo de uso
-                    </label>
-
-                    <select id="filtro-motivo" class="active-select">
-
-                        <option>Clase</option>
-                        <option>Visita (uso de PC)</option>
-                        <option>Conversación (sala de estar)</option>
-
-                    </select>
-
-                </div>
-
-            </section>
-
-
-            <!-- ==========================================
-                 LISTADO DE SESIONES ACTIVAS
-                 ========================================== -->
-
-            <section class="active-list-section">
-
-                <div class="active-list-heading">
-
-                    <h2>
-                        <i class="fa-solid fa-users"
-                           style="color: var(--color-gold); margin-right: 8px;"></i>
-                        Usuarios en sesión
-                    </h2>
-
-                    <span class="active-count">
-                        4 sesiones activas
-                    </span>
-
-                </div>
-
-
-                <!-- TABLA -->
-
-                <div class="active-table-wrapper">
-
-                    <table class="active-table">
-
-                        <thead>
-
-                            <tr>
-
-                                <th>Equipo</th>
-
-                                <th>Nombre</th>
-
-                                <th>Tipo</th>
-
-                                <th class="active-actions-heading">
-                                    Acciones
-                                </th>
-
-                            </tr>
-
-                        </thead>
-
-
-                        <tbody>
-
-                            <!-- USUARIO 1 -->
-
-                            <tr>
-
-                                <td class="active-equipment">
-                                    <span class="equipment-number">8</span>
-                                </td>
-
-                                <td class="active-name">
-                                    Carlos Mendoza
-                                </td>
-
-                                <td class="active-type">
-                                    <span class="type-badge">Visita</span>
-                                </td>
-
-                                <td>
-
-                                    <div class="active-actions">
-
-                                        <label class="active-exit-option">
-                                            <input type="radio" name="salida-1">
-                                            Marcar salida
-                                        </label>
-
-                                        <span class="active-exit-time">
-                                            <i class="fa-solid fa-clock"></i>
-                                            Hora Salida
-                                        </span>
-
-                                    </div>
-
-                                </td>
-
-                            </tr>
-
-
-                            <!-- USUARIO 2 -->
-
-                            <tr>
-
-                                <td class="active-equipment">
-                                    <span class="equipment-number">3</span>
-                                </td>
-
-                                <td class="active-name">
-                                    Valeria Torres
-                                </td>
-
-                                <td class="active-type">
-                                    <span class="type-badge">Visita</span>
-                                </td>
-
-                                <td>
-
-                                    <div class="active-actions">
-
-                                        <label class="active-exit-option">
-                                            <input type="radio" name="salida-2">
-                                            Marcar salida
-                                        </label>
-
-                                        <span class="active-exit-time">
-                                            <i class="fa-solid fa-clock"></i>
-                                            Hora Salida
-                                        </span>
-
-                                    </div>
-
-                                </td>
-
-                            </tr>
-
-
-                            <!-- USUARIO 3 -->
-
-                            <tr>
-
-                                <td class="active-equipment">
-                                    <span class="equipment-number">6</span>
-                                </td>
-
-                                <td class="active-name">
-                                    Luis Vargas
-                                </td>
-
-                                <td class="active-type">
-                                    <span class="type-badge">Visita</span>
-                                </td>
-
-                                <td>
-
-                                    <div class="active-actions">
-
-                                        <label class="active-exit-option">
-                                            <input type="radio" name="salida-3">
-                                            Marcar salida
-                                        </label>
-
-                                        <span class="active-exit-time">
-                                            <i class="fa-solid fa-clock"></i>
-                                            Hora Salida
-                                        </span>
-
-                                    </div>
-
-                                </td>
-
-                            </tr>
-
-
-                            <!-- USUARIO 4 -->
-
-                            <tr>
-
-                                <td class="active-equipment">
-                                    <span class="equipment-number">5</span>
-                                </td>
-
-                                <td class="active-name">
-                                    Sofía Ramírez
-                                </td>
-
-                                <td class="active-type">
-                                    <span class="type-badge">Visita</span>
-                                </td>
-
-                                <td>
-
-                                    <div class="active-actions">
-
-                                        <label class="active-exit-option">
-                                            <input type="radio" name="salida-4">
-                                            Marcar salida
-                                        </label>
-
-                                        <span class="active-exit-time">
-                                            <i class="fa-solid fa-clock"></i>
-                                            Hora Salida
-                                        </span>
-
-                                    </div>
-
-                                </td>
-
-                            </tr>
-
-                        </tbody>
-
-                    </table>
-
-                </div>
-
-            </section>
-
-
-            <!-- ==========================================
-                 PIE DE LA VISTA
-                 ========================================== -->
-
-            <footer class="active-footer">
-
-                <p>
-                    Total de sesiones:
-                    <strong>4 usuarios</strong>
-                </p>
-
-                <span class="active-status">
-                    <i class="fa-solid fa-circle"></i>
-                    Sesiones registradas
-                </span>
-
-            </footer>
-
+<!-- Vista parcial incluida en autoacceso.html. Estilos en autoacceso.css. -->
+<div class="aa-contenedor-formulario" data-aa-localized id="aaSalidaVista">
+  <div class="aa-formulario-institucional">
+    <div class="aa-formulario-institucional-header">
+      <div class="aa-formulario-institucional-identidad">
+        <span class="aa-formulario-institucional-icono"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i></span>
+        <div><strong>Autoacceso</strong><small data-s="Registro de Salida" data-e="Check-out">Registro de Salida</small></div>
+      </div>
+      <button type="button" class="aa-formulario-institucional-salir" id="aaSalidaVolver"><i class="fa-solid fa-lock" aria-hidden="true"></i> <span data-s="Salir" data-e="Exit">Salir</span></button>
+    </div>
+    <div class="aa-formulario-institucional-contenido">
+      <div class="aa-salida-panel">
+        <header class="aa-salida-heading"><span class="aa-salida-icon"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i></span><div><h2 data-s="Registrar salida" data-e="Check out">Registrar salida</h2><p data-s="Busca tu número de cuenta para registrar tu salida." data-e="Find your account number to check out.">Busca tu número de cuenta para registrar tu salida.</p></div></header>
+        <form id="aaSalidaBuscarForm" class="aa-salida-form">
+          <label for="aaSalidaCuenta" data-s="Número de cuenta" data-e="Account number">Número de cuenta</label>
+          <div class="aa-salida-busqueda"><input id="aaSalidaCuenta" required autocomplete="off" maxlength="30" placeholder="Ingresa tu número de cuenta" data-ps="Ingresa tu número de cuenta" data-pe="Enter your account number"><button class="aa-salida-primary" type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> <span data-s="Buscar" data-e="Search">Buscar</span></button></div>
+          <p class="aa-salida-hint" data-s="Ingresa tu número de cuenta y presiona Buscar." data-e="Enter your account number and press Search.">Ingresa tu número de cuenta y presiona Buscar.</p>
+        </form>
+        <p id="aaSalidaAviso" class="aa-salida-aviso" role="status" hidden></p>
+        <div id="aaSalidaDatos" hidden>
+          <div class="aa-salida-resumen"><h3 data-s="Datos del alumno · Solo lectura" data-e="Student details · Read-only">Datos del alumno · Solo lectura</h3><dl><div><dt data-s="Número de cuenta" data-e="Account number">Número de cuenta</dt><dd id="aaSalidaCuentaDato"></dd></div><div><dt data-s="Nombre completo" data-e="Full name">Nombre completo</dt><dd id="aaSalidaNombre"></dd></div><div><dt data-s="Tipo de registro" data-e="Registration type">Tipo de registro</dt><dd data-s="Visita individual" data-e="Individual visit">Visita individual</dd></div><div><dt data-s="Hora de entrada" data-e="Check-in time">Hora de entrada</dt><dd id="aaSalidaEntrada"></dd></div></dl></div>
+          <div class="aa-salida-hora"><div class="aa-reloj-personalizado">
+<label for="aaSalidaHoraVisual">Hora de salida</label>
+<input id="aaSalidaHora" name="hora_salida" type="hidden"/>
+<div class="aa-reloj-campo">
+<input class="aa-reloj-input" id="aaSalidaHoraVisual" placeholder="Selecciona una hora" readonly="" type="text"/>
+<button aria-expanded="false" aria-label="Abrir reloj" class="aa-reloj-icono" type="button"><svg fill="none" height="19" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24" width="19"><circle cx="12" cy="12" r="9"></circle><path d="M12 6v6l4 2"></path></svg></button>
+</div>
+<div class="aa-reloj-ventana" hidden="">
+<div class="aa-reloj-encabezado">Hora de salida</div>
+<div class="aa-reloj-selectores">
+<div class="aa-reloj-selector" data-tipo="hora"><button aria-expanded="false" aria-label="Horas" class="aa-reloj-selector-boton" type="button"><span>03</span><span aria-hidden="true">⌄</span></button><div class="aa-reloj-opciones" hidden=""></div></div>
+<span class="aa-reloj-separador">:</span>
+<div class="aa-reloj-selector" data-tipo="minuto"><button aria-expanded="false" aria-label="Minutos" class="aa-reloj-selector-boton" type="button"><span>16</span><span aria-hidden="true">⌄</span></button><div class="aa-reloj-opciones" hidden=""></div></div>
+<div class="aa-reloj-selector" data-tipo="periodo"><button aria-expanded="false" aria-label="AM o PM" class="aa-reloj-selector-boton" type="button"><span>p. m.</span><span aria-hidden="true">⌄</span></button><div class="aa-reloj-opciones" hidden=""></div></div>
+</div>
+<button class="aa-reloj-confirmar" type="button">Aceptar</button>
+</div>
+</div><p class="aa-salida-hint" data-s="Selecciona la hora de salida." data-e="Select your check-out time.">Selecciona la hora de salida.</p></div>
+          <div class="aa-salida-acciones"><button type="button" id="aaSalidaRegistrar" class="aa-salida-primary"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> <span data-s="Registrar salida" data-e="Check out">Registrar salida</span></button></div>
         </div>
+        <dialog id="aaSalidaConfirmacion" class="aa-salida-dialog app-confirm-dialog" aria-labelledby="aaSalidaConfirmTitulo"><span class="aa-salida-dialog-icon app-confirm-icon"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i></span><h3 id="aaSalidaConfirmTitulo" data-s="¿Confirmar salida?" data-e="Confirm check-out?">¿Confirmar salida?</h3><p data-s="Se registrará tu salida con la hora seleccionada." data-e="Your check-out will be recorded using the selected time.">Se registrará tu salida con la hora seleccionada.</p><div class="aa-salida-acciones"><button type="button" id="aaSalidaCancelar" class="aa-salida-secondary app-confirm-cancel" data-s="Cancelar" data-e="Cancel">Cancelar</button><button type="button" id="aaSalidaConfirmar" class="aa-salida-primary app-confirm-accept" data-s="Confirmar salida" data-e="Confirm check-out">Confirmar salida</button></div></dialog>
+        <dialog id="aaSalidaExito" class="aa-salida-dialog app-confirm-dialog" aria-labelledby="aaSalidaExitoTitulo"><span class="aa-salida-dialog-icon app-confirm-icon"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></span><h3 id="aaSalidaExitoTitulo" data-s="¡Registro exitoso!" data-e="Check-out successful!">¡Registro exitoso!</h3><p id="aaSalidaResultado"></p><p data-s="Modo de prueba: no se guardaron datos en el sistema." data-e="Demo mode: no data was saved to the system.">Modo de prueba: no se guardaron datos en el sistema.</p><button type="button" class="aa-salida-primary app-confirm-accept" id="aaSalidaAceptar" data-s="Aceptar" data-e="OK">Aceptar</button></dialog>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(()=>{
+ const root=document.getElementById('aaSalidaVista'); if(!root)return;
+ const $=id=>document.getElementById(id);
+ const demo=AA_MODO_DEMO; // TODO BACKEND: desactivar la prueba y consultar únicamente sesiones activas autorizadas.
+ const sesiones=aaDemo.sesiones;
+ const cerradas=new Set(); let actual=null, final=null, aviso=null;
+ const en=()=>document.querySelector('[data-aa-lang="en"]')?.getAttribute('aria-pressed')==='true';
+ const tr=(s,e)=>en()?e:s;
+ const hora=d=>new Intl.DateTimeFormat(en()?'en-US':'es-MX',{hour:'2-digit',minute:'2-digit',hour12:true}).format(d);
+ function actualizar(){}
+ function idioma(){root.querySelectorAll('[data-s]').forEach(el=>el.textContent=tr(el.dataset.s,el.dataset.e));root.querySelectorAll('[data-ps]').forEach(el=>el.placeholder=tr(el.dataset.ps,el.dataset.pe));if(actual){$('aaSalidaNombre').textContent=tr(actual.nombre,actual.nombre.replace('Alumno de ejemplo','Example student'));$('aaSalidaEntrada').textContent=hora(actual.entrada);}if(aviso)$('aaSalidaAviso').textContent=tr(...aviso);if(final){$('aaSalidaHoraVisual').value=hora(final);$('aaSalidaResultado').textContent=tr('Salida registrada a las ','Checked out at ')+hora(final)+'.';}actualizar();}
+ function mensaje(s,e){aviso=[s,e];$('aaSalidaAviso').hidden=false;idioma();}
+ function limpiar(){actual=null;final=null;aviso=null;$('aaSalidaDatos').hidden=true;$('aaSalidaAviso').hidden=true;$('aaSalidaBuscarForm').hidden=false;$('aaSalidaCuenta').value='';$('aaSalidaHora').value='';$('aaSalidaHoraVisual').value='';$('aaSalidaRegistrar').disabled=false;}
+ $('aaSalidaBuscarForm').addEventListener('submit',e=>{e.preventDefault();const cuenta=$('aaSalidaCuenta').value.trim().toUpperCase();if(!demo){mensaje('Consulta pendiente de backend.','Backend lookup pending.');return;}if(!sesiones.has(cuenta)){mensaje('No se encontró una sesión activa para ese número de cuenta.','No active session was found for that account number.');return;}actual=sesiones.get(cuenta);$('aaSalidaCuentaDato').textContent=cuenta;$('aaSalidaBuscarForm').hidden=true;$('aaSalidaAviso').hidden=true;aviso=null;$('aaSalidaDatos').hidden=false;idioma();$('aaSalidaRegistrar').focus();});
+ $('aaSalidaRegistrar').onclick=()=>{if(!actual||final)return;const v=$('aaSalidaHora').value;if(!v){mensaje('Selecciona la hora de salida.','Select a check-out time.');return;}const d=new Date(actual.entrada);const [h,m]=v.split(':').map(Number);d.setHours(h,m,0,0);if(d<new Date(Math.floor(actual.entrada.getTime()/60000)*60000)||d>new Date()){mensaje('La hora debe estar entre la entrada y la hora actual.','Time must be between check-in and now.');return;}$('aaSalidaAviso').hidden=true;$('aaSalidaConfirmacion').showModal();};
+ $('aaSalidaCancelar').onclick=()=>$('aaSalidaConfirmacion').close();
+ $('aaSalidaConfirmar').onclick=()=>{if(!actual||final||!demo)return; // TODO BACKEND: confirmar sesión activa, validar y guardar hora seleccionada, liberar PC y enviar a historial en una operación atómica. Mostrar éxito solo tras respuesta exitosa.
+ final=new Date(actual.entrada);const [h,m]=$ ('aaSalidaHora').value.split(':').map(Number);final.setHours(h,m,0,0);aaDemo.historial.push({...actual,salida:final});sesiones.delete(actual.cuenta);document.dispatchEvent(new Event('aa-demo-refresh'));$('aaSalidaRegistrar').disabled=true;$('aaSalidaConfirmacion').close();idioma();$('aaSalidaExito').showModal();};
+ $('aaSalidaAceptar').onclick=()=>$('aaSalidaExito').close();
+ $('aaSalidaExito').addEventListener('close',()=>{limpiar();aaMostrar('registros');});
+ $('aaSalidaVolver').onclick=()=>{limpiar();aaMostrar('registros');};
+ document.querySelectorAll('[data-aa-lang]').forEach(b=>b.addEventListener('click',()=>queueMicrotask(idioma)));
+ idioma(); document.addEventListener("DOMContentLoaded",idioma);
+})();
+</script>
 
-    </main>
-
-</body>
-</html>
+<script>/* Reloj personalizado | funcionamiento independiente */
+(() => {
+  const relojes = [...document.querySelectorAll('#aaSalida .aa-reloj-personalizado')];
+  const pad = n => String(n).padStart(2, '0');
+  const opciones = { hora:Array.from({length:12},(_,i)=>pad(i+1)), minuto:Array.from({length:60},(_,i)=>pad(i)), periodo:['a. m.','p. m.'] };
+  function cerrarListas() {
+    relojes.forEach(r => r.querySelectorAll('.aa-reloj-selector').forEach(s => {
+      s.querySelector('.aa-reloj-opciones').hidden=true;
+      s.querySelector('.aa-reloj-selector-boton').setAttribute('aria-expanded','false');
+    }));
+  }
+  function cerrarRelojes(excepto) {
+    cerrarListas();
+    relojes.filter(r=>r!==excepto).forEach(r=>{
+      r.querySelector('.aa-reloj-ventana').hidden=true;
+      r.querySelector('.aa-reloj-icono').setAttribute('aria-expanded','false');
+    });
+  }
+  relojes.forEach(r=>{
+    const input=r.querySelector('.aa-reloj-input'), icono=r.querySelector('.aa-reloj-icono'), ventana=r.querySelector('.aa-reloj-ventana');
+    let valores;
+    function cargar() {
+      const ahora=new Date(), previo=input.value.match(/^(\d{2}):(\d{2}) (a\. m\.|p\. m\.)$/);
+      valores=previo?{hora:previo[1],minuto:previo[2],periodo:previo[3]}:{hora:pad(ahora.getHours()%12||12),minuto:pad(ahora.getMinutes()),periodo:ahora.getHours()>=12?'p. m.':'a. m.'};
+    }
+    function actualizar() {
+      r.querySelectorAll('.aa-reloj-selector').forEach(s=>{
+        const v=valores[s.dataset.tipo];
+        s.querySelector('.aa-reloj-selector-boton span').textContent=v;
+        s.querySelectorAll('.aa-reloj-opcion').forEach(o=>{const elegido=o.textContent===v;o.classList.toggle('seleccionado',elegido);o.setAttribute('aria-pressed',String(elegido));});
+      });
+    }
+    function abrir() {
+      const mostrar=ventana.hidden;
+      cerrarRelojes(r);
+      if(mostrar){cargar();actualizar();}
+      ventana.hidden=!mostrar;
+      icono.setAttribute('aria-expanded',String(mostrar));
+    }
+    icono.addEventListener('click',abrir); input.addEventListener('click',abrir);
+    r.querySelectorAll('.aa-reloj-selector').forEach(s=>{
+      const tipo=s.dataset.tipo, boton=s.querySelector('.aa-reloj-selector-boton'), lista=s.querySelector('.aa-reloj-opciones');
+      opciones[tipo].forEach(v=>{
+        const o=document.createElement('button');o.type='button';o.className='aa-reloj-opcion';o.textContent=v;
+        o.addEventListener('click',()=>{valores[tipo]=v;actualizar();cerrarListas();boton.focus();});lista.append(o);
+      });
+      boton.addEventListener('click',()=>{
+        const mostrar=lista.hidden;cerrarListas();if(!mostrar)return;
+        lista.hidden=false;boton.setAttribute('aria-expanded','true');lista.scrollTop=Math.max(0,opciones[tipo].indexOf(valores[tipo])-1)*32;
+      });
+    });
+    r.querySelector('.aa-reloj-confirmar').addEventListener('click',()=>{
+      input.value=`${valores.hora}:${valores.minuto} ${valores.periodo}`;
+      const hora24 = (Number(valores.hora) % 12) + (valores.periodo === 'p. m.' ? 12 : 0);
+      r.querySelector('input[type=hidden]').value = `${pad(hora24)}:${valores.minuto}`;
+      cerrarRelojes();input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));icono.focus();
+    });
+    cargar();actualizar();
+  });
+  document.addEventListener('click',e=>{if(!e.target.closest('.aa-reloj-personalizado'))cerrarRelojes();else if(!e.target.closest('.aa-reloj-selector'))cerrarListas();});
+  document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const lista=document.querySelector('#aaSalida .aa-reloj-opciones:not([hidden])');if(lista){cerrarListas();lista.parentElement.querySelector('.aa-reloj-selector-boton').focus();}else{const abierta=relojes.find(r=>!r.querySelector('.aa-reloj-ventana').hidden);cerrarRelojes();abierta?.querySelector('.aa-reloj-icono').focus();}});
+})();
+</script>

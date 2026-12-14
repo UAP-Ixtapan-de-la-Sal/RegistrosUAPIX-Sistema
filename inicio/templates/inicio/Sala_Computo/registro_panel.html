@@ -203,7 +203,7 @@
                         </div>
                     </fieldset>
                 </div>
-                <section class="registros-manual-summary-details" aria-labelledby="registroInfoClase" hidden>
+                <section class="registros-selected-class registros-manual-summary-details" aria-labelledby="registroInfoClase" hidden>
                 <h4 id="registroInfoClase" tabindex="-1"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Información de la clase</h4>
                 <div class="registros-manual-class-info">
                     <dl class="registros-manual-summary" aria-label="Resumen de la clase" aria-live="polite">
@@ -219,35 +219,64 @@
                 </section>
                 <p class="registros-manual-roster-status" data-manual-review-status role="status" hidden></p>
                 <button class="registros-view-back" type="button" data-review-manual-class hidden>Revisar datos de la clase</button>
-                <div class="registros-manual-roster-toolbar">
-                    <div class="registros-manual-roster-heading">
-                        <h4><i class="fa-solid fa-users" aria-hidden="true"></i> Lista de alumnos (<span data-manual-roster-count>0</span>)</h4>
-                        <p id="registroAyudaAlumnoAdicional" class="registros-manual-student-help"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Si un alumno no aparece en la lista o está recursando la materia, agrégalo con su número de cuenta.</p>
+                <div class="registros-section-title registros-roster-heading registros-manual-roster-heading">
+                    <h3><i class="fa-solid fa-users" aria-hidden="true"></i> Alumnos de la clase</h3>
+                </div>
+                <div class="registros-manual-roster-toolbar registros-scheduled-preview-tools">
+                    <div class="sala-roster-counts" aria-live="polite">
+                        <span><strong data-manual-roster-count>0</strong> En lista</span>
+                        <span><strong data-manual-selected-count>0</strong> Asistentes seleccionados</span>
+                        <span><strong data-manual-equipment-count>0</strong> Equipos asignados</span>
                     </div>
-                    <button class="sala-form-submit" type="button" data-add-manual-student aria-expanded="false" aria-controls="registroAlumnoAdicional" disabled>
+                    <label class="sala-form-field">
+                        <span class="sala-sr-only">Buscar en la lista</span>
+                        <input class="sala-form-control" type="search" placeholder="Nombre o número de cuenta" autocomplete="off" data-manual-filter>
+                    </label>
+                    <div class="sala-roster-segments" role="group" aria-label="Filtrar asistencias">
+                        <button class="sala-back-btn" type="button" data-manual-list-filter="all" aria-pressed="true">Todos</button>
+                        <button class="sala-back-btn" type="button" data-manual-list-filter="pending" aria-pressed="false">Por registrar</button>
+                        <button class="sala-back-btn" type="button" data-manual-list-filter="selected" aria-pressed="false">Seleccionados</button>
+                    </div>
+                    <button class="registros-view-back" type="button" data-add-manual-student aria-expanded="false" aria-controls="registroAlumnoAdicional" disabled>
                         <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Agregar alumno
                     </button>
                 </div>
-                <form id="registroAlumnoAdicional" class="registros-add-student" data-manual-student-form hidden>
+                <section id="registroAlumnoAdicional" class="registros-scheduled-add-student" aria-label="Agregar alumno" hidden>
+                <form class="registros-add-student" data-manual-student-form>
                     <label class="sala-form-field" for="registroCuentaAdicional">
-                        <span>No. de cuenta</span>
-                        <input id="registroCuentaAdicional" class="sala-form-control" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="20" autocomplete="off" aria-describedby="registroAyudaAlumnoAdicional" required disabled>
+                        <span>Número de cuenta</span>
+                        <input id="registroCuentaAdicional" class="sala-form-control" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="20" autocomplete="off" required disabled>
                     </label>
-                    <button class="sala-form-submit" type="submit" disabled>Agregar a la lista</button>
+                    <button class="sala-form-submit" type="submit" disabled><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Buscar alumno</button>
+                    <button class="registros-view-back" type="button" data-manual-cancel-student>Cancelar</button>
                 </form>
+                <p class="sala-roster-feedback" data-manual-student-status role="status" hidden></p>
+                <section class="registros-selected-class" data-manual-student-result aria-labelledby="registroAlumnoVerificado" hidden>
+                    <h4 id="registroAlumnoVerificado">Verifica los datos del alumno</h4>
+                    <dl class="registros-manual-summary">
+                        <div><dt>Número de cuenta</dt><dd data-manual-result-account></dd></div>
+                        <div><dt>Nombre</dt><dd data-manual-result-name></dd></div>
+                        <div><dt>Carrera</dt><dd>No disponible</dd></div>
+                        <div><dt>Grupo de procedencia</dt><dd>No disponible</dd></div>
+                    </dl>
+                    <div class="registros-form-actions registros-preview-result-actions">
+                        <button class="registros-view-back" type="button" data-manual-other-student>Buscar otro alumno</button>
+                        <button class="sala-form-submit" type="button" data-manual-include-student>Confirmar incorporación</button>
+                    </div>
+                </section>
+                </section>
+                <p class="sala-roster-feedback" data-manual-filter-status role="status" hidden>La búsqueda y los filtros no coinciden con ningún alumno.</p>
                 <div class="registros-manual-roster registros-table-wrap" tabindex="0" role="region" aria-label="Lista de alumnos para captura manual">
                     <table class="registros-table" aria-label="Alumnos del grupo para captura manual">
                         <thead>
-                            <tr><th scope="col">No.</th><th scope="col">No. cuenta</th><th scope="col">Nombre del alumno</th><th scope="col">Carrera</th><th scope="col">Grupo</th><th scope="col">Materia</th><th scope="col">Asistencia</th><th scope="col">No. equipo</th></tr>
+                            <tr><th scope="col">Cuenta</th><th scope="col">Nombre</th><th scope="col">Asistió</th><th scope="col">Equipo opcional</th></tr>
                         </thead>
                         <tbody data-manual-roster></tbody>
                     </table>
                 </div>
                 <p class="registros-manual-roster-status" data-manual-roster-status role="status">Selecciona el grupo y la materia para cargar los alumnos.</p>
                 <div class="registros-manual-save-actions">
-                    <button class="sala-form-submit" type="button" data-preview-manual-save>
-                        <i class="fa-solid fa-check" aria-hidden="true"></i> Registrar entrada de clase
-                    </button>
+                    <button class="sala-form-submit" type="button" data-preview-manual-save>Revisar registro</button>
                 </div>
                 <p class="registros-manual-roster-status" data-manual-save-status role="status"></p>
             </section>
@@ -534,10 +563,20 @@
         let manualReviewPending = false;
         const manualRoster = searchSection.querySelector('[data-manual-roster]');
         const manualRosterCount = searchSection.querySelector('[data-manual-roster-count]');
+        const manualSelectedCount = searchSection.querySelector('[data-manual-selected-count]');
+        const manualEquipmentCount = searchSection.querySelector('[data-manual-equipment-count]');
+        const manualFilter = searchSection.querySelector('[data-manual-filter]');
+        const manualFilterButtons = [...searchSection.querySelectorAll('[data-manual-list-filter]')];
+        const manualFilterStatus = searchSection.querySelector('[data-manual-filter-status]');
         const manualRosterStatus = searchSection.querySelector('[data-manual-roster-status]');
         const addManualStudent = searchSection.querySelector('[data-add-manual-student]');
         const manualStudentForm = searchSection.querySelector('[data-manual-student-form]');
+        const manualStudentPanel = searchSection.querySelector('#registroAlumnoAdicional');
+        const manualStudentStatus = manualStudentPanel.querySelector('[data-manual-student-status]');
+        const manualStudentResult = manualStudentPanel.querySelector('[data-manual-student-result]');
         const manualStudentAccount = manualStudentForm.querySelector('input');
+        let manualCandidate;
+        let manualStudentSearchVersion = 0;
         const manualSaveButton = searchSection.querySelector('[data-preview-manual-save]');
         const manualSaveStatus = searchSection.querySelector('[data-manual-save-status]');
         let manualRosterData;
@@ -750,13 +789,12 @@
             manualRosterVersion += 1;
             activeManualPcOptions?.close();
             manualRoster.replaceChildren();
-            refreshManualRoster();
             manualRosterData = undefined;
+            manualFilter.value = '';
+            setManualListFilter('all');
             addManualStudent.disabled = true;
-            manualStudentForm.reset();
-            manualStudentForm.hidden = true;
+            toggleManualStudentPanel(false);
             setStudentFormEnabled(manualStudentForm, false);
-            addManualStudent.setAttribute('aria-expanded', 'false');
             manualRosterStatus.classList.remove('is-error');
             manualSaveButton.disabled = false;
             manualSaveStatus.textContent = 'Vista previa. El guardado de la lista aún no está habilitado.';
@@ -913,7 +951,7 @@
                     pcs: equipment.equipos,
                     assignedPcs: new Set(),
                 };
-                const rows = roster.alumnos.map((alumno, index) => createManualStudentRow(alumno, index + 1));
+                const rows = roster.alumnos.map(createManualStudentRow);
                 manualRoster.replaceChildren(...rows);
                 refreshManualRoster();
                 addManualStudent.disabled = false;
@@ -929,70 +967,116 @@
             }
         }
 
-        function createManualStudentRow(alumno, number) {
+        function createManualStudentRow(alumno) {
             const row = document.createElement('tr');
             row.dataset.alumnoId = alumno.id;
-            const career = manualCareer.selectedOptions[0].textContent.trim();
-            const group = manualGroup.selectedOptions[0].textContent.trim();
-            const subject = manualSubject.selectedOptions[0].textContent.trim();
-            [number, alumno.matricula || '—', alumno.nombre, career, group, subject].forEach((value) => {
-                row.insertCell().textContent = value;
-            });
-            const attendance = document.createElement('div');
-            attendance.className = 'registros-manual-attendance';
-            attendance.setAttribute('role', 'group');
+            row.insertCell().textContent = alumno.matricula || '—';
+            const name = document.createElement('strong');
+            name.textContent = alumno.nombre;
+            row.insertCell().append(name);
+            const attendance = document.createElement('input');
+            attendance.type = 'checkbox';
+            attendance.className = 'registros-attendance-checkbox';
             attendance.setAttribute('aria-label', 'Asistencia de ' + alumno.nombre);
-            ['Asistió', 'Falta'].forEach((state) => {
-                const label = document.createElement('label');
-                const radio = document.createElement('input');
-                radio.type = 'radio';
-                radio.name = 'asistencia_manual_' + alumno.id;
-                radio.value = state;
-                label.append(radio, state);
-                attendance.append(label);
-            });
             row.insertCell().append(attendance);
             const pcPicker = createManualPcPicker(alumno, manualRosterData.pcs, manualRosterData.assignedPcs);
             row.insertCell().append(pcPicker.element);
-            attendance.addEventListener('change', (event) => {
-                pcPicker.setEnabled(event.target.value === 'Asistió');
+            attendance.addEventListener('change', () => {
+                pcPicker.setEnabled(attendance.checked);
+                refreshManualRoster();
+                if (row.hidden) manualFilterButtons.find(button => button.getAttribute('aria-pressed') === 'true').focus();
             });
             return row;
         }
 
         function refreshManualRoster() {
-            manualRoster.closest('.registros-table-wrap').scrollTop = 0;
-            manualRosterCount.textContent = manualRoster.rows.length;
+            const rows = [...manualRoster.rows];
+            const normalize = (value) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+            const query = normalize(manualFilter.value.trim());
+            const filter = manualFilterButtons.find(button => button.getAttribute('aria-pressed') === 'true').dataset.manualListFilter;
+            let selected = 0;
+            for (const row of rows) {
+                const checked = row.querySelector('input[type="checkbox"]').checked;
+                selected += Number(checked);
+                const matchesFilter = filter === 'all' || checked === (filter === 'selected');
+                row.hidden = !matchesFilter || !normalize(row.cells[0].textContent + ' ' + row.cells[1].textContent).includes(query);
+            }
+            manualRosterCount.textContent = rows.length;
+            manualSelectedCount.textContent = selected;
+            manualEquipmentCount.textContent = manualRosterData?.assignedPcs.size ?? 0;
+            manualFilterStatus.hidden = !rows.length || rows.some(row => !row.hidden);
         }
 
-        addManualStudent.addEventListener('click', () => {
-            manualStudentForm.hidden = !manualStudentForm.hidden;
-            addManualStudent.setAttribute('aria-expanded', String(!manualStudentForm.hidden));
-            if (!manualStudentForm.hidden) manualStudentAccount.focus();
+        function setManualListFilter(filter) {
+            for (const button of manualFilterButtons) {
+                button.setAttribute('aria-pressed', String(button.dataset.manualListFilter === filter));
+            }
+            refreshManualRoster();
+        }
+
+        manualFilter.addEventListener('input', refreshManualRoster);
+        manualFilterButtons.forEach(button => button.addEventListener('click', () => setManualListFilter(button.dataset.manualListFilter)));
+
+        function resetManualStudentSearch() {
+            manualStudentSearchVersion += 1;
+            manualCandidate = undefined;
+            manualStudentForm.reset();
+            manualStudentForm.hidden = false;
+            manualStudentResult.hidden = true;
+            manualStudentStatus.hidden = true;
+            setStudentFormEnabled(manualStudentForm, !addManualStudent.disabled);
+        }
+
+        function toggleManualStudentPanel(open) {
+            resetManualStudentSearch();
+            manualStudentPanel.hidden = !open;
+            addManualStudent.setAttribute('aria-expanded', String(open));
+            if (open) manualStudentAccount.focus();
+        }
+
+        addManualStudent.addEventListener('click', () => toggleManualStudentPanel(manualStudentPanel.hidden));
+        manualStudentPanel.querySelector('[data-manual-cancel-student]').addEventListener('click', () => {
+            toggleManualStudentPanel(false);
+            addManualStudent.focus();
+        });
+        manualStudentPanel.querySelector('[data-manual-other-student]').addEventListener('click', () => {
+            resetManualStudentSearch();
+            manualStudentAccount.focus();
+        });
+        manualStudentPanel.querySelector('[data-manual-include-student]').addEventListener('click', () => {
+            if (!manualCandidate) return;
+            manualRoster.appendChild(createManualStudentRow(manualCandidate));
+            refreshManualRoster();
+            toggleManualStudentPanel(false);
+            addManualStudent.focus();
+            setMessage(manualRosterStatus, 'Alumno agregado a la lista.', false);
         });
 
         manualStudentForm.addEventListener('submit', async (event) => {
             event.preventDefault();
-            if (manualStudentAccount.disabled || manualSaveButton.disabled) return;
-            const version = manualRosterVersion;
+            if (manualStudentAccount.disabled || !manualStudentForm.reportValidity()) return;
+            const version = ++manualStudentSearchVersion;
             const cuenta = manualStudentAccount.value.trim();
-            setStudentFormEnabled(manualStudentForm, false);
-            manualSaveButton.disabled = true;
-            setMessage(manualRosterStatus, 'Buscando alumno…', false);
+            const searchButton = manualStudentForm.querySelector('button[type="submit"]');
+            manualStudentAccount.disabled = true;
+            searchButton.disabled = true;
+            setMessage(manualStudentStatus, 'Buscando alumno…', false);
             try {
                 const alumno = await findStudentForRoster(cuenta, manualRoster);
-                if (version !== manualRosterVersion) return;
-                const number = manualRoster.rows.length + 1;
-                manualRoster.appendChild(createManualStudentRow(alumno, number));
-                refreshManualRoster();
-                manualStudentForm.reset();
-                setMessage(manualRosterStatus, 'Alumno agregado a la lista.', false);
+                if (version !== manualStudentSearchVersion) return;
+                manualCandidate = alumno;
+                manualStudentResult.querySelector('[data-manual-result-account]').textContent = alumno.matricula;
+                manualStudentResult.querySelector('[data-manual-result-name]').textContent = alumno.nombre;
+                manualStudentForm.hidden = true;
+                manualStudentStatus.hidden = true;
+                manualStudentResult.hidden = false;
+                manualStudentResult.querySelector('[data-manual-include-student]').focus();
             } catch (error) {
-                if (version === manualRosterVersion) setMessage(manualRosterStatus, error.message, true);
+                if (version === manualStudentSearchVersion) setMessage(manualStudentStatus, error.message, true);
             } finally {
-                if (version === manualRosterVersion) {
-                    setStudentFormEnabled(manualStudentForm, true);
-                    manualSaveButton.disabled = false;
+                if (version === manualStudentSearchVersion) {
+                    manualStudentAccount.disabled = false;
+                    searchButton.disabled = false;
                 }
             }
         });
@@ -1008,8 +1092,15 @@
             manualSaveButton.disabled = true;
             try {
                 const confirmed = await window.confirmarAccion(
-                    `La lista contiene ${total} ${total === 1 ? 'alumno' : 'alumnos'}. Esta es una vista previa del registro.`,
-                    { title: 'Confirmar entrada de clase', acceptText: 'Confirmar vista previa' },
+                    'Esta es una vista previa del registro.',
+                    {
+                        title: 'Revisar selección',
+                        acceptText: 'Confirmar vista previa',
+                        details: [
+                            ['Asistentes seleccionados', manualSelectedCount.textContent],
+                            ['Equipos asignados', manualEquipmentCount.textContent],
+                        ],
+                    },
                 );
                 if (version !== manualRosterVersion) return;
                 if (confirmed && !validateManualClassDate(manualDate.value)) return;
@@ -1089,6 +1180,7 @@
                 if (pc) assignedPcs.add(pc.id);
                 label.textContent = pc ? pc.nombre : 'Sin equipo';
                 toggle.setAttribute('aria-label', `Número de PC de ${alumno.nombre}: ${label.textContent}`);
+                manualEquipmentCount.textContent = assignedPcs.size;
             }
 
             function setEnabled(enabled) {

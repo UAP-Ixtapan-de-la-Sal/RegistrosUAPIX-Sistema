@@ -1247,6 +1247,24 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     margin-block: .4rem;
 }
 
+.registros-scheduled-preview .registros-scheduled-preview-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .45rem .75rem;
+    margin-block: .55rem;
+}
+
+.registros-scheduled-preview .registros-scheduled-preview-tools > label {
+    grid-column: 1;
+    grid-row: 2;
+    margin: 0;
+}
+
+.registros-scheduled-preview [data-preview-toggle-add] {
+    grid-column: 2;
+    grid-row: 1;
+}
+
 .registros-scheduled-preview-tools > label {
     flex: 1 1 14rem;
     min-inline-size: 0;
@@ -1262,11 +1280,11 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     color: #fff;
 }
 
-.registros-scheduled-preview [data-preview-toggle-add] {
+.registros-scheduled-preview-tools :is([data-preview-toggle-add], [data-add-manual-student]) {
     margin-inline-start: auto;
 }
 
-.registros-scheduled-preview .sala-roster-counts {
+.registros-scheduled-preview-tools .sala-roster-counts {
     padding: .4rem;
     background: transparent;
     border: 0;
@@ -1278,10 +1296,18 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
 }
 
 .registros-scheduled-preview .registros-table-wrap {
-    max-block-size: clamp(10rem, 38dvh, 26rem);
+    max-block-size: clamp(9rem, 42dvh, 27rem);
+    overflow: auto;
+    overscroll-behavior: contain;
 }
 
-.registros-scheduled-preview .registros-table :is(th, td) {
+.registros-scheduled-preview .registros-table th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+}
+
+:is(.registros-scheduled-preview, .registros-manual-roster) .registros-table :is(th, td) {
     padding: clamp(.3rem, 1vw, .65rem);
 }
 
@@ -1296,7 +1322,7 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     opacity: 1;
 }
 
-.registros-scheduled-preview [data-preview-attendance] {
+:is(.registros-scheduled-preview [data-preview-attendance], .registros-attendance-checkbox) {
     inline-size: 1.2rem;
     block-size: 1.2rem;
     margin: 0;
@@ -1304,12 +1330,20 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     cursor: pointer;
 }
 
-.registros-scheduled-preview .registros-table :is(th, td):nth-child(3) {
+:is(.registros-scheduled-preview, .registros-manual-roster) .registros-table :is(th, td):nth-child(3) {
     text-align: center;
 }
 
-.registros-scheduled-preview .registros-table tr:has([data-preview-attendance]:checked) {
+.registros-table tr:has([data-preview-attendance]:checked, .registros-attendance-checkbox:checked) {
     background: #edf4ed;
+}
+
+.registros-scheduled-preview .registros-table tr[data-preview-temporary] > td {
+    background: #fbf1d9;
+}
+
+.registros-scheduled-preview .registros-table tr[data-preview-temporary] > td:first-child {
+    box-shadow: inset 3px 0 #bc8938;
 }
 
 .registros-scheduled-preview .registros-table tbody tr {
@@ -1338,17 +1372,21 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     overflow: auto;
 }
 
-.registros-attendance-review [data-preview-review-rows] {
-    display: grid;
-    gap: .35rem;
+.registros-attendance-review-lists {
     max-block-size: min(40dvh, 18rem);
     overflow: auto;
+    overscroll-behavior: contain;
+}
+
+.registros-attendance-review-lists ul {
+    display: grid;
+    gap: .35rem;
     padding: 0;
     list-style: none;
     text-align: start;
 }
 
-.registros-attendance-review [data-preview-review-rows] li {
+.registros-attendance-review-lists li {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
@@ -1385,6 +1423,21 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
 }
 
 @media (max-width: 600px) {
+    .registros-scheduled-preview .registros-scheduled-preview-tools {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .registros-scheduled-preview .registros-scheduled-preview-tools > label,
+    .registros-scheduled-preview [data-preview-toggle-add] {
+        grid-column: auto;
+        grid-row: auto;
+    }
+
+    .registros-scheduled-preview [data-preview-toggle-add] {
+        margin-inline-start: 0;
+        justify-self: start;
+    }
+
     .registros-scheduled-preview .registros-table {
         table-layout: fixed;
     }
@@ -1827,8 +1880,8 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
 }
 
 .registros-class-search:not(:has([data-add-manual-student]:enabled)) :is(
+    .registros-manual-roster-heading,
     .registros-manual-roster-toolbar,
-    .registros-manual-student-help,
     .registros-manual-roster,
     .registros-manual-save-actions,
     [data-manual-save-status]
@@ -1927,12 +1980,6 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     margin: 0;
 }
 
-.registros-manual-student-help {
-    margin: 8px 0 0;
-    color: var(--muted);
-    font-size: 0.875rem;
-}
-
 .registros-manual-extra-student {
     display: block;
     width: fit-content;
@@ -1956,8 +2003,6 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     align-items: center;
     margin-top: 20px;
 }
-
-.registros-manual-roster-toolbar h4 { margin: 0 auto 0 0; }
 
 .registros-add-student,
 .registros-manual-save-actions {
@@ -1984,26 +2029,21 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
 }
 
 .registros-manual-roster .registros-table {
-    min-width: 940px;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .registros-manual-roster .registros-table th {
-    padding: 8px 12px;
-    background: #eaf0ea;
+    background: #edf3e9;
     color: #384033;
     text-transform: none;
     white-space: nowrap;
 }
 
 .registros-manual-roster .registros-table td {
-    padding: 5px 12px;
     border-top: 1px solid #d8e1d8;
     color: #384033;
     vertical-align: middle;
-}
-
-.registros-manual-roster .registros-table tbody tr:nth-child(odd) {
-    background: #f0f5ef;
 }
 
 .registros-manual-roster .registros-table tbody tr:focus-within,
@@ -2030,8 +2070,7 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     background: linear-gradient(120deg, #f0f6ed, #e7f0e6);
 }
 
-[data-manual-confirmed] .registros-manual-summary-details > h4,
-[data-manual-confirmed] .registros-manual-roster-toolbar h4 {
+[data-manual-confirmed] .registros-manual-summary-details > h4 {
     color: var(--color-green-hover);
     font-size: 1.05rem;
     font-weight: 750;
@@ -2082,8 +2121,7 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     font-weight: 700;
 }
 
-[data-manual-confirmed] .registros-manual-summary dt i,
-[data-manual-confirmed] .registros-manual-roster-heading i {
+[data-manual-confirmed] .registros-manual-summary dt i {
     margin-right: 5px;
     color: #375d37;
 }
@@ -2105,17 +2143,9 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     border-top: 1px solid #d8e1d8;
 }
 
-[data-manual-confirmed] .registros-manual-roster-heading {
-    flex: 1 1 420px;
-}
-
 [data-manual-confirmed] .registros-manual-roster-toolbar {
     gap: 8px 18px;
     margin-top: 9px;
-}
-
-[data-manual-confirmed] .registros-manual-student-help {
-    margin-top: 3px;
 }
 
 [data-manual-confirmed] [data-add-manual-student],
@@ -2158,7 +2188,7 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
 
 [data-manual-confirmed] .registros-manual-roster {
     margin-top: 7px;
-    max-height: 19rem;
+    max-block-size: clamp(10rem, 38dvh, 26rem);
     overflow: auto;
 }
 
@@ -2168,46 +2198,12 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     z-index: 1;
 }
 
-[data-manual-confirmed] .registros-manual-roster .registros-table {
-    min-width: 590px;
-}
-
-[data-manual-confirmed] .registros-table :is(th, td):nth-child(n + 4):nth-child(-n + 6) {
+.registros-manual-roster tr[hidden] {
     display: none;
 }
 
-[data-manual-confirmed] .registros-manual-attendance label {
-    padding: 4px 7px;
-    border-radius: 8px;
-}
-
-[data-manual-confirmed] .registros-manual-attendance label:has(:checked) {
-    background: #e0eedf;
-}
-
-.registros-manual-attendance,
-.registros-manual-attendance label {
-    display: flex;
-    align-items: center;
-}
-
-.registros-manual-attendance {
-    gap: 15px;
-}
-
-.registros-manual-attendance label {
-    gap: 5px;
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.registros-manual-attendance input {
-    accent-color: var(--color-green);
-    cursor: pointer;
-}
-
 .registros-manual-pc {
-    width: 150px;
+    min-width: 7rem;
 }
 
 .registros-manual-pc-toggle {

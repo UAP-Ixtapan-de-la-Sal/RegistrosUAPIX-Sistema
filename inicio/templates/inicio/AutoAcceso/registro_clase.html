@@ -1,1287 +1,275 @@
-{% load static %}
-
-<div class="aa-clase-registro">
-
-    <form id="aaRegistroClaseFormulario" method="post" novalidate>
-        {% csrf_token %}
-
-        <!-- ENCABEZADO DEL FORMULARIO -->
-        <div class="aa-clase-barra">
-            <button
-                type="button"
-                class="aa-clase-regresar"
-                onclick="aaRegresarClase()">
-                <i class="fa-solid fa-arrow-left"></i>
-                Regresar
-            </button>
-
-            <h2 class="aa-clase-titulo">Registro de Clase</h2>
-
-            <button
-                type="button"
-                class="aa-clase-cerrar"
-                onclick="aaRegresarClase()"
-                aria-label="Cerrar registro">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-        </div>
-
-        <!-- DATOS GENERALES -->
-        <div class="aa-clase-grid-datos">
-
-            <div class="aa-clase-campo">
-                <label for="aaMaestroClase">Maestro:</label>
-
-                <div class="aa-clase-busqueda">
-                    <input
-                        type="text"
-                        id="aaMaestroClase"
-                        name="numero_cuenta_maestro"
-                        placeholder="Número de cuenta"
-                        autocomplete="off"
-                        required>
-
-                    <button
-                        type="button"
-                        class="aa-clase-boton-buscar"
-                        data-busqueda="maestro"
-                        aria-label="Buscar maestro">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                    </button>
-                </div>
-            </div>
-
-            <div class="aa-clase-campo">
-                <label for="aaCarreraClase">Carrera:</label>
-
-                <select id="aaCarreraClase" name="carrera" required>
-                    <option value="">Selecciona una carrera</option>
-
-                    {% for carrera in carreras %}
-                    <option value="{{ carrera.id_carrera }}">
-                        {{ carrera.nombre_carrera }}
-                    </option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <div class="aa-clase-campo">
-                <label for="aaGrupoClase">Grupo:</label>
-
-                <div class="aa-clase-busqueda">
-                    <select id="aaGrupoClase" name="grupo" required>
-                        <option value="">Primero selecciona una carrera</option>
-                        {% for grupo in grupos %}
-                        <option
-                            value="{{ grupo }}"
-                            data-carrera-id="{{ grupo.carrera_id }}">{{ grupo }}</option>
-                        {% endfor %}
-                    </select>
-
-                    <button
-                        type="button"
-                        class="aa-clase-boton-buscar"
-                        data-busqueda="grupo"
-                        aria-label="Buscar grupo">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                    </button>
-                </div>
-            </div>
-
-            <div class="aa-clase-campo">
-                <label for="aaMateria">Materia:</label>
-
-                <select id="aaMateria" name="materia" required>
-                    <option value="">Selecciona una materia</option>
-                </select>
-            </div>
-
-        </div>
-
-        <!-- FECHA Y HORARIO DE LA CLASE -->
-        <section class="aa-clase-horario">
-
-            <div class="aa-clase-horario-titulo">
-                <span class="aa-clase-horario-icono">
-                    <i class="fa-solid fa-calendar-days"></i>
-                </span>
-
-                <h3>Fecha y horario de la clase</h3>
-            </div>
-
-            <div class="aa-clase-grid-horario">
-
-                <!-- FECHA -->
-                <div class="aa-clase-campo">
-                    <label for="aaFechaClase">Fecha de clase:</label>
-
-                    <input
-                        type="date"
-                        id="aaFechaClase"
-                        name="fecha_clase"
-                        required>
-                </div>
-
-                <!-- HORA DE INICIO -->
-                <div class="aa-clase-campo">
-                    <label for="aaHoraInicioClase">
-                        Hora de inicio:
-                    </label>
-
-                    <div class="aa-clase-hora-personalizada">
-                        <input
-                            type="text"
-                            id="aaHoraInicioClase"
-                            name="hora_inicio"
-                            class="aa-clase-hora-input"
-                            placeholder="Selecciona una hora"
-                            autocomplete="off"
-                            readonly
-                            required>
-
-                        <button
-                            type="button"
-                            class="aa-clase-hora-boton"
-                            aria-label="Seleccionar hora de inicio">
-                            <i class="fa-regular fa-clock"></i>
-                        </button>
-
-                        <div class="aa-clase-reloj-popup" hidden>
-                            <div class="aa-clase-reloj-titulo">
-                                Hora de inicio
-                            </div>
-
-                            <div class="aa-clase-reloj-controles">
-                                <select
-                                    class="aa-clase-reloj-horas"
-                                    aria-label="Horas de inicio">
-                                </select>
-
-                                <span>:</span>
-
-                                <select
-                                    class="aa-clase-reloj-minutos"
-                                    aria-label="Minutos de inicio">
-                                </select>
-
-                                <select
-                                    class="aa-clase-reloj-periodo"
-                                    aria-label="Periodo de inicio">
-                                    <option value="AM">a. m.</option>
-                                    <option value="PM">p. m.</option>
-                                </select>
-                            </div>
-
-                            <button
-                                type="button"
-                                class="aa-clase-reloj-aceptar">
-                                Aceptar
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- HORA DE TÉRMINO -->
-                <div class="aa-clase-campo">
-                    <label for="aaHoraFinClase">
-                        Hora de término:
-                    </label>
-
-                    <div class="aa-clase-hora-personalizada">
-                        <input
-                            type="text"
-                            id="aaHoraFinClase"
-                            name="hora_fin"
-                            class="aa-clase-hora-input"
-                            placeholder="Selecciona una hora"
-                            autocomplete="off"
-                            readonly
-                            required>
-
-                        <button
-                            type="button"
-                            class="aa-clase-hora-boton"
-                            aria-label="Seleccionar hora de término">
-                            <i class="fa-regular fa-clock"></i>
-                        </button>
-
-                        <div class="aa-clase-reloj-popup" hidden>
-                            <div class="aa-clase-reloj-titulo">
-                                Hora de término
-                            </div>
-
-                            <div class="aa-clase-reloj-controles">
-                                <select
-                                    class="aa-clase-reloj-horas"
-                                    aria-label="Horas de término">
-                                </select>
-
-                                <span>:</span>
-
-                                <select
-                                    class="aa-clase-reloj-minutos"
-                                    aria-label="Minutos de término">
-                                </select>
-
-                                <select
-                                    class="aa-clase-reloj-periodo"
-                                    aria-label="Periodo de término">
-                                    <option value="AM">a. m.</option>
-                                    <option value="PM">p. m.</option>
-                                </select>
-                            </div>
-
-                            <button
-                                type="button"
-                                class="aa-clase-reloj-aceptar">
-                                Aceptar
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-
-            <div class="aa-clase-aviso-horario">
-                <i class="fa-solid fa-circle-info"></i>
-                <span>
-                    La hora de término será utilizada por el
-                    sistema para registrar automáticamente
-                    la salida de todos los alumnos asistentes
-                    a esta clase.
-                </span>
-            </div>
-
-        </section>
-
-        <!-- DATOS DE SOLO LECTURA -->
-        <p class="aa-clase-ayuda">
-            Datos de solo lectura. Se mostrarán al seleccionar
-            el docente, carrera, grupo y materia.
-        </p>
-
-        <div class="aa-clase-resumen">
-            <div class="aa-clase-resumen-item">
-                <span>Docente:</span>
-                <strong id="aaNombreDocenteClase">—</strong>
-            </div>
-
-            <div class="aa-clase-resumen-item">
-                <span>Carrera:</span>
-                <strong id="aaNombreCarreraClase">—</strong>
-            </div>
-
-            <div class="aa-clase-resumen-item">
-                <span>Grupo:</span>
-                <strong id="aaNombreGrupoClase">—</strong>
-            </div>
-
-            <div class="aa-clase-resumen-item">
-                <span>Materia:</span>
-                <strong id="aaNombreMateriaClase">—</strong>
-            </div>
-        </div>
-
-        <!-- TABLA DE ALUMNOS -->
-        <div class="aa-clase-tabla-contenedor">
-
-            <table class="aa-clase-tabla aa-clase-tabla-ampliada">
-                <thead>
-                    <tr>
-                        <th>No.</th>
-                        <th>No. Cuenta</th>
-                        <th>Nombre del alumno</th>
-                        <th>Carrera</th>
-                        <th>Grupo</th>
-                        <th>Materia</th>
-                        <th>Fecha</th>
-                        <th>Hora Entrada</th>
-                        <th>Hora Fin</th>
-                        <th>Asistencia</th>
-                        <th>No. Equipo</th>
-                    </tr>
-                </thead>
-
-                <tbody id="aaTablaAlumnosClase"></tbody>
-            </table>
-
-        </div>
-
-        <!-- BOTÓN GUARDAR -->
-        <div class="aa-clase-acciones">
-            <button
-                type="submit"
-                class="aa-clase-guardar">
-                <i class="fa-solid fa-floppy-disk"></i>
-                Guardar
-            </button>
-        </div>
-
-        <!-- MENSAJES -->
-        <p
-            id="aaClaseMensaje"
-            class="aa-clase-mensaje"
-            role="status"
-            aria-live="polite"
-            hidden>
-        </p>
-
-    </form>
-
-</div>
-
+<section class="sala-form-panel">
+ <div class="sala-form-heading">
+  <span class="sala-equipment-icon">
+   <span class="icon">
+    <svg aria-hidden="true" viewbox="0 0 24 24">
+     <circle cx="9" cy="7" r="3">
+     </circle>
+     <path d="M3 20v-3a6 6 0 0 1 12 0v3m4-12v6m-3-3h6">
+     </path>
+    </svg>
+   </span>
+  </span>
+  <div>
+   <h2>
+    Registrar clase
+   </h2>
+   <p>
+    Configuración de la sesión y registro de asistencia.
+   </p>
+  </div>
+ </div>
+ <div class="type-switch">
+  <button class="type-card" onclick="aaMostrar('entrada')" type="button">
+   <span class="icon">
+    <svg aria-hidden="true" viewbox="0 0 24 24">
+     <circle cx="9" cy="7" r="3">
+     </circle>
+     <path d="M3 20v-3a6 6 0 0 1 12 0v3m4-12v6m-3-3h6">
+     </path>
+    </svg>
+   </span>
+   <b>
+    Visita individual
+   </b>
+   <small>
+    Registro de un alumno
+   </small>
+  </button>
+  <button class="type-card chosen" onclick="return false;" type="button">
+   <span class="icon">
+    <svg aria-hidden="true" viewbox="0 0 24 24">
+     <rect height="7" rx="1" width="7" x="3" y="3">
+     </rect>
+     <rect height="7" rx="1" width="7" x="14" y="3">
+     </rect>
+     <rect height="7" rx="1" width="7" x="3" y="14">
+     </rect>
+     <rect height="7" rx="1" width="7" x="14" y="14">
+     </rect>
+    </svg>
+   </span>
+   <b>
+    Clase
+   </b>
+   <small>
+    Docente y lista de alumnos
+   </small>
+  </button>
+ </div>
+<div class="aa-modalidades" role="group" aria-label="Modalidad de registro"><button type="button" id="aaClaseAgendada" aria-pressed="true"><i class="fa-regular fa-circle-dot"></i> Clase agendada</button><button type="button" id="aaClaseManual" aria-pressed="false"><i class="fa-regular fa-circle"></i> Captura manual</button></div>
+<div id="aaClaseAgendaPanel" class="aa-agenda-lista"><label for="aaClaseAgendaCuenta">Número de cuenta del docente</label><div class="aa-cuenta-busqueda"><input class="sala-form-control" id="aaClaseAgendaCuenta" placeholder="Ingresa tu número de cuenta"><button type="button" class="aa-cuenta-buscar" id="aaClaseAgendaBuscar">Buscar</button></div><div class="aa-agenda-tabs"><button type="button" id="aaClaseAgendaAhora" aria-pressed="true">Disponibles ahora</button><button type="button" id="aaClaseAgendaProximas" aria-pressed="false">Próximas clases</button></div><p id="aaClaseAgendaAviso" role="status">Busca tu número de cuenta para consultar tus clases.</p><button type="button" class="sala-form-submit" id="aaClaseAgendaElegir" hidden>Seleccionar clase</button></div>
+<form id="aaClaseConfig" class="sala-registration-form" hidden>
+<h3>Datos del docente</h3><p class="hint">Ingresa tu número de cuenta y presiona Buscar para completar tus datos.</p>
+<div class="sala-form-grid" id="aaClaseDocCampos"><div class="sala-form-field full"><label for="aaClaseDocCuenta">Número de cuenta del docente</label><div class="aa-cuenta-busqueda"><input id="aaClaseDocCuenta" class="sala-form-control" placeholder="Ingresa tu número de cuenta" required><button type="button" id="aaClaseDocBuscar" class="aa-cuenta-buscar"><i class="fa-solid fa-magnifying-glass"></i> Buscar</button></div></div><div class="sala-form-field"><label for="aaClaseDocNombre">Nombre(s)</label><input id="aaClaseDocNombre" class="sala-form-control" readonly placeholder="Se llenará automáticamente"></div><div class="sala-form-field"><label for="aaClaseDocApellidos">Apellidos</label><input id="aaClaseDocApellidos" class="sala-form-control" readonly placeholder="Se llenará automáticamente"></div></div>
+<div id="aaClaseDocResumen" class="aa-clase-resumen" hidden><div class="aa-clase-cabecera"><strong>Docente identificado · Solo lectura</strong><button type="button" class="secondary" id="aaClaseDocCambiar">Cambiar docente</button></div><p id="aaClaseDocTexto"></p></div>
+<div class="aa-clase-pc-fila full"><fieldset class="sala-form-field aa-clase-fieldset"><legend>¿Necesitas equipo de cómputo?</legend><div class="aa-pc-opciones"><label><input type="radio" name="aaDoc_pc" value="si" required> Sí</label><label><input type="radio" name="aaDoc_pc" value="no" required> No</label></div></fieldset><div class="sala-form-field" id="aaDocSelector" hidden><label for="aaDocEquipo">Equipo disponible</label><select id="aaDocEquipo" class="sala-form-control"></select></div></div><p class="aa-clase-aviso full" id="aaDocAviso" hidden>Los 12 equipos están ocupados. Puedes continuar sin equipo asignado.</p><h3 class="aa-clase-subtitulo">Datos de la clase</h3><div class="sala-form-grid"><div class="sala-form-field full"><label for="aaClaseMotivo">¿Cuál es el motivo de la actividad?</label><select id="aaClaseMotivo" name="motivo" class="sala-form-control" required><option value="">Selecciona el motivo</option><option value="culturales">Actividades culturales</option><option value="libros">Consulta de libros</option><option value="listen">Material audiovisual</option><option value="research">Investigación</option></select></div>
+<div class="aa-clase-horario full"><div class="sala-form-field"><label for="aaClaseFecha">Fecha de la clase</label><input type="date" id="aaClaseFecha" name="fecha" class="sala-form-control" required></div>
+<div class="sala-form-field"><div class="aa-reloj-personalizado">
+  <label for="aaClaseHoraInicioVisual">Hora de inicio</label>
+  <input type="hidden" name="hora_inicio" id="aaClaseHoraInicio">
+  <div class="aa-reloj-campo">
+    <input type="text" id="aaClaseHoraInicioVisual" class="aa-reloj-input" placeholder="Selecciona una hora" readonly>
+    <button type="button" class="aa-reloj-icono" aria-label="Abrir reloj" aria-expanded="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg></button>
+  </div>
+  <div class="aa-reloj-ventana" hidden>
+    <div class="aa-reloj-encabezado">Hora de inicio</div>
+    <div class="aa-reloj-selectores">
+      <div class="aa-reloj-selector" data-tipo="hora"><button type="button" class="aa-reloj-selector-boton" aria-label="Horas" aria-expanded="false"><span>03</span><span aria-hidden="true">⌄</span></button><div class="aa-reloj-opciones" hidden></div></div>
+      <span class="aa-reloj-separador">:</span>
+      <div class="aa-reloj-selector" data-tipo="minuto"><button type="button" class="aa-reloj-selector-boton" aria-label="Minutos" aria-expanded="false"><span>16</span><span aria-hidden="true">⌄</span></button><div class="aa-reloj-opciones" hidden></div></div>
+      <div class="aa-reloj-selector" data-tipo="periodo"><button type="button" class="aa-reloj-selector-boton" aria-label="AM o PM" aria-expanded="false"><span>p. m.</span><span aria-hidden="true">⌄</span></button><div class="aa-reloj-opciones" hidden></div></div>
+    </div>
+    <button type="button" class="aa-reloj-confirmar">Aceptar</button>
+  </div>
+</div></div><div class="sala-form-field"><div class="aa-reloj-personalizado">
+  <label for="aaClaseHoraFinVisual">Hora de fin</label>
+  <input type="hidden" name="hora_fin" id="aaClaseHoraFin">
+  <div class="aa-reloj-campo">
+    <input type="text" id="aaClaseHoraFinVisual" class="aa-reloj-input" placeholder="Selecciona una hora" readonly>
+    <button type="button" class="aa-reloj-icono" aria-label="Abrir reloj" aria-expanded="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg></button>
+  </div>
+  <div class="aa-reloj-ventana" hidden>
+    <div class="aa-reloj-encabezado">Hora de fin</div>
+    <div class="aa-reloj-selectores">
+      <div class="aa-reloj-selector" data-tipo="hora"><button type="button" class="aa-reloj-selector-boton" aria-label="Horas" aria-expanded="false"><span>03</span><span aria-hidden="true">⌄</span></button><div class="aa-reloj-opciones" hidden></div></div>
+      <span class="aa-reloj-separador">:</span>
+      <div class="aa-reloj-selector" data-tipo="minuto"><button type="button" class="aa-reloj-selector-boton" aria-label="Minutos" aria-expanded="false"><span>16</span><span aria-hidden="true">⌄</span></button><div class="aa-reloj-opciones" hidden></div></div>
+      <div class="aa-reloj-selector" data-tipo="periodo"><button type="button" class="aa-reloj-selector-boton" aria-label="AM o PM" aria-expanded="false"><span>p. m.</span><span aria-hidden="true">⌄</span></button><div class="aa-reloj-opciones" hidden></div></div>
+    </div>
+    <button type="button" class="aa-reloj-confirmar">Aceptar</button>
+  </div>
+</div><small class="hint"><i class="fa-solid fa-circle-info"></i> Al llegar a la hora indicada, el sistema finalizará automáticamente la sesión y registrará la salida de todos los alumnos activos.</small></div></div><fieldset class="sala-form-field full aa-clase-fieldset"><legend>¿Qué habilidades se practicarán durante la clase?</legend><div class="checkgrid">
+<label><input type="checkbox" name="skill" value="Reading"> Reading · Lectura</label><label><input type="checkbox" name="skill" value="Listening"> Listening · Comprensión auditiva</label><label><input type="checkbox" name="skill" value="Speaking"> Speaking · Expresión oral</label><label><input type="checkbox" name="skill" value="Writing"> Writing · Expresión escrita</label></div></fieldset>
+</div><p id="aaClaseError" role="alert" class="hint"></p><div class="sala-form-actions"><button class="sala-form-submit" type="submit">Confirmar datos de la clase</button></div></form>
+<section id="aaClaseSesion" class="sala-registration-form" hidden>
+<div class="aa-clase-resumen"><div class="aa-clase-cabecera"><strong><i class="fa-solid fa-circle-check"></i> Datos de la clase · Solo lectura</strong><button type="button" class="secondary" id="aaClaseEditar">Editar datos</button></div><div id="aaClaseResumen" class="aa-clase-datos"></div></div>
+<h3>Registro de alumnos</h3><p id="aaClaseDisponibilidad" class="hint" hidden></p>
+<form id="aaClaseBuscarForm"><label for="aaClaseCuenta">Número de cuenta</label><div class="aa-cuenta-busqueda"><input id="aaClaseCuenta" name="cuenta" class="sala-form-control" required placeholder="Ingresa tu número de cuenta"><button class="aa-cuenta-buscar" type="submit"><i class="fa-solid fa-magnifying-glass"></i> Buscar</button></div><small class="hint">Ingresa tu número de cuenta y presiona Buscar.</small></form>
+<form id="aaClaseAsignar" hidden><div class="aa-clase-resumen"><strong>Alumno identificado · Solo lectura</strong><p id="aaClaseAlumno"></p></div><div class="aa-clase-pc-fila full"><fieldset class="sala-form-field aa-clase-fieldset"><legend>¿Necesitas equipo de cómputo?</legend><div class="aa-pc-opciones"><label><input type="radio" name="aaAl_pc" value="si" required> Sí</label><label><input type="radio" name="aaAl_pc" value="no" required> No</label></div></fieldset><div class="sala-form-field" id="aaAlSelector" hidden><label for="aaAlEquipo">Equipo disponible</label><select id="aaAlEquipo" class="sala-form-control"></select></div></div><p class="aa-clase-aviso full" id="aaAlAviso" hidden>Los 12 equipos están ocupados. Puedes continuar sin equipo asignado.</p><div class="sala-form-actions"><button type="submit" class="sala-form-submit" id="aaClaseRegistrar">Registrar asistencia</button></div></form>
+<p id="aaClaseEstado" role="status" class="hint"></p><div class="aa-clase-cabecera"><h3>Lista de asistencia</h3><span id="aaClaseTotal">0 alumnos registrados</span></div><div class="aa-clase-tabla"><table><thead><tr><th>No.</th><th>Cuenta</th><th>Nombre completo</th><th>Equipo</th><th>Asistencia</th><th>Acciones</th></tr></thead><tbody id="aaClaseLista"><tr><td colspan="6">Aún no hay alumnos registrados.</td></tr></tbody></table></div><div class="sala-form-actions"><button type="button" class="sala-form-submit" id="aaClaseGuardar" disabled><i class="fa-solid fa-floppy-disk"></i> Guardar registro de clase</button></div><p id="aaClaseGuardado" class="hint" role="status"></p></section><dialog id="aaClaseModal" class="aa-clase-modal app-confirm-dialog" aria-labelledby="aaClaseModalTitulo" aria-describedby="aaClaseModalTexto">
+ <div class="aa-clase-modal-icono app-confirm-icon"><i id="aaClaseModalIcono" class="fa-solid fa-circle-check" aria-hidden="true"></i></div>
+ <h3 id="aaClaseModalTitulo"></h3><p id="aaClaseModalTexto"></p>
+ <div class="aa-clase-modal-acciones app-confirm-actions"><button type="button" class="secondary app-confirm-cancel" id="aaClaseModalCancelar">Cancelar</button><button type="button" class="sala-form-submit app-confirm-accept" id="aaClaseModalAceptar">Aceptar</button></div>
+</dialog></section>
 <script>
-(function () {
-    "use strict";
-
-    const formulario = document.getElementById(
-        "aaRegistroClaseFormulario"
-    );
-
-    if (!formulario || formulario.dataset.inicializado === "true") {
-        return;
-    }
-
-    formulario.dataset.inicializado = "true";
-
-    const fecha = document.getElementById("aaFechaClase");
-    const inicio = document.getElementById("aaHoraInicioClase");
-    const fin = document.getElementById("aaHoraFinClase");
-    const carrera = document.getElementById("aaCarreraClase");
-    const grupo = document.getElementById("aaGrupoClase");
-    const materia = document.getElementById("aaMateria");
-    const maestro = document.getElementById("aaMaestroClase");
-    const mensaje = document.getElementById("aaClaseMensaje");
-    const horario = formulario.querySelector(".aa-clase-horario");
-    const datosGenerales = formulario.querySelector(
-        ".aa-clase-grid-datos"
-    );
-    const tablaAlumnos = document.getElementById(
-        "aaTablaAlumnosClase"
-    );
-    const opcionesGrupo = Array.from(grupo.options)
-        .filter(function (opcion) {
-            return opcion.value;
-        })
-        .map(function (opcion) {
-            return {
-                nombre: opcion.value.trim(),
-                carreraId: opcion.dataset.carreraId
-            };
-        });
-
-    let docenteVerificado = false;
-    let docenteCuentaVerificada = "";
-    let docenteNombre = "";
-    let docenteCarreraId = "";
-    let versionMaterias = 0;
-    let versionDocente = 0;
-    let versionAlumnos = 0;
-    let temporizadorCarga = null;
-    let claveAlumnosCargados = "";
-
-    function fechaLocal() {
-        const hoy = new Date();
-
-        const anio = hoy.getFullYear();
-        const mes = String(hoy.getMonth() + 1).padStart(2, "0");
-        const dia = String(hoy.getDate()).padStart(2, "0");
-
-        return `${anio}-${mes}-${dia}`;
-    }
-
-    if (!fecha.value) {
-        fecha.value = fechaLocal();
-    }
-    fecha.min = fechaLocal();
-    if (fecha.value < fecha.min) {
-        fecha.value = fecha.min;
-    }
-
-    function mostrarMensaje(texto, error = false) {
-        mensaje.textContent = texto;
-        mensaje.classList.toggle("error", error);
-        mensaje.hidden = false;
-    }
-
-    function ocultarMensaje() {
-        mensaje.hidden = true;
-    }
-
-    function textoSeleccionado(select) {
-        if (!select.value) {
-            return "—";
-        }
-
-        return select.selectedOptions[0].textContent.trim();
-    }
-
-    async function actualizarMaterias(
-        carreraSeleccionada = carrera.value,
-        informarValorVacio = false
-    ) {
-        const version = ++versionMaterias;
-        const carreraId = String(carreraSeleccionada || "").trim();
-        materia.replaceChildren(
-            new Option(
-                carreraId
-                    ? "Selecciona una materia"
-                    : "Primero selecciona una carrera",
-                ""
-            )
-        );
-
-        if (!carreraId) {
-            if (informarValorVacio) {
-                mostrarMensaje(
-                    "El selector notificó un cambio, pero su valor de carrera llegó vacío.",
-                    true
-                );
-            }
-            return null;
-        }
-
-        mostrarMensaje(
-            "Consultando materias para la carrera ID " + carreraId + "..."
-        );
-
-        const url = new URL(
-            "{% url 'materias_autoacceso_carrera' %}",
-            window.location.origin
-        );
-        url.searchParams.set("carrera", carreraId);
-
-        try {
-            const respuesta = await fetch(url.toString(), {
-                headers: { "Accept": "application/json" }
-            });
-
-            if (version !== versionMaterias) {
-                return null;
-            }
-
-            let resultado;
-            try {
-                resultado = await respuesta.json();
-            } catch (error) {
-                throw new Error(
-                    "El servidor no devolvió JSON (HTTP " +
-                    respuesta.status +
-                    ")."
-                );
-            }
-
-            if (!respuesta.ok) {
-                throw new Error(
-                    "HTTP " +
-                    respuesta.status +
-                    ": " +
-                    (resultado.error || "No se pudieron cargar las materias.")
-                );
-            }
-
-            if (!Array.isArray(resultado.materias)) {
-                throw new Error("La respuesta de materias no es válida.");
-            }
-
-            resultado.materias.forEach(function (opcion) {
-                materia.add(
-                    new Option(opcion.nombre, opcion.id)
-                );
-            });
-
-            if (!resultado.materias.length) {
-                mostrarMensaje(
-                    "HTTP " +
-                    respuesta.status +
-                    ": La carrera ID " +
-                    carreraId +
-                    " no tiene materias asociadas en el catálogo.",
-                    true
-                );
-                return 0;
-            }
-
-            mostrarMensaje(
-                "HTTP " +
-                respuesta.status +
-                ": se cargaron " +
-                resultado.materias.length +
-                " materias para la carrera ID " +
-                carreraId +
-                "."
-            );
-            return resultado.materias.length;
-        } catch (error) {
-            if (version !== versionMaterias) {
-                return null;
-            }
-
-            mostrarMensaje(
-                "No fue posible cargar materias para la carrera ID " +
-                carreraId +
-                ": " +
-                (error.message || "error inesperado."),
-                true
-            );
-            return null;
-        }
-    }
-
-    function grupoValido() {
-        const valor = grupo.value.trim().toLocaleLowerCase();
-        return opcionesGrupo.some(function (opcion) {
-            return opcion.carreraId === carrera.value &&
-                opcion.nombre.toLocaleLowerCase() === valor;
-        });
-    }
-
-    function validarGrupo() {
-        grupo.setCustomValidity(
-            grupo.value.trim() && !grupoValido()
-                ? "Selecciona un grupo de la carrera elegida."
-                : ""
-        );
-    }
-
-    function actualizarGrupos() {
-        const grupoAnterior = grupo.value.trim();
-        const gruposCarrera = opcionesGrupo.filter(function (opcion) {
-            return opcion.carreraId === carrera.value;
-        });
-
-        grupo.replaceChildren(
-            new Option(
-                carrera.value
-                    ? "Selecciona un grupo"
-                    : "Primero selecciona una carrera",
-                ""
-            )
-        );
-
-        gruposCarrera.forEach(function (opcion) {
-            grupo.add(new Option(opcion.nombre, opcion.nombre));
-        });
-
-        const grupoAnteriorDisponible = gruposCarrera.find(
-            function (opcion) {
-                return opcion.nombre.toLocaleLowerCase() ===
-                    grupoAnterior.toLocaleLowerCase();
-            });
-
-        if (grupoAnteriorDisponible) {
-            grupo.value = grupoAnteriorDisponible.nombre;
-        }
-
-        validarGrupo();
-    }
-
-    function actualizarResumen() {
-        document.getElementById(
-            "aaNombreDocenteClase"
-        ).textContent = docenteNombre || "—";
-
-        document.getElementById(
-            "aaNombreCarreraClase"
-        ).textContent = textoSeleccionado(carrera);
-
-        document.getElementById(
-            "aaNombreGrupoClase"
-        ).textContent = grupo.value.trim() || "—";
-
-        document.getElementById(
-            "aaNombreMateriaClase"
-        ).textContent = textoSeleccionado(materia);
-    }
-
-    function actualizarTabla() {
-        const filas = formulario.querySelectorAll(
-            ".aa-clase-fila-alumno"
-        );
-
-        filas.forEach(function (fila) {
-            const datos = {
-                "[data-carrera]": textoSeleccionado(carrera),
-                "[data-grupo]": grupo.value.trim() || "—",
-                "[data-materia]": textoSeleccionado(materia),
-                "[data-fecha]": fecha.value || "—",
-                "[data-hora-entrada]": inicio.value || "—",
-                "[data-hora-fin]": fin.value || "—"
-            };
-
-            Object.entries(datos).forEach(function ([selector, valor]) {
-                const celda = fila.querySelector(selector);
-
-                if (celda) {
-                    celda.textContent = valor;
-                }
-            });
-        });
-    }
-
-    function invalidarCargaAlumnos() {
-        versionAlumnos += 1;
-        claveAlumnosCargados = "";
-        window.clearTimeout(temporizadorCarga);
-    }
-
-    function actualizarVista() {
-        actualizarResumen();
-        actualizarTabla();
-        actualizarVisibilidadHorario();
-        ocultarMensaje();
-    }
-
-    function actualizarVisibilidadHorario() {
-        const filasAlumnos = tablaAlumnos.querySelector(
-            ".aa-clase-fila-alumno"
-        );
-        const alumnosCargados =
-            claveAlumnosCargados === claveDatosClase() &&
-            Boolean(filasAlumnos);
-        const horarioValido =
-            fecha.value &&
-            fecha.value >= fechaLocal() &&
-            inicio.value &&
-            fin.value &&
-            fin.value > inicio.value;
-        const ocultarHorario = Boolean(
-            alumnosCargados && horarioValido
-        );
-
-        horario.hidden = ocultarHorario;
-        horario.style.display = ocultarHorario ? "none" : "";
-    }
-
-    carrera.addEventListener("change", function (event) {
-        const carreraId = event.currentTarget.value;
-        invalidarCargaAlumnos();
-        actualizarGrupos();
-        actualizarVista();
-        actualizarMaterias(carreraId, true);
-        programarCargaAlumnos();
+/* Reloj personalizado | funcionamiento independiente */
+(() => {
+  const relojes = [...document.querySelectorAll('#aaClase .aa-reloj-personalizado')];
+  const pad = n => String(n).padStart(2, '0');
+  const opciones = { hora:Array.from({length:12},(_,i)=>pad(i+1)), minuto:Array.from({length:60},(_,i)=>pad(i)), periodo:['a. m.','p. m.'] };
+  function cerrarListas() {
+    relojes.forEach(r => r.querySelectorAll('.aa-reloj-selector').forEach(s => {
+      s.querySelector('.aa-reloj-opciones').hidden=true;
+      s.querySelector('.aa-reloj-selector-boton').setAttribute('aria-expanded','false');
+    }));
+  }
+  function cerrarRelojes(excepto) {
+    cerrarListas();
+    relojes.filter(r=>r!==excepto).forEach(r=>{
+      r.querySelector('.aa-reloj-ventana').hidden=true;
+      r.querySelector('.aa-reloj-icono').setAttribute('aria-expanded','false');
     });
-
-    materia.addEventListener("change", function () {
-        invalidarCargaAlumnos();
-        actualizarVista();
-        programarCargaAlumnos();
-    });
-
-    grupo.addEventListener("input", function () {
-        validarGrupo();
-        invalidarCargaAlumnos();
-        actualizarVista();
-        programarCargaAlumnos();
-    });
-    grupo.addEventListener("change", function () {
-        validarGrupo();
-        invalidarCargaAlumnos();
-        actualizarVista();
-        programarCargaAlumnos();
-    });
-
-    maestro.addEventListener("input", function () {
-        versionDocente += 1;
-        docenteVerificado = false;
-        docenteCuentaVerificada = "";
-        docenteNombre = "";
-        docenteCarreraId = "";
-        invalidarCargaAlumnos();
-        actualizarVista();
-    });
-
-    [fecha, inicio, fin].forEach(function (campo) {
-        campo.addEventListener("change", actualizarVista);
-        campo.addEventListener("input", actualizarVista);
-    });
-
-    function crearCelda(texto, selector) {
-        const celda = document.createElement("td");
-        celda.textContent = texto || "—";
-
-        if (selector) {
-            celda.setAttribute(selector, "");
-        }
-
-        return celda;
+  }
+  relojes.forEach(r=>{
+    const input=r.querySelector('.aa-reloj-input'), icono=r.querySelector('.aa-reloj-icono'), ventana=r.querySelector('.aa-reloj-ventana');
+    let valores;
+    function cargar() {
+      const ahora=new Date(), previo=input.value.match(/^(\d{2}):(\d{2}) (a\. m\.|p\. m\.)$/);
+      valores=previo?{hora:previo[1],minuto:previo[2],periodo:previo[3]}:{hora:pad(ahora.getHours()%12||12),minuto:pad(ahora.getMinutes()),periodo:ahora.getHours()>=12?'p. m.':'a. m.'};
     }
-
-    function mostrarEstadoTabla(texto) {
-        const fila = document.createElement("tr");
-        const celda = crearCelda(texto);
-        celda.colSpan = 11;
-        fila.appendChild(celda);
-        tablaAlumnos.replaceChildren(fila);
+    function actualizar() {
+      r.querySelectorAll('.aa-reloj-selector').forEach(s=>{
+        const v=valores[s.dataset.tipo];
+        s.querySelector('.aa-reloj-selector-boton span').textContent=v;
+        s.querySelectorAll('.aa-reloj-opcion').forEach(o=>{const elegido=o.textContent===v;o.classList.toggle('seleccionado',elegido);o.setAttribute('aria-pressed',String(elegido));});
+      });
     }
-
-    function actualizarEquiposAsignados() {
-        const selectores = Array.from(
-            tablaAlumnos.querySelectorAll(".aa-clase-equipo")
-        );
-        const equiposSeleccionados = new Set(
-            selectores.map(function (selector) {
-                return selector.value;
-            }).filter(Boolean)
-        );
-
-        selectores.forEach(function (selector) {
-            Array.from(selector.options).forEach(function (opcion) {
-                if (!opcion.value) return;
-                opcion.disabled = equiposSeleccionados.has(opcion.value)
-                    && selector.value !== opcion.value;
-            });
-        });
+    function abrir() {
+      const mostrar=ventana.hidden;
+      cerrarRelojes(r);
+      if(mostrar){cargar();actualizar();}
+      ventana.hidden=!mostrar;
+      icono.setAttribute('aria-expanded',String(mostrar));
     }
-
-    function crearFilaAlumno(alumno, numero, datosClase) {
-        const fila = document.createElement("tr");
-        fila.className = "aa-clase-fila-alumno";
-        fila.appendChild(crearCelda(String(numero)));
-        fila.appendChild(crearCelda(alumno.matricula));
-        fila.appendChild(crearCelda(alumno.nombre));
-        fila.appendChild(crearCelda(
-            alumno.carrera || datosClase.carrera,
-            "data-carrera"
-        ));
-        fila.appendChild(crearCelda(
-            datosClase.grupo,
-            "data-grupo"
-        ));
-        fila.appendChild(crearCelda(
-            datosClase.materia,
-            "data-materia"
-        ));
-        fila.appendChild(crearCelda(
-            fecha.value || "—",
-            "data-fecha"
-        ));
-        fila.appendChild(crearCelda(
-            inicio.value || "—",
-            "data-hora-entrada"
-        ));
-        fila.appendChild(crearCelda(
-            fin.value || "—",
-            "data-hora-fin"
-        ));
-
-        const celdaAsistencia = document.createElement("td");
-        const controlesAsistencia = document.createElement("div");
-        controlesAsistencia.className = "aa-clase-asistencia";
-        const equipo = document.createElement("select");
-        equipo.className = "aa-clase-equipo";
-        equipo.disabled = true;
-        equipo.add(new Option("Selecciona un equipo", ""));
-
-        const selectorEquipos = document.getElementById("aaNumeroEquipo");
-        Array.from(selectorEquipos.options)
-            .filter(function (opcion) {
-                return opcion.value;
-            })
-            .forEach(function (opcion) {
-                equipo.add(new Option(
-                    opcion.textContent.trim(),
-                    opcion.value
-                ));
-            });
-        equipo.addEventListener("change", actualizarEquiposAsignados);
-
-        ["Asistió", "Falta"].forEach(function (estado) {
-            const etiqueta = document.createElement("label");
-            const radio = document.createElement("input");
-            radio.type = "radio";
-            radio.name = "asistencia_visual_" + alumno.id;
-            radio.value = estado;
-            radio.addEventListener("change", function () {
-                const asistio = radio.checked && estado === "Asistió";
-                equipo.disabled = !asistio;
-
-                if (!asistio) {
-                    equipo.value = "";
-                }
-                actualizarEquiposAsignados();
-            });
-            etiqueta.appendChild(radio);
-            etiqueta.appendChild(document.createTextNode(" " + estado));
-            controlesAsistencia.appendChild(etiqueta);
-        });
-
-        celdaAsistencia.appendChild(controlesAsistencia);
-        fila.appendChild(celdaAsistencia);
-
-        const celdaEquipo = document.createElement("td");
-        celdaEquipo.appendChild(equipo);
-        fila.appendChild(celdaEquipo);
-        return fila;
-    }
-
-    function claveDatosClase() {
-        return [
-            maestro.value.trim(),
-            carrera.value,
-            grupo.value.trim(),
-            materia.value
-        ].join("|");
-    }
-
-    function programarCargaAlumnos() {
-        window.clearTimeout(temporizadorCarga);
-
-        if (
-            !docenteVerificado ||
-            docenteCuentaVerificada !== maestro.value.trim() ||
-            !carrera.value ||
-            !grupo.value.trim() ||
-            !grupoValido() ||
-            !materia.value
-        ) {
-            return;
-        }
-
-        if (
-            docenteCarreraId &&
-            String(carrera.value) !== docenteCarreraId
-        ) {
-            mostrarMensaje(
-                "La carrera seleccionada no corresponde al docente.",
-                true
-            );
-            return;
-        }
-
-        if (claveDatosClase() === claveAlumnosCargados) {
-            return;
-        }
-
-        temporizadorCarga = window.setTimeout(
-            cargarAlumnos,
-            350
-        );
-    }
-
-    async function cargarAlumnos() {
-        const clave = claveDatosClase();
-
-        if (!docenteVerificado) {
-            mostrarMensaje(
-                "Busca y verifica primero el número de cuenta del docente.",
-                true
-            );
-            return;
-        }
-
-        if (!carrera.value || !grupo.value.trim() || !materia.value) {
-            mostrarMensaje(
-                "Selecciona carrera y materia e indica el grupo.",
-                true
-            );
-            return;
-        }
-
-        if (!grupoValido()) {
-            validarGrupo();
-            mostrarMensaje(
-                "Selecciona un grupo de la carrera elegida.",
-                true
-            );
-            return;
-        }
-
-        if (
-            docenteCarreraId &&
-            String(carrera.value) !== docenteCarreraId
-        ) {
-            mostrarMensaje(
-                "La carrera seleccionada no corresponde al docente.",
-                true
-            );
-            return;
-        }
-
-        const version = ++versionAlumnos;
-        mostrarMensaje("Cargando alumnos del grupo...");
-
-        const url = new URL(
-            "{% url 'alumnos_autoacceso_grupo' %}",
-            window.location.origin
-        );
-        url.searchParams.set("carrera", carrera.value);
-        url.searchParams.set("grupo", grupo.value.trim());
-        url.searchParams.set("materia", materia.value);
-
-        try {
-            const respuesta = await fetch(url.toString(), {
-                headers: { "Accept": "application/json" }
-            });
-            const resultado = await respuesta.json();
-
-            if (version !== versionAlumnos) {
-                return;
-            }
-
-            if (!respuesta.ok) {
-                throw new Error(
-                    resultado.error || "No se pudo cargar el grupo."
-                );
-            }
-
-            if (!Array.isArray(resultado.alumnos)) {
-                throw new Error("La respuesta de alumnos no es válida.");
-            }
-
-            if (!resultado.alumnos.length) {
-                claveAlumnosCargados = clave;
-                mostrarEstadoTabla(
-                    "No hay alumnos registrados en el grupo seleccionado."
-                );
-                mostrarMensaje(
-                    "No hay alumnos registrados en el grupo seleccionado.",
-                    true
-                );
-                return;
-            }
-
-            grupo.value = resultado.grupo;
-            const datosClase = {
-                carrera: resultado.carrera,
-                grupo: resultado.grupo,
-                materia: resultado.materia
-            };
-            const filas = resultado.alumnos.map(function (alumno, indice) {
-                return crearFilaAlumno(alumno, indice + 1, datosClase);
-            });
-
-            tablaAlumnos.replaceChildren(...filas);
-            actualizarEquiposAsignados();
-            datosGenerales.hidden = true;
-            datosGenerales.style.display = "none";
-            claveAlumnosCargados = claveDatosClase();
-            actualizarVista();
-            mostrarMensaje(
-                "Se cargaron " + resultado.alumnos.length +
-                " alumnos del grupo."
-            );
-        } catch (error) {
-            if (version !== versionAlumnos) {
-                return;
-            }
-
-            mostrarMensaje(error.message, true);
-        }
-    }
-
-    async function buscarDocente() {
-        const cuenta = maestro.value.trim();
-        const version = ++versionDocente;
-
-        if (!cuenta) {
-            docenteVerificado = false;
-            docenteNombre = "";
-            actualizarVista();
-            mostrarMensaje(
-                "Ingresa el número de cuenta del docente.",
-                true
-            );
-            return;
-        }
-
-        docenteVerificado = false;
-        docenteNombre = "";
-        docenteCarreraId = "";
-        invalidarCargaAlumnos();
-        actualizarVista();
-        actualizarMaterias();
-        mostrarMensaje("Buscando docente...");
-
-        const url = new URL(
-            "{% url 'buscar_docente_sala' %}",
-            window.location.origin
-        );
-        url.searchParams.set("cuenta", cuenta);
-
-        try {
-            const respuesta = await fetch(url.toString(), {
-                headers: { "Accept": "application/json" }
-            });
-            const resultado = await respuesta.json();
-
-            if (version !== versionDocente) {
-                return;
-            }
-
-            if (!respuesta.ok || !resultado.encontrado) {
-                throw new Error(
-                    resultado.error || "No se encontró al docente."
-                );
-            }
-
-            docenteVerificado = true;
-            docenteCuentaVerificada = cuenta;
-            docenteNombre = resultado.nombre;
-            docenteCarreraId = resultado.carrera_id
-                ? String(resultado.carrera_id)
-                : "";
-
-            if (docenteCarreraId) {
-                carrera.value = docenteCarreraId;
-                actualizarGrupos();
-            }
-
-            actualizarVista();
-            if (carrera.value) {
-                actualizarMaterias();
-                mostrarMensaje("Docente encontrado: " + docenteNombre);
-            } else {
-                mostrarMensaje(
-                    "Docente encontrado. Selecciona una carrera para cargar sus materias."
-                );
-            }
-            programarCargaAlumnos();
-        } catch (error) {
-            if (version !== versionDocente) {
-                return;
-            }
-
-            mostrarMensaje(error.message, true);
-        }
-    }
-
-    actualizarMaterias();
-    actualizarGrupos();
-
-    /* SELECTORES DE HORA PERSONALIZADOS */
-
-    const relojes = formulario.querySelectorAll(
-        ".aa-clase-hora-personalizada"
-    );
-
-    function cerrarRelojes() {
-        relojes.forEach(function (contenedor) {
-            const popup = contenedor.querySelector(
-                ".aa-clase-reloj-popup"
-            );
-
-            popup.hidden = true;
-        });
-    }
-
-    relojes.forEach(function (contenedor) {
-        const campo = contenedor.querySelector(
-            ".aa-clase-hora-input"
-        );
-
-        const boton = contenedor.querySelector(
-            ".aa-clase-hora-boton"
-        );
-
-        const popup = contenedor.querySelector(
-            ".aa-clase-reloj-popup"
-        );
-
-        const horas = contenedor.querySelector(
-            ".aa-clase-reloj-horas"
-        );
-
-        const minutos = contenedor.querySelector(
-            ".aa-clase-reloj-minutos"
-        );
-
-        const periodo = contenedor.querySelector(
-            ".aa-clase-reloj-periodo"
-        );
-
-        const aceptar = contenedor.querySelector(
-            ".aa-clase-reloj-aceptar"
-        );
-
-        for (let hora = 1; hora <= 12; hora++) {
-            const opcion = document.createElement("option");
-
-            opcion.value = String(hora).padStart(2, "0");
-            opcion.textContent = opcion.value;
-
-            horas.appendChild(opcion);
-        }
-
-        for (let minuto = 0; minuto < 60; minuto++) {
-            const opcion = document.createElement("option");
-
-            opcion.value = String(minuto).padStart(2, "0");
-            opcion.textContent = opcion.value;
-
-            minutos.appendChild(opcion);
-        }
-
-        function sincronizarReloj() {
-            if (!campo.value) {
-                horas.value = "12";
-                minutos.value = "00";
-                periodo.value = "AM";
-                return;
-            }
-
-            const partes = campo.value.split(":");
-            const hora24 = Number(partes[0]);
-
-            horas.value = String(
-                hora24 % 12 || 12
-            ).padStart(2, "0");
-
-            minutos.value = partes[1];
-            periodo.value = hora24 >= 12 ? "PM" : "AM";
-        }
-
-        function abrirReloj() {
-            const estabaAbierto = !popup.hidden;
-
-            cerrarRelojes();
-
-            if (!estabaAbierto) {
-                sincronizarReloj();
-                popup.hidden = false;
-                horas.focus();
-            }
-        }
-
-        boton.addEventListener("click", abrirReloj);
-        campo.addEventListener("click", abrirReloj);
-
-        aceptar.addEventListener("click", function () {
-            const hora12 = Number(horas.value);
-            let hora24 = hora12 % 12;
-
-            if (periodo.value === "PM") {
-                hora24 += 12;
-            }
-
-            const nuevaHora =
-                String(hora24).padStart(2, "0") +
-                ":" +
-                minutos.value;
-
-            if (campo === fin && inicio.value && nuevaHora <= inicio.value) {
-                mostrarMensaje(
-                    "La hora de término debe ser posterior a la hora de inicio.",
-                    true
-                );
-                return;
-            }
-
-            campo.value = nuevaHora;
-
-            campo.dispatchEvent(
-                new Event("input", { bubbles: true })
-            );
-
-            campo.dispatchEvent(
-                new Event("change", { bubbles: true })
-            );
-
-            if (campo === inicio && fin.value && fin.value <= inicio.value) {
-                fin.value = "";
-                fin.dispatchEvent(
-                    new Event("input", { bubbles: true })
-                );
-                fin.dispatchEvent(
-                    new Event("change", { bubbles: true })
-                );
-                mostrarMensaje(
-                    "Selecciona una hora de término posterior a la hora de inicio.",
-                    true
-                );
-            }
-
-            popup.hidden = true;
-        });
+    icono.addEventListener('click',abrir); input.addEventListener('click',abrir);
+    r.querySelectorAll('.aa-reloj-selector').forEach(s=>{
+      const tipo=s.dataset.tipo, boton=s.querySelector('.aa-reloj-selector-boton'), lista=s.querySelector('.aa-reloj-opciones');
+      opciones[tipo].forEach(v=>{
+        const o=document.createElement('button');o.type='button';o.className='aa-reloj-opcion';o.textContent=v;
+        o.addEventListener('click',()=>{valores[tipo]=v;actualizar();cerrarListas();boton.focus();});lista.append(o);
+      });
+      boton.addEventListener('click',()=>{
+        const mostrar=lista.hidden;cerrarListas();if(!mostrar)return;
+        lista.hidden=false;boton.setAttribute('aria-expanded','true');lista.scrollTop=Math.max(0,opciones[tipo].indexOf(valores[tipo])-1)*32;
+      });
     });
-
-    document.addEventListener("click", function (evento) {
-        if (!evento.target.closest(
-            ".aa-clase-hora-personalizada"
-        )) {
-            cerrarRelojes();
-        }
+    r.querySelector('.aa-reloj-confirmar').addEventListener('click',()=>{
+      input.value=`${valores.hora}:${valores.minuto} ${valores.periodo}`;
+      const hora24 = (Number(valores.hora) % 12) + (valores.periodo === 'p. m.' ? 12 : 0);
+      r.querySelector('input[type=hidden]').value = `${pad(hora24)}:${valores.minuto}`;
+      cerrarRelojes();input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));icono.focus();
     });
+    cargar();actualizar();
+  });
+  document.addEventListener('click',e=>{if(!e.target.closest('.aa-reloj-personalizado'))cerrarRelojes();else if(!e.target.closest('.aa-reloj-selector'))cerrarListas();});
+  document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const lista=document.querySelector('#aaClase .aa-reloj-opciones:not([hidden])');if(lista){cerrarListas();lista.parentElement.querySelector('.aa-reloj-selector-boton').focus();}else{const abierta=relojes.find(r=>!r.querySelector('.aa-reloj-ventana').hidden);cerrarRelojes();abierta?.querySelector('.aa-reloj-icono').focus();}});
+})();
 
-    document.addEventListener("keydown", function (evento) {
-        if (evento.key === "Escape") {
-            cerrarRelojes();
-        }
-    });
+(() => {
+ const $=id=>document.getElementById(id), config=$('aaClaseConfig'), sesion=$('aaClaseSesion'), buscar=$('aaClaseBuscarForm'), asignar=$('aaClaseAsignar');
+ // MODO DE PRUEBA TEMPORAL. Desactivar antes de conectar backend.
+ const DEMO=AA_MODO_DEMO;
+ let docente=null, alumno=null, libres=DEMO?Array.from({length:12},(_,i)=>i+1):null, filas=[], pcDoc=null;
+ const estado=t=>$('aaClaseEstado').textContent=t;
+ const error=t=>$('aaClaseError').textContent=t;
+ const opcion=id=>$(id).selectedOptions[0]?.textContent||'';
+ const radio=(form,p)=>form.elements[p+'_pc'].value;
+ const etiqueta=(necesita,n)=>n?'PC '+String(n).padStart(2,'0'):necesita?'Sin disponibilidad':'No requiere';
+ function disponibles(p){return libres===null?null:[...new Set([...libres,...(p==='aaDoc'&&pcDoc?[pcDoc]:[])])].sort((a,b)=>a-b);}
+ function actualizar(p,form){const si=radio(form,p)==='si', lista=disponibles(p), select=$(p+'Equipo'), previo=select.value;
+ select.replaceChildren(new Option('Selecciona un equipo disponible',''));(lista||[]).forEach(n=>select.add(new Option('PC '+String(n).padStart(2,'0'),String(n))));if(lista?.includes(Number(previo)))select.value=previo;
+ $(p+'Selector').hidden=!si||!lista?.length;select.required=si&&!!lista?.length;select.disabled=!select.required;
+ $(p+'Aviso').hidden=!si||lista===null||lista.length!==0;
+ $('aaClaseDisponibilidad').hidden=false;$('aaClaseDisponibilidad').textContent=libres===null?'Disponibilidad pendiente de consulta':`Equipos disponibles: ${libres.length} de 12`;
+ }
+ window.aaClaseActualizarEquipos=equipos=>{libres=[...new Set(equipos.map(Number))].filter(n=>Number.isInteger(n)&&n>=1&&n<=12);actualizar('aaDoc',config);actualizar('aaAl',asignar);};
+ config.addEventListener('change',e=>{if(e.target.name==='aaDoc_pc')actualizar('aaDoc',config);});
+ asignar.addEventListener('change',e=>{if(e.target.name==='aaAl_pc')actualizar('aaAl',asignar);});
+ $('aaClaseDocBuscar').addEventListener('click',()=>{const cuenta=$('aaClaseDocCuenta').value.trim();if(!cuenta){error('Ingresa el número de cuenta del docente.');return;}
+ // TODO BACKEND: buscar cuenta y verificar rol docente.
+ if(DEMO){if(cuenta.toUpperCase()!=='DOC001'){error('No se encontró al docente.');return;}window.aaClaseDocenteEncontrado({cuenta,nombres:'José',apellidos:'Ramírez Pérez'});}else error('Consulta pendiente de backend.');});
+ window.aaClaseDocenteEncontrado=datos=>{if(!datos?.cuenta||!datos?.nombres||String(datos.cuenta)!==$('aaClaseDocCuenta').value.trim())return;docente={cuenta:String(datos.cuenta),nombre:datos.nombres+' '+(datos.apellidos||'')};$('aaClaseDocNombre').value=datos.nombres;$('aaClaseDocApellidos').value=datos.apellidos||'';$('aaClaseDocTexto').textContent=docente.cuenta+' · '+docente.nombre;$('aaClaseDocCampos').hidden=true;$('aaClaseDocResumen').hidden=false;error('');window.aaClasePaso(2);};
+ $('aaClaseDocCambiar').addEventListener('click',()=>{docente=null;$('aaClaseDocCampos').hidden=false;$('aaClaseDocResumen').hidden=true;['aaClaseDocCuenta','aaClaseDocNombre','aaClaseDocApellidos'].forEach(id=>$(id).value='');$('aaClaseDocCuenta').focus();});
+ config.addEventListener('submit',e=>{e.preventDefault();const inicio=$('aaClaseHoraInicio').value,fin=$('aaClaseHoraFin').value;if(!docente){error('Busca al docente antes de confirmar.');return;}if(!inicio||!fin||fin<=inicio){error('La hora de fin debe ser posterior a la de inicio.');return;}
+ const necesita=radio(config,'aaDoc')==='si', lista=disponibles('aaDoc'), n=Number($('aaDocEquipo').value);if(necesita&&(lista===null||(lista.length&&!lista.includes(n)))){error('Selecciona un equipo disponible.');return;}
+ // TODO BACKEND: crear sesión y reservar PC del docente de forma atómica. Cerrar sesión y liberar equipos al llegar a fecha y hora de fin, incluso con navegador cerrado.
+ if(!DEMO){error('Confirmación de sesión pendiente de backend.');return;}
+ if(pcDoc&&!libres.includes(pcDoc))libres.push(pcDoc);pcDoc=necesita&&lista.length?n:null;if(pcDoc)libres=libres.filter(x=>x!==pcDoc);
+ const datos=[['Docente',docente.nombre],['Cuenta',docente.cuenta],['Motivo',opcion('aaClaseMotivo')],['Fecha',$('aaClaseFecha').value],['Horario',$('aaClaseHoraInicioVisual').value+' – '+$('aaClaseHoraFinVisual').value],['Equipo del docente',etiqueta(necesita,pcDoc)],['Habilidades',[...config.querySelectorAll('[name=skill]:checked')].map(x=>x.value).join(', ')||'Sin seleccionar']];
+ $('aaClaseResumen').replaceChildren(...datos.map(([k,v])=>{const s=document.createElement('span'),b=document.createElement('strong');b.textContent=v;s.append(k+': ',b);return s;}));error('');config.hidden=true;sesion.hidden=false;$('aaClaseGuardar').disabled=false;pendiente();actualizar('aaAl',asignar);estado('Modo de prueba: datos ficticios, sin guardar en el sistema.');});
+ $('aaClaseEditar').addEventListener('click',()=>{if(filas.length){estado('La edición de una sesión con asistencias requiere autorización.');return;}sesion.hidden=true;config.hidden=false;actualizar('aaDoc',config);if(pcDoc)$('aaDocEquipo').value=String(pcDoc);});
+ buscar.addEventListener('submit',e=>{e.preventDefault();const cuenta=$('aaClaseCuenta').value.trim();if(!cuenta)return;if(cuenta===docente?.cuenta||filas.some(a=>a.cuenta===cuenta)){estado('Esta cuenta ya está registrada en la sesión.');return;}
+ // TODO BACKEND: consultar cuenta del alumno y verificar identidad.
+ if(DEMO){const a=aaDemo.alumnos.get(cuenta.toUpperCase());if(!a||aaDemo.sesiones.has(cuenta.toUpperCase())){estado('Cuenta no encontrada o con sesión activa.');return;}window.aaClaseAlumnoEncontrado({cuenta,nombre:a.join(' ')});}else estado('Consulta pendiente de backend.');});
+ window.aaClaseAlumnoEncontrado=datos=>{if(!datos?.cuenta||!datos?.nombre||String(datos.cuenta)!==$('aaClaseCuenta').value.trim())return;alumno={cuenta:String(datos.cuenta),nombre:String(datos.nombre)};$('aaClaseAlumno').textContent=alumno.cuenta+' · '+alumno.nombre;buscar.hidden=true;asignar.reset();asignar.hidden=false;actualizar('aaAl',asignar);estado('');};
+ asignar.addEventListener('submit',e=>{e.preventDefault();if(!alumno)return;const necesita=radio(asignar,'aaAl')==='si', n=Number($('aaAlEquipo').value);if(necesita&&(libres===null||(libres.length&&!libres.includes(n)))){estado('Selecciona un equipo disponible.');return;}
+ // TODO BACKEND: validar disponibilidad global y registrar asistencia y asignación de manera atómica.
+ if(DEMO)window.aaClaseAsistenciaConfirmada({...alumno,necesita,pc:necesita&&libres.length?n:null});else estado('Registro pendiente de confirmación del sistema.');});
+ function limpiar(){alumno=null;asignar.hidden=true;asignar.reset();buscar.hidden=false;buscar.reset();$('aaClaseCuenta').focus();}
+ function pendiente(){ $('aaClaseGuardado').textContent='Cambios pendientes de guardar.'; }
+ function pintarLista(){
+ const tbody=$('aaClaseLista');tbody.replaceChildren();
+ filas.forEach((datos,i)=>{const tr=document.createElement('tr');[i+1,datos.cuenta,datos.nombre,etiqueta(datos.necesita,datos.pc),'Presente'].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});
+ const td=document.createElement('td');td.className='aa-clase-acciones';
+ [['Editar','fa-pen-to-square',true],['Eliminar','fa-trash',false]].forEach(([texto,icono,editar])=>{const btn=document.createElement('button');btn.type='button';btn.className='secondary';btn.setAttribute('aria-label',texto+' alumno '+datos.cuenta);const icon=document.createElement('i');icon.className='fa-solid '+icono;icon.setAttribute('aria-hidden','true');btn.append(icon,' '+texto);btn.addEventListener('click',()=>corregir(datos,editar));td.append(btn);});tr.append(td);tbody.append(tr);});
+ if(!filas.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent='Aún no hay alumnos registrados.';tr.append(td);tbody.append(tr);}
+ $('aaClaseTotal').textContent=filas.length+' alumnos registrados';$('aaClaseGuardar').disabled=false;
+ }
+ let accionModal=null, editando=false, volverKiosco=false;
+ const modal=$('aaClaseModal');modal.addEventListener('close',()=>{if(!modal.open&&volverKiosco){volverKiosco=false;docente=null;filas=[];pcDoc=null;config.reset();sesion.hidden=true;config.hidden=false;$('aaClaseDocCampos').hidden=false;$('aaClaseDocResumen').hidden=true;limpiar();pintarLista();window.aaClasePaso(1);aaMostrar('registros');}});
+ function mostrarModal(titulo,texto,icono='fa-circle-check',accion=null,boton='Aceptar'){
+  $('aaClaseModalTitulo').textContent=titulo;$('aaClaseModalTexto').textContent=texto;
+  $('aaClaseModalIcono').className='fa-solid '+icono;
+  $('aaClaseModalCancelar').hidden=!accion;$('aaClaseModalAceptar').textContent=boton;
+  accionModal=accion;if(!modal.open)modal.showModal();
+  (accion?$('aaClaseModalCancelar'):$('aaClaseModalAceptar')).focus();
+ }
+ $('aaClaseModalCancelar').addEventListener('click',()=>{accionModal=null;modal.close();});
+ modal.addEventListener('cancel',()=>{accionModal=null;});
+ $('aaClaseModalAceptar').addEventListener('click',()=>{const accion=accionModal;accionModal=null;if(accion){const titulo=$('aaClaseModalTitulo').textContent;accion();if(modal.open&&$('aaClaseModalTitulo').textContent===titulo)modal.close();}else{modal.close();}});
+ function corregir(datos,editar){
+ if(alumno){estado('Termina o cancela el registro actual antes de corregir otro alumno.');return;}
+ mostrarModal(editar?'¿Editar registro?':'¿Eliminar alumno?',editar?'Se retirará el registro de '+datos.nombre+' para buscar la cuenta correcta.':'Se retirará a '+datos.nombre+' de la lista y se liberará su equipo, si tiene uno asignado.',editar?'fa-pen-to-square':'fa-trash',()=>aplicarCorreccion(datos,editar),editar?'Confirmar edición':'Confirmar eliminación');
+ }
+ function aplicarCorreccion(datos,editar){
+ // TODO BACKEND: autorizar corrección, retirar asistencia y liberar su PC de forma atómica; actualizar disponibilidad global.
+ if(!DEMO){estado('Corrección pendiente de confirmación del sistema.');return;}
+ filas=filas.filter(a=>a.cuenta!==datos.cuenta);if(datos.pc&&libres!==null&&!libres.includes(Number(datos.pc)))libres.push(Number(datos.pc));
+ limpiar();pintarLista();actualizar('aaAl',asignar);pendiente();
+ if(editar){editando=true;$('aaClaseCuenta').value=datos.cuenta;$('aaClaseCuenta').focus();$('aaClaseCuenta').select();estado('Corrige el número de cuenta y presiona Buscar. El registro anterior fue retirado.');}else {estado('Alumno eliminado de la lista (prueba).');mostrarModal('Alumno eliminado','El alumno fue retirado correctamente de la lista de asistencia (modo de prueba).');}
+ }
+ window.aaClaseAsistenciaConfirmada=datos=>{if(!datos?.cuenta||!datos?.nombre||filas.some(a=>a.cuenta===String(datos.cuenta)))return;filas.push({cuenta:String(datos.cuenta),nombre:String(datos.nombre),necesita:!!datos.necesita,pc:datos.pc?Number(datos.pc):null});if(datos.pc&&libres!==null)libres=libres.filter(n=>n!==Number(datos.pc));pintarLista();limpiar();actualizar('aaAl',asignar);pendiente();estado(DEMO?'Asistencia registrada (prueba).':'Asistencia registrada correctamente.');if(!editando)mostrarModal('¡Registro exitoso!',DEMO?'Asistencia registrada en modo de prueba.':'Asistencia registrada correctamente.');if(editando){editando=false;mostrarModal('Registro actualizado','La asistencia corregida se registró correctamente'+(DEMO?' (modo de prueba).':'.'));}};
+ $('aaClaseGuardar').addEventListener('click',()=>{
+ if(alumno){estado('Confirma o cancela el alumno actual antes de guardar.');return;}
+ // TODO BACKEND: guardar o actualizar la sesión y su lista de asistencia, sin finalizar la sesión; confirmar persistencia antes de mostrar éxito.
+ mostrarModal('¿Guardar registro de clase?','¿Deseas guardar los datos de la clase y la lista de asistencia?','fa-floppy-disk',()=>{
+ $('aaClaseGuardado').textContent=DEMO?'Registro de clase confirmado en modo de prueba. La sesión sigue abierta; no se guardó en la base de datos.':'Guardado pendiente de confirmación del sistema.';
+ if(DEMO){aaDemo.clases.push({docente:{...docente},alumnos:filas.map(a=>({...a})),fecha:$('aaClaseFecha').value,inicio:$('aaClaseHoraInicio').value,fin:$('aaClaseHoraFin').value});mostrarModal('¡Registro exitoso!','El registro de clase se guardó en modo de prueba.');volverKiosco=true;}
+ },'Guardar registro');
+ });
+ document.addEventListener('aa-demo-refresh',()=>{if(DEMO){libres=aaDemo.libres().filter(n=>n!==pcDoc&&!filas.some(a=>a.pc===n));actualizar('aaDoc',config);actualizar('aaAl',asignar);}});actualizar('aaDoc',config);actualizar('aaAl',asignar);
+})();
+</script>
 
-    /* BÚSQUEDAS DE DOCENTE Y GRUPO */
-
-    formulario.querySelectorAll(
-        "[data-busqueda]"
-    ).forEach(function (boton) {
-        boton.addEventListener("click", function () {
-            const tipo = boton.dataset.busqueda;
-
-            if (tipo === "maestro") {
-                buscarDocente();
-            } else if (tipo === "grupo") {
-                cargarAlumnos();
-            }
-        });
-    });
-
-    /* VALIDACIÓN VISUAL */
-
-    formulario.addEventListener("submit", function (evento) {
-        evento.preventDefault();
-        ocultarMensaje();
-        fecha.min = fechaLocal();
-
-        if (fecha.value && fecha.value < fecha.min) {
-            mostrarMensaje(
-                "La fecha de clase no puede ser anterior a hoy.",
-                true
-            );
-            fecha.focus();
-            return;
-        }
-
-        if (!formulario.checkValidity()) {
-            mostrarMensaje(
-                "Completa los campos obligatorios.",
-                true
-            );
-
-            formulario.reportValidity();
-            return;
-        }
-
-        if (fin.value <= inicio.value) {
-            mostrarMensaje(
-                "La hora de término debe ser posterior " +
-                "a la hora de inicio.",
-                true
-            );
-
-            fin.focus();
-            return;
-        }
-
-        const equiposSeleccionados = Array.from(
-            tablaAlumnos.querySelectorAll(".aa-clase-equipo")
-        ).map(function (selector) {
-            return selector.value;
-        }).filter(Boolean);
-        if (new Set(equiposSeleccionados).size !== equiposSeleccionados.length) {
-            mostrarMensaje(
-                "Cada alumno debe tener un equipo distinto.",
-                true
-            );
-            return;
-        }
-
-        mostrarMensaje(
-            "Formulario validado correctamente. " +
-            "El guardado de la clase y la salida automática " +
-            "se conectarán posteriormente con Django."
-        );
-    });
-
-    actualizarVista();
+<script>(()=>{const q=id=>document.getElementById(id),f=q('aaClaseConfig'),doc=q('aaClaseDocCampos'),res=q('aaClaseDocResumen');const resto=[...f.children].filter(x=>x!==doc&&x!==res&&x.id!=='aaClaseError');const p=document.createElement('p');p.className='aa-etapas-indicador';f.prepend(p);window.aaClasePaso=n=>{resto.forEach(x=>x.hidden=n===1);p.textContent=n===1?'1 / 3 · Docente':'2 / 3 · Datos de la clase';};q('aaClaseDocCambiar').addEventListener('click',()=>aaClasePaso(1));aaClasePaso(1);})();</script>
+<script>
+(()=>{const q=id=>document.getElementById(id), panel=q('aaClaseAgendaPanel'), config=q('aaClaseConfig'), sesion=q('aaClaseSesion'), a=q('aaClaseAgendada'), m=q('aaClaseManual'), ahora=q('aaClaseAgendaAhora'), prox=q('aaClaseAgendaProximas'), elegir=q('aaClaseAgendaElegir'), aviso=q('aaClaseAgendaAviso');let buscado=false, futuro=false;
+function pintar(){const valido=buscado&&q('aaClaseAgendaCuenta').value.trim().toUpperCase()==='DOC001'&&AA_MODO_DEMO; elegir.hidden=!valido||futuro; aviso.textContent=!buscado?'Busca tu número de cuenta para consultar tus clases.':!valido?'No se encontraron clases programadas.':futuro?'Clase de ejemplo · mañana · Investigación. Aún no disponible.':'Clase de ejemplo · hoy · Investigación · José Ramírez Pérez';}
+function modo(manual){if(!sesion.hidden)return;a.setAttribute('aria-pressed',String(!manual));m.setAttribute('aria-pressed',String(manual));panel.hidden=manual;config.hidden=!manual;}
+a.onclick=()=>modo(false);m.onclick=()=>modo(true);q('aaClaseAgendaBuscar').onclick=()=>{buscado=true;pintar();};q('aaClaseAgendaCuenta').oninput=()=>{buscado=false;pintar();};ahora.onclick=()=>{futuro=false;ahora.setAttribute('aria-pressed','true');prox.setAttribute('aria-pressed','false');pintar();};prox.onclick=()=>{futuro=true;ahora.setAttribute('aria-pressed','false');prox.setAttribute('aria-pressed','true');pintar();};
+elegir.onclick=()=>{if(elegir.hidden||!AA_MODO_DEMO)return; // TODO BACKEND: recuperar reservación autorizada y sus datos reales.
+const n=new Date(), fin=new Date(n);fin.setHours(n.getHours()+1);if(fin.getDate()!==n.getDate()) {aviso.textContent='No hay horario de prueba disponible al final del día.';return;}const pad=x=>String(x).padStart(2,'0'), hora=d=>pad(d.getHours())+':'+pad(d.getMinutes()), visual=d=>pad(d.getHours()%12||12)+':'+pad(d.getMinutes())+(d.getHours()<12?' a. m.':' p. m.');q('aaClaseDocCuenta').value='DOC001';q('aaClaseDocBuscar').click();q('aaClaseFecha').value=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate());q('aaClaseFecha').dispatchEvent(new Event('change',{bubbles:true}));q('aaClaseMotivo').value='research';q('aaClaseMotivo').dispatchEvent(new Event('change',{bubbles:true}));q('aaClaseHoraInicio').value=hora(n);q('aaClaseHoraFin').value=hora(fin);q('aaClaseHoraInicioVisual').value=visual(n);q('aaClaseHoraFinVisual').value=visual(fin);config.elements.aaDoc_pc.value='no';config.querySelectorAll('[name=skill]').forEach(x=>x.checked=x.value==='Reading');config.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));if(!sesion.hidden)panel.hidden=true;};
+window.aaClaseModalidadReset=()=>{if(!sesion.hidden)return;buscado=false;futuro=false;q('aaClaseAgendaCuenta').value='';ahora.setAttribute('aria-pressed','true');prox.setAttribute('aria-pressed','false');modo(false);pintar();};
 })();
 </script>

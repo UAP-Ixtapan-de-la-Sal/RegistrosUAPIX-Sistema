@@ -54,8 +54,8 @@ function prepararVistaPreviaAsistencia(panel, buscarAlumno, registrarAsistencia)
         toast.querySelector('.sala-toast-text').append(boton);
         boton.addEventListener('click', () => {
             if (accion !== versionAccion || !disponible || enviando) return;
-            deshacer();
             boton.remove();
+            if (deshacer() === false) return;
             actualizarContadores();
             actualizarFiltro();
             notificarAccion('Acción deshecha.');
@@ -74,9 +74,13 @@ function prepararVistaPreviaAsistencia(panel, buscarAlumno, registrarAsistencia)
         ++versionBusqueda;
         candidato = null;
         resultado.hidden = true;
-        botonBuscar.disabled = false;
+        formulario.hidden = false;
         if (restablecerCuenta) formulario.reset();
         mostrarEstadoBusqueda('');
+        const matricula = cuenta.value.trim();
+        const error = matricula ? errorCuentaAlumnoClase(matricula) : '';
+        if (error) mostrarEstadoBusqueda(error, 'error');
+        botonBuscar.disabled = !matricula || Boolean(error);
     }
 
     function actualizarFiltro() {
@@ -107,8 +111,9 @@ function prepararVistaPreviaAsistencia(panel, buscarAlumno, registrarAsistencia)
         total.textContent = disponible ? tabla.rows.length : '—';
         seleccionados.textContent = disponible ? asistentes.length : '—';
         asignados.textContent = disponible ? valores.size : '—';
-        vista.querySelector('[data-preview-recurrence-note]').hidden = !tabla.querySelector('[data-preview-temporary]');
-        revisar.disabled = asistentes.length === 0;
+        const hayIncorporaciones = Boolean(tabla.querySelector('[data-preview-temporary]'));
+        vista.querySelector('[data-preview-recurrence-note]').hidden = !hayIncorporaciones;
+        revisar.disabled = asistentes.length === 0 && !hayIncorporaciones;
     }
 
     function agregarFila(alumno, temporal = false) {
@@ -116,7 +121,6 @@ function prepararVistaPreviaAsistencia(panel, buscarAlumno, registrarAsistencia)
         const asistencia = fila.querySelector('[data-preview-attendance]');
         const equipo = fila.querySelector('[data-preview-row-equipment]');
         const quitar = fila.querySelector('[data-preview-remove]');
-        let equipoAnterior = '';
         fila.dataset.alumnoId = alumno.id;
         fila.toggleAttribute('data-preview-temporary', temporal);
         fila.dataset.busqueda = normalizar(alumno.nombre + ' ' + (alumno.matricula || ''));
@@ -129,47 +133,35 @@ function prepararVistaPreviaAsistencia(panel, buscarAlumno, registrarAsistencia)
         for (const item of equipos) equipo.add(new Option(item.nombre, item.id));
         if (temporal) {
             quitar.hidden = false;
-            quitar.setAttribute('aria-label', 'Quitar a ' + alumno.nombre + ' de la lista temporal');
+            quitar.setAttribute('aria-label', 'Deshacer incorporación de ' + alumno.nombre);
             quitar.addEventListener('click', async () => {
                 const clase = versionClase;
                 const confirmado = await window.confirmarAccion('¿Deseas retirar a ' + alumno.nombre + ' de la selección temporal?', {
-                    title: 'Retirar incorporación', acceptText: 'Retirar', danger: true, warningIcon: true,
+                    title: 'Deshacer incorporación', acceptText: 'Retirar', danger: true, warningIcon: true,
                 }).catch(() => false);
                 if (!confirmado || clase !== versionClase || !fila.isConnected) return;
-                const siguiente = fila.nextElementSibling;
                 fila.remove();
                 actualizarContadores();
                 actualizarFiltro();
                 filtro.focus();
-                notificarAccion('Alumno retirado.', () => tabla.insertBefore(fila, siguiente?.parentElement === tabla ? siguiente : null));
+                window.salaToast('info', 'Incorporación deshecha.', 'Selección de asistencia');
             });
-        }
-        function ponerAsistencia(marcada, valorEquipo = '') {
-            asistencia.checked = marcada;
-            equipo.disabled = !marcada;
-            equipo.value = marcada ? valorEquipo : '';
-            equipoAnterior = equipo.value;
         }
         asistencia.addEventListener('change', () => {
             const marcada = asistencia.checked;
-            const anterior = equipoAnterior;
-            ponerAsistencia(marcada);
+            const teniaEquipo = Boolean(equipo.value);
+            equipo.disabled = !marcada;
+            if (!marcada) equipo.value = '';
             actualizarContadores();
-            if ((marcada && filtroActual === 'pendientes') || (!marcada && filtroActual === 'seleccionados')) {
+            if ((marcada && filtroActual === 'sin-seleccionar') || (!marcada && filtroActual === 'seleccionados')) {
                 filtros.find(boton => boton.dataset.previewListFilter === filtroActual).focus();
             }
             actualizarFiltro();
-            notificarAccion(marcada ? 'Asistencia seleccionada.' : anterior ? 'Selección retirada y equipo liberado.' : 'Selección retirada.',
-                () => ponerAsistencia(!marcada, anterior));
+            window.salaToast('info', marcada ? 'Asistencia seleccionada.' : teniaEquipo ? 'Selección retirada y equipo liberado.' : 'Selección retirada.', 'Selección de asistencia');
         });
         equipo.addEventListener('change', () => {
-            const anterior = equipoAnterior;
-            equipoAnterior = equipo.value;
             actualizarContadores();
-            notificarAccion(equipo.value ? 'Equipo seleccionado.' : 'Equipo liberado.', () => {
-                equipo.value = anterior;
-                equipoAnterior = anterior;
-            });
+            window.salaToast('info', equipo.value ? 'Equipo seleccionado.' : 'Equipo liberado.', 'Selección de asistencia');
         });
         tabla.append(fila);
         return fila;
@@ -183,14 +175,17 @@ function prepararVistaPreviaAsistencia(panel, buscarAlumno, registrarAsistencia)
         });
     }
     botonAgregar.addEventListener('click', () => {
+        limpiarBusqueda();
         mostrarAgregar(agregar.hidden);
         if (!agregar.hidden) cuenta.focus();
     });
     filtro.addEventListener('input', actualizarFiltro);
     cuenta.addEventListener('input', () => limpiarBusqueda(false));
+    cuenta.addEventListener('blur', () => { cuenta.value = cuenta.value.trim(); });
 
     formulario.addEventListener('submit', async evento => {
         evento.preventDefault();
+        if (!disponible || agregar.hidden || botonBuscar.disabled) return;
         limpiarBusqueda(false);
         const matricula = cuenta.value.trim();
         cuenta.value = matricula;
@@ -206,6 +201,10 @@ function prepararVistaPreviaAsistencia(panel, buscarAlumno, registrarAsistencia)
         try {
             const alumno = await buscarAlumno(matricula);
             if (version !== versionBusqueda) return;
+            if (alumno.encontrado !== true || !alumno.persona_id || !alumno.nombre) {
+                mostrarEstadoBusqueda('No se pudo verificar al alumno. Intenta nuevamente.', 'error');
+                return;
+            }
             if (estaEnLista(alumno.persona_id)) {
                 mostrarEstadoBusqueda('El alumno ya está en la lista.', 'warning');
                 return;
@@ -215,8 +214,10 @@ function prepararVistaPreviaAsistencia(panel, buscarAlumno, registrarAsistencia)
             resultado.querySelector('[data-preview-student-name]').textContent = candidato.nombre;
             resultado.querySelector('[data-preview-student-career]').textContent = alumno.carrera || 'No disponible';
             resultado.querySelector('[data-preview-student-group]').textContent = alumno.grupo || 'No disponible';
-            resultado.hidden = false;
             mostrarEstadoBusqueda('');
+            formulario.hidden = true;
+            resultado.hidden = false;
+            incorporar.focus();
         } catch (error) {
             if (version === versionBusqueda) mostrarEstadoBusqueda(error.message, 'error');
         } finally {
@@ -250,8 +251,12 @@ function prepararVistaPreviaAsistencia(panel, buscarAlumno, registrarAsistencia)
         actualizarContadores();
         actualizarFiltro();
         limpiarBusqueda();
-        mostrarEstadoBusqueda('Alumno incorporado a la lista temporal.', 'success');
-        notificarAccion('Alumno incorporado temporalmente.', () => fila.remove());
+        mostrarAgregar(false);
+        botonAgregar.focus();
+        notificarAccion('Alumno incorporado temporalmente.', () => {
+            if (!fila.isConnected) return false;
+            fila.remove();
+        });
     });
 
     function asistentes() {
@@ -265,10 +270,11 @@ function prepararVistaPreviaAsistencia(panel, buscarAlumno, registrarAsistencia)
 
     function actualizarRevision() {
         const filas = asistentes();
+        const incorporaciones = [...tabla.querySelectorAll('[data-preview-temporary]')];
         const lista = dialogo.querySelector('[data-preview-review-rows]');
         const conEquipo = filas.filter(fila => fila.querySelector('select').value).length;
         dialogo.querySelector('[data-preview-review-totals]').textContent =
-            `${filas.length} asistentes · ${conEquipo} con equipo · ${filas.length - conEquipo} sin equipo`;
+            `${filas.length} asistentes · ${conEquipo} equipos asignados · ${incorporaciones.length} nuevas incorporaciones`;
         lista.replaceChildren();
         for (const fila of filas) {
             const entrada = document.createElement('li');
@@ -291,10 +297,20 @@ function prepararVistaPreviaAsistencia(panel, buscarAlumno, registrarAsistencia)
             entrada.append(texto, retirar);
             lista.append(entrada);
         }
-        const incorporados = tabla.querySelectorAll('[data-preview-temporary]').length;
-        avisoRevision.textContent = incorporados
-            ? `Incorporaciones pendientes: ${incorporados}. Todavía no se pueden guardar desde esta selección.`
-            : 'El registro de una selección parcial aún no está disponible.';
+        const resumenIncorporaciones = dialogo.querySelector('[data-preview-review-additions]');
+        resumenIncorporaciones.hidden = incorporaciones.length === 0;
+        const listaIncorporaciones = resumenIncorporaciones.querySelector('[data-preview-review-added-rows]');
+        listaIncorporaciones.replaceChildren(...incorporaciones.map(fila => {
+            const entrada = document.createElement('li');
+            const nombre = fila.querySelector('[data-preview-row-name]').textContent;
+            const cuenta = fila.querySelector('[data-preview-row-account]').textContent;
+            entrada.textContent = `${nombre} · ${cuenta}`;
+            return entrada;
+        }));
+        avisoRevision.textContent = incorporaciones.length
+            ? 'El guardado de las incorporaciones de esta captura está pendiente.'
+            : !filas.length ? 'Selecciona al menos un asistente para continuar.'
+            : 'El guardado con una selección parcial está pendiente.';
         avisoRevision.hidden = puedeRegistrar(filas);
         confirmarRegistro.disabled = enviando || !verificar.checked || !puedeRegistrar(filas);
     }

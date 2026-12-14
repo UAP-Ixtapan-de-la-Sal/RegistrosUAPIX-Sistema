@@ -16,7 +16,7 @@
         </label>
         <div class="sala-roster-segments" role="group" aria-label="Filtrar asistencias">
             <button class="sala-back-btn" type="button" data-preview-list-filter="todos" aria-pressed="true">Todos</button>
-            <button class="sala-back-btn" type="button" data-preview-list-filter="pendientes" aria-pressed="false">Por registrar</button>
+            <button class="sala-back-btn" type="button" data-preview-list-filter="sin-seleccionar" aria-pressed="false">Sin seleccionar</button>
             <button class="sala-back-btn" type="button" data-preview-list-filter="seleccionados" aria-pressed="false">Seleccionados</button>
         </div>
         <button class="registros-view-back" type="button" data-preview-toggle-add aria-expanded="false" aria-controls="agregarAlumnoAsistenciaAgendada"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Agregar alumno</button>
@@ -26,9 +26,9 @@
             <label class="sala-form-field" for="cuentaAgregarAsistenciaAgendada">
                 <span>Número de cuenta</span>
                 <input class="sala-form-control" id="cuentaAgregarAsistenciaAgendada" type="text" inputmode="numeric"
-                       autocomplete="off" required aria-describedby="estadoBusquedaAsistenciaAgendada">
+                   autocomplete="off" required aria-describedby="estadoBusquedaAsistenciaAgendada">
             </label>
-            <button class="sala-form-submit" type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Buscar alumno</button>
+            <button class="sala-form-submit" type="submit" disabled><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Buscar alumno</button>
             <button class="registros-view-back" type="button" data-preview-cancel-student>Cancelar</button>
         </form>
         <p class="sala-roster-feedback" id="estadoBusquedaAsistenciaAgendada" role="status" data-preview-search-status hidden></p>
@@ -46,7 +46,7 @@
             </div>
         </section>
     </section>
-    <p class="sala-roster-feedback" data-preview-recurrence-note hidden>En clases recurrentes, las incorporaciones podrán aplicarse a esta sesión y a las siguientes cuando esté disponible su guardado.</p>
+    <p class="sala-roster-feedback" data-preview-recurrence-note hidden>Las incorporaciones son temporales. En clases recurrentes, su aplicación a próximas sesiones y a «Alumnos incluidos» en la agenda está pendiente.</p>
     <p class="sala-roster-feedback" data-preview-filter-status role="status" hidden></p>
     <div class="registros-table-wrap" tabindex="0" role="region" aria-label="Alumnos de la clase agendada">
         <table class="registros-table">
@@ -64,7 +64,7 @@
             <td>
                 <strong data-preview-row-name></strong>
                 <small class="sala-roster-added-label" data-preview-added hidden>Incorporado</small>
-                <button class="registros-view-back" type="button" data-preview-remove hidden>Retirar</button>
+                <button class="registros-view-back" type="button" data-preview-remove hidden>Deshacer incorporación</button>
             </td>
             <td><input type="checkbox" data-preview-attendance></td>
             <td><select class="sala-form-control registros-equipment-select" data-preview-row-equipment disabled></select></td>
@@ -73,7 +73,13 @@
     <dialog class="app-confirm-dialog registros-attendance-review" data-preview-review-dialog aria-labelledby="tituloRevisionAsistencia" aria-describedby="totalesRevisionAsistencia">
         <h3 id="tituloRevisionAsistencia">Revisar selección</h3>
         <p id="totalesRevisionAsistencia" data-preview-review-totals></p>
-        <ul data-preview-review-rows></ul>
+        <div class="registros-attendance-review-lists">
+            <ul data-preview-review-rows aria-label="Asistentes seleccionados"></ul>
+            <section data-preview-review-additions hidden aria-labelledby="tituloIncorporacionesAsistencia">
+                <h4 id="tituloIncorporacionesAsistencia">Nuevas incorporaciones</h4>
+                <ul data-preview-review-added-rows></ul>
+            </section>
+        </div>
         <p class="sala-roster-feedback" data-preview-review-status role="status" hidden></p>
         <label><input type="checkbox" data-preview-reviewed> He revisado que los asistentes seleccionados están presentes</label>
         <div class="app-confirm-actions">
