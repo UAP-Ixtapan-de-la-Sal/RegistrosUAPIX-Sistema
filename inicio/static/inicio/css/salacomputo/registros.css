@@ -204,7 +204,8 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     transition: box-shadow 0.28s ease, transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.28s ease, background-color 0.28s ease;
 }
 
-.registros-operation-card::before {
+.registros-operation-card::before,
+.registros-type-card::before {
     position: absolute;
     z-index: -1;
     inset: 0;
@@ -215,16 +216,19 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     transition: opacity 0.28s ease;
 }
 
-.registros-operation-card:hover {
+.registros-operation-card:hover,
+.registros-type-card:where(:enabled):hover {
     transform: translateY(-6px) scale(1.015);
     box-shadow: 0 18px 30px rgba(62, 80, 64, 0.18);
 }
 
-.registros-operation-card:hover::before {
+.registros-operation-card:hover::before,
+.registros-type-card:where(:enabled):hover::before {
     opacity: 1;
 }
 
-.registros-operation-card:active {
+.registros-operation-card:active,
+.registros-type-card:where(:enabled):active {
     transform: translateY(-1px) scale(0.99);
     box-shadow: 0 6px 12px rgba(62, 80, 64, 0.14);
 }
@@ -265,12 +269,14 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.32s ease;
 }
 
-.registros-operation-card:hover .registros-operation-icon {
+.registros-operation-card:hover .registros-operation-icon,
+.registros-type-card:where(:enabled):hover .registros-type-icon {
     transform: translateY(-3px) rotate(-7deg) scale(1.08);
     box-shadow: 0 9px 18px rgba(62, 80, 64, 0.25);
 }
 
-.registros-operation-card:active .registros-operation-icon {
+.registros-operation-card:active .registros-operation-icon,
+.registros-type-card:where(:enabled):active .registros-type-icon {
     transform: scale(0.94);
 }
 
@@ -622,32 +628,26 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
 
 .registros-type-card {
     position: relative;
-    overflow: hidden;
+    isolation: isolate;
     min-height: 145px;
-    padding: 16px;
+    padding: 2px 16px;
     display: grid;
     justify-items: center;
-    align-content: center;
-    gap: 8px;
+    align-content: space-evenly;
+    gap: 2px;
     border: 1px solid rgba(82, 104, 85, 0.16);
     border-radius: 14px;
     background: #fff;
     color: var(--color-green-hover);
     font: inherit;
     cursor: pointer;
-    transition: border-color 0.24s ease, background-color 0.24s ease, transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.24s ease;
+    transition: border-color 0.28s ease, background-color 0.28s ease, transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.28s ease;
 }
 
 .registros-type-card.is-selected {
     border-color: var(--color-green);
     background: linear-gradient(145deg, #f3f8f2, #e8f1e8);
     box-shadow: 0 7px 17px rgba(62, 80, 64, 0.13), inset 0 0 0 1px rgba(82, 104, 85, 0.12);
-}
-
-.registros-type-card:hover {
-    transform: translateY(-4px);
-    border-color: var(--color-green);
-    box-shadow: 0 9px 18px rgba(62, 80, 64, 0.12);
 }
 
 .registros-type-card:disabled:not(.is-selected) {
@@ -661,10 +661,6 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     transform: none;
     border-color: rgba(82, 104, 85, 0.16);
     box-shadow: none;
-}
-
-.registros-type-card:active {
-    transform: translateY(-1px) scale(0.98);
 }
 
 .registros-type-selection-status {
@@ -689,15 +685,32 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
 }
 
 .registros-type-icon {
-    width: 42px;
-    height: 42px;
+    width: 82px;
+    height: 82px;
     display: grid;
     place-items: center;
     border-radius: 50%;
     background: rgba(202, 158, 82, 0.16);
     color: #846328;
-    font-size: 1.15rem;
-    transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
+    font-size: 42px;
+    transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.22s ease, color 0.22s ease, box-shadow 0.32s ease;
+}
+
+.registros-type-icon > i {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    line-height: 1;
+}
+
+/* Mantener las proporciones de los glifos más anchos de Font Awesome. */
+.registros-type-icon > .fa-book-open {
+    font-size: calc(42px * 8 / 9);
+}
+
+.registros-type-icon > .fa-chalkboard-user {
+    font-size: calc(42px * 4 / 5);
 }
 
 .registros-type-card strong {
@@ -1235,6 +1248,17 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     background: #edf3e9;
 }
 
+.registro-materia {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .3rem .6rem;
+}
+
+.registro-materia .registros-scheduled-badge {
+    font-size: .78rem;
+}
+
 .registros-scheduled-preview [hidden] {
     display: none;
 }
@@ -1250,8 +1274,8 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
 .registros-scheduled-preview .registros-scheduled-preview-tools {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: .45rem .75rem;
-    margin-block: .55rem;
+    gap: .25rem .6rem;
+    margin-block: .3rem;
 }
 
 .registros-scheduled-preview .registros-scheduled-preview-tools > label {
@@ -1290,12 +1314,36 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     border: 0;
 }
 
+.registros-scheduled-preview .sala-roster-counts {
+    padding: 0;
+    gap: .25rem;
+    align-items: center;
+}
+
+.registros-scheduled-preview .sala-roster-segments button,
+.registros-scheduled-preview [data-preview-toggle-add],
+.registros-scheduled-preview input[data-preview-filter] {
+    min-height: 34px;
+    height: auto;
+    padding: .3rem .55rem;
+    font-size: .84rem;
+}
+
+.registros-scheduled-preview .sala-roster-segments button {
+    display: block;
+    white-space: nowrap;
+}
+
 .registros-scheduled-preview .registros-table {
+    width: 95%;
+    margin-inline: auto;
+    table-layout: fixed;
     min-width: 0;
     overflow-wrap: anywhere;
 }
 
 .registros-scheduled-preview .registros-table-wrap {
+    container-type: inline-size;
     max-block-size: clamp(9rem, 42dvh, 27rem);
     overflow: auto;
     overscroll-behavior: contain;
@@ -1311,18 +1359,110 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     padding: clamp(.3rem, 1vw, .65rem);
 }
 
-.registros-scheduled-preview .registros-table .registros-equipment-select {
-    width: 100%;
-    min-width: 0;
+.registros-scheduled-preview .registros-table :is(th, td):first-child {
+    width: 60%;
+    text-align: left;
 }
 
-.registros-scheduled-preview .registros-equipment-select:disabled {
-    background: #eef0ed;
-    color: #4f5d52;
+.registros-scheduled-preview .registros-table :is(th, td):last-child {
+    width: 40%;
+    text-align: center;
+}
+
+.registros-scheduled-preview .registros-table :is(th, td) {
+    box-sizing: border-box;
+    padding: 4px .55rem;
+    vertical-align: middle;
+}
+
+.registros-scheduled-preview .registros-table [data-entry-start]:not([hidden]) {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    vertical-align: middle;
+    gap: .4rem;
+    width: 7.25rem;
+    height: 36px;
+    min-height: 36px;
+    box-sizing: border-box;
+    color: #fff;
+    font-size: .84rem;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    white-space: nowrap;
+}
+
+.registros-scheduled-preview .registro-nombre {
+    max-width: 100%;
+    white-space: normal;
+}
+
+@container (max-width: 22rem) {
+    .registros-scheduled-preview .registros-table :is(th, td) {
+        padding-inline: .2rem;
+    }
+
+    .registros-scheduled-preview .registros-table [data-entry-start]:not([hidden]) {
+        gap: .2rem;
+        font-size: clamp(.7rem, 4cqi, .82rem);
+    }
+}
+
+.registro-nombre {
+    border: 0;
+    background: none;
+    color: var(--color-green);
+    font: inherit;
+    font-weight: 700;
+    text-align: start;
+    padding: .2rem 0;
+    min-height: 36px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.registros-scheduled-preview .registro-nombre:enabled {
+    text-decoration: none;
+}
+
+.registros-scheduled-preview [data-preview-roster] tr:not([data-registrado]):is(:hover, :focus-within, .alumno-seleccionado) {
+    background-color: #e5f3e6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .registros-scheduled-preview [data-preview-roster] tr {
+        transition: background-color 180ms ease;
+    }
+}
+
+.registro-nombre:disabled {
+    color: inherit;
+    cursor: default;
     opacity: 1;
 }
 
-:is(.registros-scheduled-preview [data-preview-attendance], .registros-attendance-checkbox) {
+.registro-confirmado {
+    color: var(--color-green);
+    font-weight: 700;
+}
+
+.registros-scheduled-preview .registro-reciente td {
+    background: #d9f1de;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .registros-scheduled-preview .registro-reciente.registro-saliendo {
+        animation: registros-desvanecer-fila 350ms ease-in-out 950ms forwards;
+    }
+}
+
+@keyframes registros-desvanecer-fila {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+.registros-attendance-checkbox {
     inline-size: 1.2rem;
     block-size: 1.2rem;
     margin: 0;
@@ -1334,82 +1474,240 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     text-align: center;
 }
 
-.registros-table tr:has([data-preview-attendance]:checked, .registros-attendance-checkbox:checked) {
+.registros-table tr:has(.registros-attendance-checkbox:checked) {
     background: #edf4ed;
 }
 
-.registros-scheduled-preview .registros-table tr[data-preview-temporary] > td {
-    background: #fbf1d9;
-}
-
-.registros-scheduled-preview .registros-table tr[data-preview-temporary] > td:first-child {
-    box-shadow: inset 3px 0 #bc8938;
-}
-
-.registros-scheduled-preview .registros-table tbody tr {
-    transition: background-color .18s ease, opacity .16s ease, display .16s allow-discrete;
-}
-
-.registros-scheduled-preview .registros-table tbody tr[hidden] {
-    opacity: 0;
-}
-
-.registros-scheduled-preview [data-preview-added]:not([hidden]) {
-    display: inline-block;
-    padding: .15rem .45rem;
-    border-radius: .35rem;
-    background: #f6e8c7;
-    color: #765516;
-}
-
-.sala-toast-text .registros-attendance-undo {
-    margin-block-start: .35rem;
-}
-
 .app-confirm-dialog.registros-attendance-review {
-    inline-size: min(36rem, calc(100% - 1rem));
-    max-block-size: calc(100dvh - 1rem);
-    overflow: auto;
-}
-
-.registros-attendance-review-lists {
-    max-block-size: min(40dvh, 18rem);
-    overflow: auto;
-    overscroll-behavior: contain;
-}
-
-.registros-attendance-review-lists ul {
-    display: grid;
-    gap: .35rem;
+    position: fixed;
+    box-sizing: border-box;
+    inline-size: min(390px, calc(100vw - 1rem));
+    max-block-size: calc(100dvh - 1.5rem);
     padding: 0;
-    list-style: none;
-    text-align: start;
+    overflow: auto;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(20, 32, 23, .2);
+    text-align: left;
+    animation: none;
 }
 
-.registros-attendance-review-lists li {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
+.registros-attendance-review::before {
+    content: none;
+}
+
+.registros-scheduled-preview [data-entry-dialog] [hidden] {
+    display: none;
+}
+
+.registros-attendance-review form {
+    margin: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    justify-content: center;
     align-items: center;
-    gap: .3rem .65rem;
-    padding: .4rem;
-    border-block-end: 1px solid #dce4dc;
+    gap: 6px 8px;
+    padding: 0 16px 16px;
+}
+
+.registros-attendance-review form > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+
+.registros-attendance-review header,
+.registros-attendance-review h2 {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    color: #fff;
+}
+
+.registros-attendance-review header {
+    justify-content: space-between;
+    margin-inline: -16px;
+    padding: 5px 8px 5px 16px;
+    background: #353d30;
+    border-bottom: 2px solid var(--color-gold);
+}
+
+.registros-attendance-review h2 {
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.registros-attendance-review h2 i {
+    color: var(--color-gold);
+}
+
+.registros-attendance-review .registro-identificacion {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    padding: 10px 0 14px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid #d7e2d7;
+    text-align: center;
+    color: var(--muted);
+    font-size: .85rem;
+}
+
+.registros-attendance-review .registro-identificacion i {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    margin-block: -4px -1px;
+    border-radius: 50%;
+    background: #435B43;
+    color: #FFFFFF;
+    font-size: 22.4px;
+    line-height: 28px;
+}
+
+.registros-attendance-review .registro-identificacion .fa-user-check::before {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+}
+
+.registros-attendance-review #alumnoEntradaIndividual {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    color: var(--color-green-hover);
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.registros-attendance-review [data-entry-identity]:not([hidden]) {
+    display: contents;
+}
+
+.registros-attendance-review [data-entry-identity] label {
+    grid-column: 1 / -1;
+    font-size: .9rem;
+    font-weight: 600;
+}
+
+.registros-attendance-review .registro-cuenta {
+    position: relative;
+    grid-column: 1;
+    grid-row: 4;
+    min-width: 0;
+    max-width: 260px;
+}
+
+.registros-attendance-review .registro-cuenta input {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    min-height: 44px;
+    padding-inline: 10px 40px;
+    box-sizing: border-box;
+}
+
+.registros-attendance-review [data-entry-count] {
+    grid-column: 1;
+    grid-row: 5;
+    justify-self: end;
+    font-size: .8rem;
+    color: var(--muted);
+}
+
+.registros-attendance-review :is([data-entry-close], [data-entry-visibility]) {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    cursor: pointer;
+    font-size: 1.05rem;
+}
+
+.registros-attendance-review [data-entry-visibility] {
+    position: absolute;
+    right: 1px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+}
+
+.registros-attendance-review [data-entry-assignment]:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+}
+
+.registros-attendance-review .registro-confirmado {
+    text-align: center;
+}
+
+.registros-attendance-review .sala-form-field {
+    margin: 0;
+    min-width: 0;
+}
+
+.registros-attendance-review :is(#ayudaEntradaIndividual, #estadoEntradaIndividual) {
+    margin: 0;
+    padding: 4px 0 12px;
+    border-bottom: 1px solid #d7e2d7;
+    font-size: .875rem;
+    line-height: 1.4;
+    color: var(--muted);
     overflow-wrap: anywhere;
 }
 
+.registros-attendance-review #ayudaEntradaIndividual i {
+    margin-right: .3rem;
+    color: var(--color-green);
+}
+
+.registros-attendance-review form:has([data-entry-identity][hidden], #estadoEntradaIndividual:not([hidden])) #ayudaEntradaIndividual {
+    display: none;
+}
+
+.registros-attendance-review:has(.app-confirm-accept:enabled) #estadoEntradaIndividual {
+    color: #973434;
+}
+
 .registros-attendance-review .app-confirm-actions {
-    flex-wrap: wrap;
-    margin-block-start: .65rem;
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+
+.registros-attendance-review [data-entry-identity]:not([hidden]) ~ .app-confirm-actions {
+    grid-column: 2;
+    grid-row: 4;
+    margin-top: 0;
+}
+
+.registros-attendance-review .app-confirm-actions .app-confirm-accept {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    height: 44px;
+    padding: 0 11px;
+    font-size: .875rem;
+    white-space: nowrap;
+    color: #fff;
+    background: var(--color-green);
+    box-shadow: none;
+}
+
+.registros-attendance-review .app-confirm-actions .app-confirm-accept:hover {
+    background: var(--color-green-hover);
 }
 
 .registros-attendance-review .app-confirm-accept:disabled {
     opacity: .55;
     cursor: not-allowed;
-}
-
-.registros-scheduled-preview [data-preview-remove] {
-    margin-block-start: .2rem;
-    text-align: start;
 }
 
 .registros-preview-result-actions {
@@ -1418,11 +1716,11 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     gap: .45rem;
 }
 
-.registros-scheduled-preview [data-preview-search] input[aria-invalid="true"] {
+.registros-scheduled-preview input[aria-invalid="true"] {
     border-color: #b43d3d;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 760px) {
     .registros-scheduled-preview .registros-scheduled-preview-tools {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -1438,20 +1736,8 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
         justify-self: start;
     }
 
-    .registros-scheduled-preview .registros-table {
-        table-layout: fixed;
-    }
-
-    .registros-scheduled-preview .registros-table th:nth-child(1) {
-        width: 19%;
-    }
-
-    .registros-scheduled-preview .registros-table th:nth-child(3) {
-        width: 17%;
-    }
-
-    .registros-scheduled-preview .registros-table th:nth-child(4) {
-        width: 27%;
+    .registros-scheduled-preview .sala-roster-segments {
+        flex-wrap: wrap;
     }
 }
 
@@ -1752,6 +2038,86 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     font-weight: 500;
 }
 
+.registros-manual-class-grid[data-manual-class] select.sala-form-control:is([data-manual-career], [data-manual-group]) {
+    &:has(option[value=""]:checked) {
+        color: #68736e;
+    }
+
+    & option[value=""] {
+        display: none;
+        background: transparent;
+    }
+
+    & option:not([value=""]) {
+        color: var(--color-green-hover);
+    }
+}
+
+.registros-manual-class-grid > label:has(> :is([data-manual-career], [data-manual-group])) {
+    --flecha-manual: "\f078";
+    --fuente-flecha-manual: 900 14px/20px "Font Awesome 6 Free";
+    --color-flecha-manual: #435B43;
+}
+
+@supports (appearance: base-select) {
+    [data-manual-class] :is([data-manual-career], [data-manual-group]) option {
+        justify-content: flex-start;
+        text-align: left;
+    }
+
+    [data-manual-class] :is([data-manual-career], [data-manual-group]) option::checkmark {
+        display: none;
+    }
+
+    .registros-manual-class-grid[data-manual-class] select.sala-form-control:is([data-manual-career], [data-manual-group])::picker-icon {
+        content: var(--flecha-manual);
+        font: var(--fuente-flecha-manual);
+        color: var(--color-flecha-manual);
+        flex: 0 0 20px;
+        width: 20px;
+        height: 20px;
+        text-align: center;
+        align-self: center;
+        margin-inline-start: auto;
+        transition: transform 200ms ease;
+    }
+
+    [data-manual-class] :is([data-manual-career], [data-manual-group]):open::picker-icon {
+        transform: rotate(180deg);
+    }
+}
+
+@supports not (appearance: base-select) {
+    .registros-manual-class-grid > label:has(> :is([data-manual-career], [data-manual-group])) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+
+        > select {
+            appearance: none;
+            grid-area: 2 / 1;
+            padding-inline-end: 36px;
+        }
+
+        &::after {
+            content: var(--flecha-manual);
+            font: var(--fuente-flecha-manual);
+            color: var(--color-flecha-manual);
+            grid-area: 2 / 1;
+            place-self: center end;
+            width: 20px;
+            height: 20px;
+            margin-inline-end: 10px;
+            text-align: center;
+            pointer-events: none;
+            transition: transform 200ms ease;
+        }
+
+        &:has(> select:open)::after {
+            transform: rotate(180deg);
+        }
+    }
+}
+
 .registros-class-search [data-manual-subject-picker] {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1816,6 +2182,42 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
 .registros-manual-class-status {
     grid-column: 1 / -1;
     margin: 0;
+}
+
+.registros-class-search [data-manual-group-controls],
+.registros-class-search[hidden] {
+    display: none;
+}
+
+.registros-manual-class-grid [data-manual-teacher-info] {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+.registros-manual-class-grid [data-manual-teacher-info][hidden] {
+    display: none;
+}
+
+#registroNombreDocente {
+    background-color: #fff;
+}
+
+.registros-manual-class-grid [data-manual-teacher-info] label i {
+    color: var(--color-green);
+    margin-inline-end: .3rem;
+}
+
+.registros-class-search [data-review-manual-class] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    margin: 1rem 0 0 auto;
+}
+
+.registros-class-search [data-review-manual-class]:disabled {
+    opacity: .55;
+    cursor: not-allowed;
 }
 
 .registros-manual-class-grid label {
@@ -1889,11 +2291,23 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     display: none;
 }
 
+body.sala-registros-active > .main-container:has([data-registro-fields="Clase"]:not([hidden]) > [data-class-search]:not([hidden])) {
+    padding-block: clamp(8px, 1.25dvh, 16px);
+}
+
 .registros-kiosk-content:has([data-class-search]:not([hidden])):not(:has([data-registro-fields="Clase"][hidden])) {
-    padding-block: clamp(12px, 2vw, 22px);
+    padding-block: clamp(8px, 1.4dvh, 16px);
 }
 
 [data-operation-view="entrada"]:has([data-registro-fields="Clase"]:not([hidden]) > [data-class-search]:not([hidden])) {
+    > .registros-panel {
+        margin-bottom: 0;
+    }
+
+    .registros-mode-field {
+        margin-bottom: 10px;
+    }
+
     .registros-entry-actions,
     .registros-class-intro,
     .registros-class-intro header {
@@ -1915,7 +2329,7 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
 
     .registros-panel,
     .registros-class-search {
-        padding: clamp(10px, 1.4vw, 16px);
+        padding: clamp(8px, calc(4dvh - 25px), 16px) clamp(10px, 1.4vw, 16px);
     }
 
     #registrosManualClassTitle {
@@ -2016,6 +2430,284 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     flex: 0 1 240px;
 }
 
+.registros-scheduled-preview [data-preview-add] {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0 0 15px 15px;
+    box-sizing: border-box;
+    max-width: none;
+    max-height: none;
+    overflow: clip;
+    color: inherit;
+    background: transparent;
+}
+
+.registros-scheduled-preview [data-preview-add]::backdrop {
+    background: transparent;
+}
+
+.registros-scheduled-preview [data-preview-add]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgb(15 31 21 / 32%);
+    opacity: 0;
+    transition: opacity 320ms ease-in-out;
+}
+
+.registros-scheduled-preview [data-preview-add] .sala-roster-add-content {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(400px, 100%);
+    height: 100%;
+    padding: 0 1rem 1rem;
+    box-sizing: border-box;
+    gap: .75rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+    container-type: inline-size;
+    box-shadow: -8px 0 28px rgb(20 46 30 / 15%);
+    transform: translateX(100%);
+    transition: transform 320ms ease-in-out;
+}
+
+.registros-scheduled-preview [data-preview-add] .sala-roster-add-content > * {
+    flex-shrink: 0;
+}
+
+.registros-scheduled-preview [data-preview-add][open]:not(.cerrando) .sala-roster-add-content {
+    transform: translateX(0);
+}
+
+.registros-scheduled-preview [data-preview-add][open]:not(.cerrando)::before {
+    opacity: 1;
+}
+
+@starting-style {
+    .registros-scheduled-preview [data-preview-add][open]:not(.cerrando) .sala-roster-add-content {
+        transform: translateX(100%);
+    }
+
+    .registros-scheduled-preview [data-preview-add][open]:not(.cerrando)::before {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .registros-scheduled-preview [data-preview-add] .sala-roster-add-content,
+    .registros-scheduled-preview [data-preview-add]::before {
+        transition: none;
+    }
+}
+
+.registros-scheduled-preview [data-preview-add] header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .3rem .5rem .3rem 1rem;
+    margin-inline: -1rem;
+    background: #353d30;
+    border-bottom: 2px solid var(--color-gold);
+    color: #fff;
+}
+
+.registros-scheduled-preview [data-preview-add] header h3 {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    margin: 0;
+    color: inherit;
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.registros-scheduled-preview [data-preview-add] header h3 i {
+    color: var(--color-gold);
+}
+
+.registros-scheduled-preview [data-preview-add] header button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+    color: inherit;
+    font-size: 1.1rem;
+}
+
+.registros-scheduled-preview [data-preview-add] header button:focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: -2px;
+}
+
+.registros-scheduled-preview [data-preview-result] .registros-manual-summary {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
+}
+
+.registros-scheduled-preview [data-preview-result]:not([hidden]) {
+    display: grid;
+    gap: .75rem;
+}
+
+.registros-scheduled-preview [data-preview-result] > * {
+    margin-block: 0;
+    min-width: 0;
+}
+
+.registros-scheduled-preview [data-preview-result] .registros-preview-result-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: .3rem;
+}
+
+.registros-scheduled-preview [data-preview-result] button {
+    display: block;
+    flex: 1 0 auto;
+    width: auto;
+    min-width: 0;
+    height: 2.5rem;
+    min-height: 2.5rem;
+    margin: 0;
+    padding: 0 .3rem;
+    white-space: nowrap;
+    font-size: .78rem;
+    text-align: center;
+}
+
+.registros-scheduled-preview [data-preview-origin] {
+    padding: .15rem .4rem;
+    border-radius: .4rem;
+    background: #edf3e9;
+    font-size: .75rem;
+}
+
+@container (max-width: 22rem) {
+    .registros-scheduled-preview [data-preview-result] button span {
+        display: none;
+    }
+}
+
+.registros-scheduled-preview [data-preview-search]:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 3rem auto;
+    align-items: center;
+    gap: .35rem .45rem;
+    width: 100%;
+    margin: .6rem auto 0;
+    text-align: left;
+    color: var(--muted);
+}
+
+.registros-scheduled-preview [data-preview-search] label {
+    grid-column: 1 / -1;
+    font-size: .95rem;
+    font-weight: 600;
+}
+
+.registro-busqueda-cuenta {
+    position: relative;
+    min-width: 0;
+}
+
+.registro-busqueda-cuenta input.sala-form-control {
+    width: 100%;
+    min-width: 0;
+    height: 3rem;
+    padding: 0 2.8rem 0 .6rem;
+    box-sizing: border-box;
+    font-size: 1.1rem;
+    border-radius: 10px;
+    background: white;
+}
+
+.registros-scheduled-preview [data-preview-search] button {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    box-shadow: none;
+}
+
+.registros-scheduled-preview [data-preview-visibility] {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 2.75rem;
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.registros-scheduled-preview [data-preview-search] button[type="submit"] {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 10px;
+    background: var(--color-green-hover);
+    color: white;
+    opacity: 1;
+}
+
+.registros-scheduled-preview [data-preview-search] button[type="submit"]:disabled {
+    cursor: not-allowed;
+}
+
+.registros-scheduled-preview [data-preview-visibility]:hover {
+    color: var(--color-green-hover);
+}
+
+.registro-busqueda-cuenta input[type="password"] + button .registro-ojo-tachado {
+    display: none;
+}
+
+.registro-busqueda-cuenta input::-ms-reveal,
+#cuentaEntradaIndividual::-ms-reveal {
+    display: none;
+}
+
+.registros-scheduled-preview #ayudaAgregarAlumno {
+    display: flex;
+    align-items: baseline;
+    gap: .65rem;
+    margin: .3rem 0 0;
+    padding-bottom: 1.75rem;
+    border-bottom: 1px solid #d7e2d7;
+    color: var(--color-green);
+    font-size: .95rem;
+    line-height: 1.45;
+}
+
+.registros-scheduled-preview [data-preview-search] [data-preview-cancel-student] {
+    width: 3rem;
+    height: 3rem;
+    border: 1px solid #98ad96;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--color-green-hover);
+    transform: none;
+}
+
+.registros-scheduled-preview [data-preview-search] [data-preview-cancel-student]:hover {
+    background: #edf3e9;
+}
+
+.registros-scheduled-preview [data-preview-search][hidden] ~ #ayudaAgregarAlumno {
+    display: none;
+}
+
 .registros-manual-save-actions {
     justify-content: center;
 }
@@ -2057,7 +2749,7 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     background: transparent;
 }
 
-.registros-panel:has([data-manual-confirmed]) {
+.registros-panel:has([data-manual-confirmed]:not([hidden])) {
     padding: 0;
     border: 0;
     background: transparent;
@@ -2879,6 +3571,7 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
 
     .registros-operation-card:hover,
     .registros-type-card:hover,
+    .registros-type-card:hover .registros-type-icon,
     .registros-tab:hover,
     .registros-view-back:hover,
     .registros-class-result:hover,

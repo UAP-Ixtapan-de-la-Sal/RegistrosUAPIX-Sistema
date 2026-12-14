@@ -147,13 +147,13 @@
                     <label class="sala-form-field">
                         <span>Carrera</span>
                         <select class="sala-form-control" data-manual-career disabled>
-                            <option value="">Busca primero al docente</option>
+                            <option value="" hidden>Busca primero al docente</option>
                             {% for value, label in clase_form.carrera.field.choices %}
                                 {% if value %}<option value="{{ value }}">{{ label }}</option>{% endif %}
                             {% endfor %}
                         </select>
                     </label>
-                    <label class="sala-form-field"><span>Grupo</span><select class="sala-form-control" data-manual-group disabled><option value="">Selecciona una carrera</option></select></label>
+                    <label class="sala-form-field"><span>Grupo</span><select class="sala-form-control" data-manual-group disabled><option value="" hidden>Selecciona una carrera</option></select></label>
                     <div class="sala-form-field">
                         <label for="registroManualMateria">Materia</label>
                         <div class="sala-search-select" data-manual-subject-picker>
@@ -162,6 +162,10 @@
                             <div id="registroManualMateriaOpciones" class="sala-search-select-options" role="listbox" aria-label="Materias disponibles" hidden></div>
                         </div>
                         <div hidden><select data-manual-subject disabled><option value="">Selecciona una carrera</option></select></div>
+                    </div>
+                    <div class="sala-docente-name-field" data-manual-teacher-info hidden>
+                        <label for="registroNombreDocente"><i class="fa-solid fa-user" aria-hidden="true"></i> Nombre del docente</label>
+                        <input id="registroNombreDocente" class="sala-form-control" type="text" readonly aria-live="polite">
                     </div>
                     <p class="registros-manual-class-status" data-manual-class-status role="status" hidden></p>
                     <fieldset class="registros-manual-schedule">
@@ -218,7 +222,10 @@
                 </div>
                 </section>
                 <p class="registros-manual-roster-status" data-manual-review-status role="status" hidden></p>
-                <button class="registros-view-back" type="button" data-review-manual-class hidden>Revisar datos de la clase</button>
+                <button class="sala-form-submit" type="button" data-review-manual-class disabled>
+                    Continuar al registro <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                </button>
+                <div hidden inert data-manual-group-controls>
                 <div class="registros-section-title registros-roster-heading registros-manual-roster-heading">
                     <h3><i class="fa-solid fa-users" aria-hidden="true"></i> Alumnos de la clase</h3>
                 </div>
@@ -279,11 +286,15 @@
                     <button class="sala-form-submit" type="button" data-preview-manual-save>Revisar registro</button>
                 </div>
                 <p class="registros-manual-roster-status" data-manual-save-status role="status"></p>
+                </div>
             </section>
 
             <div class="registros-class-attendance" data-scheduled-attendance hidden>
             <section class="registros-selected-class" aria-labelledby="registrosSelectedClassTitle">
-                <h4 id="registrosSelectedClassTitle" data-selected-class-subject tabindex="-1"></h4>
+                <div class="registro-materia">
+                    <h4 id="registrosSelectedClassTitle" data-selected-class-subject tabindex="-1"></h4>
+                    <span class="registros-scheduled-badge" data-class-status hidden></span>
+                </div>
                 <dl class="registros-manual-summary">
                     <div><dt>Grupo</dt><dd data-selected-class-group></dd></div>
                     <div><dt>Docente</dt><dd data-selected-class-teacher></dd></div>
@@ -552,9 +563,10 @@
         const manualSubjectValue = manualSubjectPicker.querySelector('.registros-selected-subject');
         const manualTeacherSearch = manualClass.querySelector('[data-manual-teacher-search]');
         const manualSubjectOptions = manualSubjectPicker.querySelector('[role="listbox"]');
+        const teacherInfo = manualClass.querySelector('[data-manual-teacher-info]');
+        const teacherDisplay = teacherInfo.querySelector('input');
         const manualStatus = manualClass.querySelector('[data-manual-class-status]');
         const manualSummary = searchSection.querySelector('.registros-manual-summary');
-        const manualSummarySection = manualSummary.closest('section');
         const manualTimeFields = Array.from(manualClass.querySelectorAll('input[type="time"]'));
         const manualDate = manualClass.querySelector('#registroManualFecha');
         const manualReviewStatus = searchSection.querySelector('[data-manual-review-status]');
@@ -590,9 +602,8 @@
         const scheduledClasses = agendaSection.querySelector('[data-agenda-class]');
         const scheduledStatus = agendaSection.querySelector('[data-scheduled-status]');
         const scheduledAttendance = document.querySelector('[data-scheduled-attendance]');
-        const vistaPreviaAsistencia = prepararVistaPreviaAsistencia(scheduledAttendance,
-            cuenta => requestJson(apiUrl('{% url "buscar_alumno_sala" %}', { cuenta })),
-            enviarSeleccionAgendada);
+        const registroIndividual = prepararRegistroIndividual(scheduledAttendance,
+            cuenta => requestJson(apiUrl('{% url "buscar_alumno_sala" %}', { cuenta })));
         const selectedClassSubject = scheduledAttendance.querySelector('[data-selected-class-subject]');
         const classTabs = Array.from(agendaSection.querySelectorAll('[data-class-tab]'));
         let scheduledData = [];
@@ -680,7 +691,9 @@
         }
 
         function fillSelect(select, items, placeholder, valueKey, labelKey) {
-            select.replaceChildren(new Option(placeholder, ''));
+            const hint = new Option(placeholder, '');
+            if (select === manualGroup) hint.hidden = true;
+            select.replaceChildren(hint);
             items.forEach(function (item) {
                 select.add(new Option(item[labelKey], item[valueKey]));
             });
@@ -805,7 +818,8 @@
             manualClass.hidden = show;
             manualClass.inert = show;
             if (show) closeManualSubjectOptions();
-            manualSummarySection.hidden = !show;
+            searchSection.hidden = show || scheduledMode.checked;
+            if (!show && !scheduledMode.checked && !scheduledAttendance.hidden) clearRoster();
         }
 
         function formatManualTime(value) {
@@ -831,7 +845,7 @@
                 const value = values[field.dataset.manualSummary] || '—';
                 if (field.textContent !== value) field.textContent = value;
             });
-            queueMicrotask(reviewManualClass);
+            queueMicrotask(() => reviewManualClass(false));
         }
 
         function validateManualClassDate(date) {
@@ -844,12 +858,12 @@
                 resetManualRoster();
             }
             manualReviewKey = '';
-            manualReviewButton.hidden = true;
+            manualReviewButton.disabled = true;
             setMessage(manualReviewStatus, 'Selecciona la fecha de hoy o una fecha futura.', true);
             return false;
         }
 
-        async function reviewManualClass() {
+        async function reviewManualClass(continuar) {
             if (searchSection.hasAttribute('data-manual-confirmed')) return;
             const [start, end] = manualTimeFields.map((field) => field.value);
             const date = manualDate.value;
@@ -857,22 +871,23 @@
             if (!fields.every(Boolean) || selectedType !== 'Clase' || searchSection.hidden) {
                 manualReviewKey = '';
                 manualReviewStatus.hidden = true;
-                manualReviewButton.hidden = true;
+                manualReviewButton.disabled = true;
                 return;
             }
             if (!validateManualClassDate(date)) return;
             if (end <= start) {
                 manualReviewKey = '';
-                manualReviewButton.hidden = true;
+                manualReviewButton.disabled = true;
                 setMessage(manualReviewStatus, 'La hora de término debe ser posterior a la de inicio.', true);
                 return;
             }
             const key = JSON.stringify(fields);
-            if (manualReviewPending || key === manualReviewKey) return;
+            if (manualReviewPending) return;
+            manualReviewStatus.hidden = true;
+            manualReviewButton.disabled = continuar;
+            if (!continuar) return;
             manualReviewKey = key;
             manualReviewPending = true;
-            manualReviewStatus.hidden = true;
-            manualReviewButton.hidden = true;
             const subject = manualSubject.selectedOptions[0].textContent;
             const career = manualCareer.selectedOptions[0].textContent;
             const group = manualGroup.selectedOptions[0].textContent.trim();
@@ -896,16 +911,19 @@
                 if (confirmed) {
                     if (!validateManualClassDate(date)) return;
                     showManualPreview(true);
-                    manualSummarySection.querySelector('h4').focus({ preventScroll: true });
+                    mostrarDatosClase({
+                        materia: subject, grupo: group, docente: manualTeacherName, carrera: career,
+                        hora_inicio: formatManualTime(start), hora_fin: formatManualTime(end),
+                    });
                     loadManualRoster();
                 } else {
                     setMessage(manualReviewStatus, 'Revisa los datos de la clase y vuelve a confirmarlos.', false);
-                    manualReviewButton.hidden = false;
+                    manualReviewButton.disabled = false;
                 }
             } catch (error) {
                 if (key === manualReviewKey) {
                     setMessage(manualReviewStatus, 'No se pudo abrir la confirmación. Intenta de nuevo.', true);
-                    manualReviewButton.hidden = false;
+                    manualReviewButton.disabled = false;
                 }
             } finally {
                 manualReviewPending = false;
@@ -914,13 +932,16 @@
 
         manualReviewButton.addEventListener('click', () => {
             manualReviewKey = '';
-            reviewManualClass();
+            reviewManualClass(true);
         });
 
         function resetManualTeacher() {
             manualLookupVersion += 1;
             manualTeacherName = '';
+            teacherDisplay.value = '';
+            teacherInfo.hidden = true;
             manualCareer.value = '';
+            manualCareer.options[0].textContent = 'Busca primero al docente';
             manualCareer.disabled = true;
             manualStatus.hidden = true;
             clearManualCatalogs();
@@ -951,18 +972,15 @@
                     pcs: equipment.equipos,
                     assignedPcs: new Set(),
                 };
-                const rows = roster.alumnos.map(createManualStudentRow);
-                manualRoster.replaceChildren(...rows);
-                refreshManualRoster();
-                addManualStudent.disabled = false;
-                setStudentFormEnabled(manualStudentForm, true);
-                manualRosterStatus.textContent = rows.length ? '' : 'El grupo no tiene alumnos registrados.';
-                if (rows.length) {
-                    window.salaToast('info', 'Puedes revisar la lista y capturar la asistencia.', 'Lista de alumnos cargada');
-                }
+                // Pendiente de Backend: crear la clase manual y devolver el identificador
+                // de sesión para validar cuentas, confirmar entradas y persistir incorporaciones.
+                // La consulta de grupo solo recupera la lista, no confirma ningún guardado.
+                registroIndividual.cargar(roster.alumnos, equipment.equipos, null);
             } catch (error) {
                 if (version !== manualRosterVersion) return;
-                manualRosterStatus.textContent = '';
+                showManualPreview(false);
+                manualReviewButton.disabled = false;
+                manualReviewButton.focus();
                 window.salaToast('error', error.message);
             }
         }
@@ -1245,9 +1263,12 @@
                 const docente = await requestJson(apiUrl('{% url "buscar_docente_sala" %}', { cuenta }));
                 if (version !== manualLookupVersion) return;
                 manualTeacherName = docente.nombre;
+                teacherDisplay.value = manualTeacherName;
+                teacherInfo.hidden = false;
                 manualCareer.disabled = false;
+                manualCareer.options[0].textContent = 'Selecciona una carrera';
                 updateManualSummary();
-                setMessage(manualStatus, 'Docente: ' + manualTeacherName, false);
+                manualStatus.hidden = true;
                 if (docente.carrera_id && Array.from(manualCareer.options).some((option) => option.value === String(docente.carrera_id))) {
                     manualCareer.value = String(docente.carrera_id);
                     manualCareer.dispatchEvent(new Event('change'));
@@ -1261,7 +1282,7 @@
             const version = ++manualLookupVersion;
             clearManualCatalogs();
             updateManualSummary();
-            setMessage(manualStatus, 'Docente: ' + manualTeacherName, false);
+            manualStatus.hidden = true;
             if (!manualCareer.value) return;
             try {
                 const catalogos = await requestJson(apiUrl('{% url "catalogos_clase_docente" %}', {
@@ -1297,7 +1318,7 @@
             scheduledStudentForm.reset();
             setStudentFormEnabled(scheduledStudentForm, false);
             scheduledEquipment = [];
-            vistaPreviaAsistencia.limpiar();
+            registroIndividual.limpiar();
         }
 
         function resetEntry() {
@@ -1426,8 +1447,7 @@
             manualReviewKey = '';
             const isScheduled = scheduledMode.checked;
             agendaSection.hidden = !isScheduled;
-            searchSection.hidden = isScheduled;
-            queueMicrotask(reviewManualClass);
+            queueMicrotask(() => reviewManualClass(false));
             clearRoster();
             scheduledClasses.hidden = true;
             scheduledStatus.textContent = '';
@@ -1472,21 +1492,28 @@
         });
         updateAgendaMode();
 
-        async function loadRoster(clase) {
-            clearRoster();
-            const classId = String(clase.id);
-            const version = rosterVersion;
-            selectedClassId = classId;
+        function mostrarDatosClase(clase) {
             selectedClassSubject.textContent = clase.materia;
+            const status = scheduledAttendance.querySelector('[data-class-status]');
+            status.textContent = clase.en_horario === true ? 'Clase activa' : clase.proxima === true ? 'Próxima' : '';
+            status.hidden = !status.textContent;
             scheduledAttendance.querySelector('[data-selected-class-group]').textContent = clase.grupo;
             scheduledAttendance.querySelector('[data-selected-class-teacher]').textContent = clase.docente;
             scheduledAttendance.querySelector('[data-selected-class-career]').textContent = clase.carrera;
             scheduledAttendance.querySelector('[data-selected-class-time]').textContent = clase.hora_inicio + ' – ' + clase.hora_fin;
             agendaSection.hidden = true;
             scheduledAttendance.hidden = false;
-            vistaPreviaAsistencia.limpiar(true, true);
+            registroIndividual.limpiar(true, true);
             rosterBody.closest('.registros-table-wrap').scrollTop = 0;
             selectedClassSubject.focus({ preventScroll: true });
+        }
+
+        async function loadRoster(clase) {
+            clearRoster();
+            const classId = String(clase.id);
+            const version = rosterVersion;
+            selectedClassId = classId;
+            mostrarDatosClase(clase);
             classFeedback.textContent = 'Cargando alumnos y equipos...';
             try {
                 const result = await requestJson(apiUrl('{% url "alumnos_clase_registro" %}', { clase: classId }));
@@ -1500,10 +1527,10 @@
                     : 'El grupo no tiene alumnos registrados.';
                 classSubmit.disabled = result.alumnos.length === 0;
                 updateEquipmentAvailability();
-                vistaPreviaAsistencia.cargar(result.alumnos, result.equipos);
+                registroIndividual.cargar(result.alumnos, result.equipos, classId);
             } catch (error) {
                 if (version !== rosterVersion) return;
-                vistaPreviaAsistencia.limpiar(true);
+                registroIndividual.limpiar(true);
                 selectedClassId = '';
                 classFeedback.textContent = '';
                 window.salaToast('error', error.message);
