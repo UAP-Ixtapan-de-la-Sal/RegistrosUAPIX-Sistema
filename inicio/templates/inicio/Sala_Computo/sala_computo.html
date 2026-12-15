@@ -6,11 +6,12 @@
 {% block body_class %}sala-computo-body{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261210-revision-edicion">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261214-selector-hora">
 <script src="{% static 'inicio/js/sala_time_picker.js' %}?v=20261127-reloj-estilo" defer></script>
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros.css' %}?v=20261212-registro-agendado">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros.css' %}?v=20261214-ayuda-breve">
 <script src="{% static 'inicio/js/sala_class_validation.js' %}?v=20261210-cuenta-alumno"></script>
-<script src="{% static 'inicio/js/sala_scheduled_attendance_preview.js' %}?v=20261212-registro-agendado"></script>
+<script src="{% static 'inicio/js/sala_class_tooltips.js' %}?v=20261214-ayuda-breve" defer></script>
+<script src="{% static 'inicio/js/sala_scheduled_attendance_preview.js' %}?v=20261214-regreso-clases"></script>
 {% include 'inicio/Sala_Computo/toast_assets.html' %}
 <link rel="stylesheet" href="{% static 'inicio/vendor/flatpickr/flatpickr.min.css' %}">
 <script src="{% static 'inicio/vendor/flatpickr/flatpickr.min.js' %}" defer></script>

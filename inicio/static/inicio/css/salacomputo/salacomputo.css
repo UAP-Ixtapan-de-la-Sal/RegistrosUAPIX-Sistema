@@ -10272,8 +10272,11 @@ body.sala-computo-body.sala-computo-body .sala-time-popover--compact .sala-time-
     box-shadow: 0 6px 15px rgba(56, 64, 51, 0.2);
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: #9cad9c #f2f5f2;
+    scrollbar-width: none;
+}
+
+.sala-time-list-options::-webkit-scrollbar {
+    display: none;
 }
 
 .sala-time-list-options > button {

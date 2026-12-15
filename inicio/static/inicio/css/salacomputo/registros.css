@@ -204,8 +204,7 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     transition: box-shadow 0.28s ease, transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.28s ease, background-color 0.28s ease;
 }
 
-.registros-operation-card::before,
-.registros-type-card::before {
+.registros-operation-card::before {
     position: absolute;
     z-index: -1;
     inset: 0;
@@ -217,18 +216,17 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
 }
 
 .registros-operation-card:hover,
-.registros-type-card:where(:enabled):hover {
+.registros-type-card:where(:enabled):hover::before {
     transform: translateY(-6px) scale(1.015);
     box-shadow: 0 18px 30px rgba(62, 80, 64, 0.18);
 }
 
-.registros-operation-card:hover::before,
-.registros-type-card:where(:enabled):hover::before {
+.registros-operation-card:hover::before {
     opacity: 1;
 }
 
 .registros-operation-card:active,
-.registros-type-card:where(:enabled):active {
+.registros-type-card:where(:enabled):active::before {
     transform: translateY(-1px) scale(0.99);
     box-shadow: 0 6px 12px rgba(62, 80, 64, 0.14);
 }
@@ -269,14 +267,12 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.32s ease;
 }
 
-.registros-operation-card:hover .registros-operation-icon,
-.registros-type-card:where(:enabled):hover .registros-type-icon {
+.registros-operation-card:hover .registros-operation-icon {
     transform: translateY(-3px) rotate(-7deg) scale(1.08);
     box-shadow: 0 9px 18px rgba(62, 80, 64, 0.25);
 }
 
-.registros-operation-card:active .registros-operation-icon,
-.registros-type-card:where(:enabled):active .registros-type-icon {
+.registros-operation-card:active .registros-operation-icon {
     transform: scale(0.94);
 }
 
@@ -635,32 +631,41 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     justify-items: center;
     align-content: space-evenly;
     gap: 2px;
-    border: 1px solid rgba(82, 104, 85, 0.16);
+    border: 1px solid transparent;
     border-radius: 14px;
-    background: #fff;
+    background: transparent;
     color: var(--color-green-hover);
     font: inherit;
     cursor: pointer;
     transition: border-color 0.28s ease, background-color 0.28s ease, transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.28s ease;
 }
 
-.registros-type-card.is-selected {
+.registros-type-card::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    pointer-events: none;
+    border: 1px solid rgba(82, 104, 85, 0.16);
+    border-radius: inherit;
+    background: #fff;
+    transition: inherit;
+}
+
+.registros-type-card.is-selected::before {
     border-color: var(--color-green);
     background: linear-gradient(145deg, #f3f8f2, #e8f1e8);
     box-shadow: 0 7px 17px rgba(62, 80, 64, 0.13), inset 0 0 0 1px rgba(82, 104, 85, 0.12);
 }
 
 .registros-type-card:disabled:not(.is-selected) {
-    background: #f5f6f3;
     color: #777d76;
     cursor: not-allowed;
     opacity: 0.65;
 }
 
-.registros-type-card:disabled:not(.is-selected):hover {
-    transform: none;
-    border-color: rgba(82, 104, 85, 0.16);
-    box-shadow: none;
+.registros-type-card:disabled:not(.is-selected)::before {
+    background: #f5f6f3;
 }
 
 .registros-type-selection-status {
@@ -671,7 +676,6 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
 }
 
 .registros-type-card.is-selected .registros-type-icon {
-    transform: scale(1.08);
     background: var(--color-green);
     color: #fff;
     box-shadow: 0 5px 12px rgba(62, 80, 64, 0.2);
@@ -1171,6 +1175,30 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     overflow-wrap: anywhere;
 }
 
+.registros-class-origin {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #edf3ed;
+    color: var(--color-green-hover);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.registros-class-origin.is-manual {
+    background: #f6efe1;
+    color: #79591f;
+}
+
+.registros-class-entries {
+    display: inline-block;
+    margin-inline-start: 4px;
+    color: var(--color-green-hover);
+    font-size: .8rem;
+    font-weight: 600;
+}
+
 .registros-scheduled-time {
     font-size: 0.9rem;
     font-weight: 700;
@@ -1257,6 +1285,12 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
 
 .registro-materia .registros-scheduled-badge {
     font-size: .78rem;
+}
+
+.registros-class-attendance > [data-back-classes] {
+    align-self: flex-start;
+    margin-bottom: 8px;
+    font-size: .82rem;
 }
 
 .registros-scheduled-preview [hidden] {
@@ -1803,84 +1837,59 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
 }
 
 .registros-mode-help {
-    position: relative;
-}
-
-.registros-mode-help > summary {
     display: grid;
     place-items: center;
     width: 30px;
     height: 32px;
+    padding: 0;
+    border: 0;
+    background: transparent;
     color: var(--color-green-hover);
-    list-style: none;
+    font: inherit;
     cursor: pointer;
 }
 
-.registros-mode-help > summary::-webkit-details-marker {
-    display: none;
-}
-
-.registros-mode-help > p {
-    position: absolute;
-    z-index: 3;
-    inset: calc(100% + 2px) auto auto -12px;
-    width: 240px;
+.registros-class-tooltip {
+    overflow: visible;
+    position: fixed;
+    inset: auto;
+    z-index: 10000;
     box-sizing: border-box;
+    width: max-content;
+    max-width: min(17rem, 100vw - 24px);
     margin: 0;
-    padding: 8px 10px;
-    border: 1px solid #a8bda5;
-    border-radius: 8px;
-    background: #fff;
-    color: #344539;
-    box-shadow: 0 4px 12px #203e2326;
-    font-size: 0.8rem;
-    line-height: 1.4;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--color-green-hover, #3e5040);
+    color: #fff;
+    box-shadow: 0 4px 14px #203e2333;
+    font-family: inherit;
+    font-size: .875rem;
+    font-weight: 500;
+    line-height: 1.45;
+    text-align: left;
+    overflow-wrap: anywhere;
+    pointer-events: none;
 }
 
-.registros-mode-help > p::before {
-    position: absolute;
-    top: -5px;
-    left: 22px;
-    width: 8px;
-    height: 8px;
-    border-top: 1px solid #a8bda5;
-    border-left: 1px solid #a8bda5;
-    background: #fff;
-    transform: rotate(45deg);
+.registros-class-tooltip::after {
     content: "";
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    background: inherit;
+    transform: translate(-50%, -50%) rotate(45deg);
 }
 
-.registros-mode-option:last-child .registros-mode-help > p {
-    right: -12px;
-    left: auto;
-}
+.registros-class-tooltip[data-side="above"]::after { left: var(--arrow); top: 100%; }
+.registros-class-tooltip[data-side="below"]::after { left: var(--arrow); top: 0; }
+.registros-class-tooltip[data-side="right"]::after { left: 0; top: var(--arrow); }
+.registros-class-tooltip[data-side="left"]::after { left: 100%; top: var(--arrow); }
 
-.registros-mode-option:last-child .registros-mode-help > p::before {
-    right: 22px;
-    left: auto;
-}
-
-@media (max-width: 500px) {
-    .registros-mode-help > p {
-        right: -12px;
-        left: auto;
-        width: 165px;
-    }
-
-    .registros-mode-help > p::before {
-        right: 22px;
-        left: auto;
-    }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    .registros-mode-help.is-temporary > p {
-        animation: registros-mode-help-fade 300ms ease-out 4000ms forwards;
-    }
-}
-
-@keyframes registros-mode-help-fade {
-    to { opacity: 0; }
+.registros-class-tooltip.is-detailed {
+    max-width: min(21rem, 100vw - 24px);
+    padding: 12px 15px;
 }
 
 .registros-panel:has([data-scheduled-attendance]:not([hidden])) {
@@ -2161,7 +2170,11 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     max-height: 240px;
     border-color: #d8e1d8;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
+    scrollbar-width: none;
+}
+
+[data-manual-subject-picker] .sala-search-select-options::-webkit-scrollbar {
+    display: none;
 }
 
 [data-manual-subject-picker] .sala-search-select-option {
@@ -2567,7 +2580,7 @@ body.sala-registros-active > .main-container:has([data-registro-fields="Clase"]:
 
 .registros-scheduled-preview [data-preview-result] .registros-preview-result-actions {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
     gap: .3rem;
 }
@@ -2669,7 +2682,11 @@ body.sala-registros-active > .main-container:has([data-registro-fields="Clase"]:
     color: var(--color-green-hover);
 }
 
-.registro-busqueda-cuenta input[type="password"] + button .registro-ojo-tachado {
+input[data-cuenta-oculta] {
+    -webkit-text-security: disc;
+}
+
+.registro-busqueda-cuenta input[data-cuenta-oculta] + button .registro-ojo-tachado {
     display: none;
 }
 
@@ -3570,8 +3587,7 @@ body.sala-registros-active > .main-container:has([data-registro-fields="Clase"]:
     }
 
     .registros-operation-card:hover,
-    .registros-type-card:hover,
-    .registros-type-card:hover .registros-type-icon,
+    .registros-type-card:hover::before,
     .registros-tab:hover,
     .registros-view-back:hover,
     .registros-class-result:hover,

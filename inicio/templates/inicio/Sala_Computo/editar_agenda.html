@@ -4,7 +4,7 @@
 {% block title %}{{ titulo }} | Sala de Cómputo{% endblock %}
 {% block body_class %}sala-computo-body sala-edit-booking-body{% if tipo_edicion != 'evento' %} sala-edit-class-body{% endif %}{% endblock %}
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261210-confirmacion-edicion">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261214-selector-hora">
 {% include 'inicio/Sala_Computo/toast_assets.html' %}
 <script src="{% static 'inicio/js/sala_time_picker.js' %}?v=20261127-reloj-estilo" defer></script>
 {% if tipo_edicion != 'evento' %}<script src="{% static 'inicio/js/sala_class_validation.js' %}?v=20261210-cuenta-docente"></script>{% endif %}
