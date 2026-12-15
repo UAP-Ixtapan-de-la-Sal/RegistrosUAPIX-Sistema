@@ -10,8 +10,6 @@
         ['[data-manual-teacher-search]', 'Busca al docente por cuenta.'],
         ['[data-review-manual-class]', 'Revisa los datos antes de crear la clase.'],
         ['[data-preview-toggle-add]', 'Busca tu cuenta de siete dígitos.'],
-        ['[data-preview-include-student]', 'Te incorpora solo a esta clase.'],
-        ['[data-entry-start]', 'Valida tu cuenta para registrar la entrada.'],
         ['[data-register-exit]', 'Cierra la sesión y libera el equipo.'],
     ];
 

@@ -8,9 +8,11 @@
         </div>
         <p class="sala-computo-subtitle">Selecciona la carrera, materia, grupo y horario que se reservará.</p>
     </div>
-    <button class="sala-back-btn" type="button" onclick="volverASeleccionAgendar()">
-        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Elegir otra opción
-    </button>
+    <div class="sala-view-heading-actions">
+        <button class="sala-back-btn" type="button" onclick="volverASeleccionAgendar()">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Elegir otra opción
+        </button>
+    </div>
 </header>
 
 <section class="sala-form-panel sala-form-panel--class sala-form-panel--schedule" aria-labelledby="claseFormTitle">
@@ -26,38 +28,18 @@
         <h2 class="sala-class-panel-heading" id="tituloDatosClase"><i class="fa-regular fa-calendar" aria-hidden="true"></i> Datos de la clase</h2>
         <div class="sala-form-grid">
             {% for field in clase_form %}
-                {% if field.name == 'fecha' or field.name == 'fecha_fin_repeticion' %}
-                <div class="sala-form-field{% if field.errors %} has-error{% endif %}" data-date-picker>
-                    {{ field }}
-                    <label class="sala-form-label" for="{{ field.id_for_label }}-trigger">
-                        {% if field.name == 'fecha' %}Fecha de inicio{% else %}Repetir hasta{% endif %}
-                    </label>
-                    <button id="{{ field.id_for_label }}-trigger" class="sala-date-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" data-date-trigger>
-                        <span data-date-label>Selecciona una fecha</span>
-                        <i class="fa-regular fa-calendar" aria-hidden="true"></i>
-                    </button>
-                    <div class="sala-calendar-popover" role="dialog" aria-label="Seleccionar fecha" hidden>
-                        <div class="sala-calendar-heading">
-                            <button class="sala-calendar-nav" type="button" aria-label="Mes anterior" data-calendar-prev><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
-                            <strong data-calendar-title></strong>
-                            <button class="sala-calendar-nav" type="button" aria-label="Mes siguiente" data-calendar-next><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
-                        </div>
-                        <div class="sala-calendar-weekdays" aria-hidden="true">
-                            <span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>
-                        </div>
-                        <div class="sala-calendar-days" data-calendar-days></div>
-                    </div>
-                    <span class="sala-field-error" data-date-error hidden></span>
-                    {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
-                </div>
+                {% if field.name == 'fecha' %}
+                    {% include 'inicio/Sala_Computo/campo_fecha.html' with field=field titulo='Fecha de inicio' only %}
+                {% elif field.name == 'fecha_fin_repeticion' %}
+                    {% include 'inicio/Sala_Computo/campo_fecha.html' with field=field titulo='Repetir hasta' only %}
                 {% elif field.is_hidden %}
                 {{ field }}
                 {% for error in field.errors %}<span class="sala-field-error" role="alert">{{ error }}</span>{% endfor %}
                 {% elif field.name == 'carrera' or field.name == 'grupo' %}
                 <div class="sala-form-field{% if field.name == 'carrera' %} sala-class-career{% endif %}{% if field.errors %} has-error{% endif %}">
                     <label for="{{ field.name }}Busqueda">{{ field.label }}</label>
-                    <div class="sala-search-select" data-search-select>
-                        <input id="{{ field.name }}Busqueda" class="sala-form-control" type="search" placeholder="Primero busca al docente" autocomplete="off" disabled required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ field.name }}Opciones">
+                    <div class="sala-search-select sala-selector-clase" data-search-select>
+                        <input id="{{ field.name }}Busqueda" class="sala-form-control" type="text" inputmode="search" placeholder="Primero busca al docente" autocomplete="off" disabled required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ field.name }}Opciones">
                         <div id="{{ field.name }}Opciones" class="sala-search-select-options" role="listbox" hidden></div>
                     </div>
                     <div hidden aria-hidden="true">{{ field }}</div>
@@ -66,8 +48,8 @@
                 {% elif field.name == 'materia' %}
                 <div class="sala-form-field{% if field.errors %} has-error{% endif %}">
                     <label for="materiaBusqueda">{{ field.label }}</label>
-                    <div class="sala-search-select" data-materia-search-select>
-                        <input id="materiaBusqueda" class="sala-form-control" type="search" placeholder="Primero busca al docente" autocomplete="off" disabled required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="materiasDisponibles" aria-describedby="materiaBusquedaAyuda">
+                    <div class="sala-search-select sala-selector-clase" data-materia-search-select>
+                        <input id="materiaBusqueda" class="sala-form-control" type="text" inputmode="search" placeholder="Primero busca al docente" autocomplete="off" disabled required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="materiasDisponibles" aria-describedby="materiaBusquedaAyuda">
                         <div id="materiasDisponibles" class="sala-search-select-options" role="listbox" hidden></div>
                     </div>
                     <span id="materiaBusquedaAyuda" class="sala-field-hint">Escribe para buscar y selecciona una materia.</span>
@@ -75,15 +57,7 @@
                     {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
                 </div>
                 {% elif field.name == 'hora_inicio' or field.name == 'hora_fin' %}
-                <div class="sala-form-field{% if field.errors %} has-error{% endif %}">
-                    <span class="sala-form-label">{{ field.label }}</span>
-                    <div class="sala-time-picker" data-time-picker>
-                        {{ field }}
-                        {% include 'inicio/Sala_Computo/selector_hora.html' with titulo=field.label only %}
-                    </div>
-                    <span class="sala-field-error" data-time-error hidden></span>
-                    {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
-                </div>
+                {% include 'inicio/Sala_Computo/campo_horario.html' with field=field only %}
                 {% elif field.name != 'dias_repeticion' %}
                 <div class="sala-form-field{% if field.name == 'numero_cuenta_docente' %} sala-teacher-lookup-field{% endif %}{% if field.errors %} has-error{% endif %}">
                     {{ field.label_tag }}
@@ -135,7 +109,7 @@
 </section>
 
 {% include 'inicio/Sala_Computo/dialogo_lista_clase.html' %}
-<script src="{% static 'inicio/js/sala_class_roster.js' %}?v=20261210-cuenta-alumno"></script>
+<script src="{% static 'inicio/js/sala_class_roster.js' %}?v=20261215-cuenta7"></script>
 <script src="{% static 'inicio/js/sala_class_name_tooltip.js' %}?v=20261210-tooltip-compartido"></script>
 <script src="{% static 'inicio/js/sala_class_leave.js' %}?v=20261210-salida-clase"></script>
 <script>
@@ -146,13 +120,10 @@
         const nombreDocenteInput = document.querySelector('[data-docente-name]');
         const carreraSelect = document.querySelector('[data-carrera-select]');
         const carreraBusqueda = document.getElementById('carreraBusqueda');
-        const carreraOpciones = document.getElementById('carreraOpciones');
         const materiaSelect = document.querySelector('[data-materia-select]');
         const materiaBusqueda = document.getElementById('materiaBusqueda');
-        const materiasDisponibles = document.getElementById('materiasDisponibles');
         const grupoSelect = document.querySelector('[data-grupo-select]');
         const grupoBusqueda = document.getElementById('grupoBusqueda');
-        const grupoOpciones = document.getElementById('grupoOpciones');
         const feedback = document.getElementById('docenteLookupFeedback');
         if (!cuentaInput || !docenteInput || !nombreDocenteInput || !carreraSelect || !materiaSelect || !grupoSelect || !feedback) return;
         const listaClase = inicializarListaClase(grupoSelect);
@@ -162,209 +133,31 @@
             carreraBusqueda, materiaBusqueda, nombreDocenteInput, grupoBusqueda,
         ]);
 
-        materiaSelect.required = false;
-        materiaSelect.tabIndex = -1;
-        materiaSelect.setAttribute('aria-hidden', 'true');
-
-        function crearBuscador(select, input, lista, placeholder, textoBusqueda) {
+        function crearBuscador(select, input, placeholder, confirmarCambio) {
             select.required = false;
             select.tabIndex = -1;
             select.setAttribute('aria-hidden', 'true');
-            function cerrar() {
-                lista.hidden = true;
-                input.setAttribute('aria-expanded', 'false');
-            }
-            function actualizar() {
-                const valorSeleccionado = select.value;
-                lista.replaceChildren();
-                Array.from(select.options).forEach(function(option) {
-                    if (!option.value) return;
-                    const boton = document.createElement('button');
-                    boton.type = 'button';
-                    boton.className = 'sala-search-select-option';
-                    boton.setAttribute('role', 'option');
-                    boton.dataset.value = option.value;
-                    boton.textContent = option.textContent;
-                    boton.addEventListener('mousedown', function(event) { event.preventDefault(); });
-                    boton.addEventListener('click', async function() {
-                        if (select === grupoSelect) {
-                            cerrar();
-                            if (select.value !== boton.dataset.value && !await listaClase.confirmarCambio('grupo')) {
-                                actualizar();
-                                input.setCustomValidity('');
-                                input.focus();
-                                cerrar();
-                                return;
-                            }
-                            if (!boton.isConnected) return;
-                        }
-                        const cambio = select.value !== boton.dataset.value;
-                        select.value = boton.dataset.value;
-                        input.value = boton.textContent;
-                        actualizarTooltipNombre();
-                        input.setCustomValidity('');
-                        cerrar();
-                        if (cambio) select.dispatchEvent(new Event('change', { bubbles: true }));
-                    });
-                    lista.appendChild(boton);
-                });
-                input.disabled = !Array.from(select.options).some(function(option) { return option.value; });
-                input.placeholder = input.disabled ? placeholder : textoBusqueda;
-                select.value = valorSeleccionado;
-                const seleccion = Array.from(select.options).find(function(option) {
-                    return option.value && option.value === select.value;
-                });
-                input.value = seleccion ? seleccion.textContent : '';
-                actualizarTooltipNombre();
-                filtrar();
-            }
-            function filtrar() {
-                const consulta = input.value.trim().toLocaleLowerCase();
-                let visibles = 0;
-                lista.querySelectorAll('[role="option"]').forEach(function(option) {
-                    option.hidden = !option.textContent.toLocaleLowerCase().includes(consulta);
-                    if (!option.hidden) visibles += 1;
-                });
-                let vacio = lista.querySelector('[data-no-results]');
-                if (!vacio) {
-                    vacio = document.createElement('div');
-                    vacio.dataset.noResults = 'true';
-                    vacio.className = 'sala-search-select-empty';
-                    vacio.textContent = 'No se encontraron opciones.';
-                    lista.appendChild(vacio);
-                }
-                vacio.hidden = visibles > 0;
-            }
-            function abrir() {
-                if (input.disabled) return;
-                lista.hidden = false;
-                input.setAttribute('aria-expanded', 'true');
-                filtrar();
-            }
-            input.addEventListener('focus', abrir);
-            input.addEventListener('click', abrir);
-            input.addEventListener('input', function() {
-                abrir();
-                filtrar();
-                const match = Array.from(select.options).find(function(option) {
-                    return option.value && option.textContent === input.value;
-                });
-                input.setCustomValidity(!input.value || (match && match.value === select.value) ? '' : 'Selecciona una opción de la lista.');
+            const buscador = prepararSelectorClase(select, input, {
+                materia: select === materiaSelect,
+                actualizarTooltip: actualizarTooltipNombre,
+                antesDeCambiar: confirmarCambio,
+                alCambiar() {
+                    if (select === materiaSelect) listaClase.descartarSeleccion();
+                    else select.dispatchEvent(new Event('change', { bubbles: true }));
+                },
             });
-            input.addEventListener('keydown', function(event) {
-                if (event.key === 'Escape') cerrar();
-                if (event.key === 'ArrowDown' && lista.hidden) abrir();
-                if (event.key === 'Enter' && !lista.hidden) {
-                    const primera = lista.querySelector('[role="option"]:not([hidden])');
-                    if (primera) {
-                        event.preventDefault();
-                        primera.click();
-                    }
-                }
-            });
-            document.addEventListener('click', function(event) {
-                if (!event.target.closest('[data-search-select]')) cerrar();
-            });
-            return actualizar;
+            return function actualizar() {
+                input.disabled = !Array.from(select.options).some(opcion => opcion.value);
+                input.placeholder = input.disabled ? 'Primero busca al docente' : placeholder;
+                buscador.sincronizar();
+            };
         }
 
-        const actualizarCarrera = crearBuscador(carreraSelect, carreraBusqueda, carreraOpciones, 'Primero busca al docente', 'Busca una carrera');
-        const actualizarGrupo = crearBuscador(grupoSelect, grupoBusqueda, grupoOpciones, 'Primero busca al docente', 'Busca un grupo');
-
-        function sincronizarBuscadorMateria() {
-            materiasDisponibles.replaceChildren();
-            Array.from(materiaSelect.options).forEach(function(option) {
-                if (!option.value) return;
-                const opcion = document.createElement('button');
-                opcion.type = 'button';
-                opcion.className = 'sala-search-select-option';
-                opcion.setAttribute('role', 'option');
-                opcion.dataset.value = option.value;
-                opcion.textContent = option.textContent;
-                opcion.addEventListener('mousedown', function(event) { event.preventDefault(); });
-                opcion.addEventListener('click', async function() {
-                    const cambio = materiaSelect.value !== opcion.dataset.value;
-                    cerrarOpcionesMateria();
-                    if (cambio && !await listaClase.confirmarCambio('materia')) {
-                        materiaBusqueda.value = materiaSelect.selectedOptions[0]?.textContent ?? '';
-                        if (!materiaSelect.value) materiaBusqueda.value = '';
-                        actualizarTooltipNombre();
-                        materiaBusqueda.setCustomValidity('');
-                        return;
-                    }
-                    if (!opcion.isConnected) return;
-                    if (cambio) listaClase.descartarSeleccion();
-                    materiaSelect.value = opcion.dataset.value;
-                    materiaBusqueda.value = opcion.textContent;
-                    actualizarTooltipNombre();
-                    materiaBusqueda.setCustomValidity('');
-                    cerrarOpcionesMateria();
-                });
-                materiasDisponibles.appendChild(opcion);
-            });
-            materiaBusqueda.disabled = materiaSelect.options.length < 2;
-            materiaBusqueda.value = '';
-            actualizarTooltipNombre();
-            materiaSelect.value = '';
-            materiaBusqueda.placeholder = materiaBusqueda.disabled ? 'Primero busca al docente' : 'Busca una materia';
-            filtrarOpcionesMateria();
-        }
-
-        function abrirOpcionesMateria() {
-            if (materiaBusqueda.disabled) return;
-            materiasDisponibles.hidden = false;
-            materiaBusqueda.setAttribute('aria-expanded', 'true');
-            filtrarOpcionesMateria();
-        }
-
-        function cerrarOpcionesMateria() {
-            materiasDisponibles.hidden = true;
-            materiaBusqueda.setAttribute('aria-expanded', 'false');
-        }
-
-        function filtrarOpcionesMateria() {
-            const consulta = materiaBusqueda.value.trim().toLocaleLowerCase();
-            let visibles = 0;
-            materiasDisponibles.querySelectorAll('[role="option"]').forEach(function(opcion) {
-                const coincide = opcion.textContent.toLocaleLowerCase().includes(consulta);
-                opcion.hidden = !coincide;
-                if (coincide) visibles += 1;
-            });
-            let vacio = materiasDisponibles.querySelector('[data-no-results]');
-            if (!vacio) {
-                vacio = document.createElement('div');
-                vacio.dataset.noResults = 'true';
-                vacio.className = 'sala-search-select-empty';
-                vacio.textContent = 'No se encontraron materias.';
-                materiasDisponibles.appendChild(vacio);
-            }
-            vacio.hidden = visibles > 0;
-        }
-
-        materiaBusqueda.addEventListener('focus', abrirOpcionesMateria);
-        materiaBusqueda.addEventListener('click', abrirOpcionesMateria);
-        materiaBusqueda.addEventListener('input', function() {
-            abrirOpcionesMateria();
-            filtrarOpcionesMateria();
-            const seleccion = materiaSelect.value ? materiaSelect.selectedOptions[0].textContent : '';
-            materiaBusqueda.setCustomValidity(materiaBusqueda.value === seleccion ? '' : 'Selecciona una materia de la lista.');
-        });
-
-        materiaBusqueda.addEventListener('keydown', function(event) {
-            if (event.key === 'Escape') cerrarOpcionesMateria();
-            if (event.key === 'ArrowDown' && materiasDisponibles.hidden) abrirOpcionesMateria();
-            if (event.key === 'Enter' && !materiasDisponibles.hidden) {
-                const primeraOpcion = materiasDisponibles.querySelector('[role="option"]:not([hidden])');
-                if (primeraOpcion) {
-                    event.preventDefault();
-                    primeraOpcion.click();
-                }
-            }
-        });
-
-        document.addEventListener('click', function(event) {
-            if (!event.target.closest('[data-materia-search-select]')) cerrarOpcionesMateria();
-        });
+        const actualizarCarrera = crearBuscador(carreraSelect, carreraBusqueda, 'Busca una carrera');
+        const actualizarGrupo = crearBuscador(grupoSelect, grupoBusqueda, 'Busca un grupo',
+            () => listaClase.confirmarCambio('grupo'));
+        const sincronizarBuscadorMateria = crearBuscador(materiaSelect, materiaBusqueda, 'Busca una materia',
+            () => listaClase.confirmarCambio('materia'));
 
         const carrerasDisponibles = Array.from(carreraSelect.options)
             .filter(function(option) { return option.value; })
@@ -514,10 +307,7 @@
             cargarCatalogos(cuenta, carreraId);
         });
         actualizarCarrera();
-        const materiaInicial = materiaSelect.value;
         sincronizarBuscadorMateria();
-        materiaSelect.value = materiaInicial;
-        if (materiaInicial) materiaBusqueda.value = materiaSelect.selectedOptions[0].textContent;
 
         const formulario = cuentaInput.form;
         const camposEditables = [
@@ -685,23 +475,7 @@
             function positionPopover() {
                 if (popover.hidden) return;
 
-                const triggerRect = trigger.getBoundingClientRect();
-                const popoverRect = popover.getBoundingClientRect();
-                const margin = 12;
-                const gap = 8;
-                const viewportWidth = document.documentElement.clientWidth;
-                const viewportHeight = window.innerHeight;
-                const left = Math.max(margin, Math.min(triggerRect.left, viewportWidth - popoverRect.width - margin));
-                const belowTop = triggerRect.bottom + gap;
-                const aboveTop = triggerRect.top - popoverRect.height - gap;
-                const top = belowTop + popoverRect.height <= viewportHeight - margin
-                    ? belowTop
-                    : aboveTop >= margin
-                        ? aboveTop
-                        : Math.max(margin, viewportHeight - popoverRect.height - margin);
-
-                popover.style.left = left + 'px';
-                popover.style.top = top + 'px';
+                posicionarDebajoAgenda(trigger, popover);
             }
 
             function minimumDate() {
@@ -794,6 +568,7 @@
                     popover.removeAttribute('hidden');
                     popover.style.removeProperty('display');
                     positionPopover();
+                    popover.scrollIntoView({ block: "nearest" });
                     trigger.setAttribute('aria-expanded', 'true');
                 }
             });

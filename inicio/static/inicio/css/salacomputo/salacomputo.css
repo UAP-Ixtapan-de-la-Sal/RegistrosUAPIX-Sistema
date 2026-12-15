@@ -465,12 +465,12 @@ body.sala-subview-active .sala-form-panel--class .sala-form-heading {
     background-color: #f8fafc;
 }
 
-.sala-class-data .sala-form-control[readonly] {
+:is(.sala-class-data, .sala-form-evento) .sala-form-control[readonly] {
     background-color: #f8fafc;
     border-color: #c5d0d9;
 }
 
-.sala-class-data .sala-form-control:disabled {
+:is(.sala-class-data, .sala-form-evento) .sala-form-control:disabled {
     opacity: 1;
     border-color: #d5d9d3;
     background-color: #eef0ed;
@@ -478,7 +478,7 @@ body.sala-subview-active .sala-form-panel--class .sala-form-heading {
     cursor: not-allowed;
 }
 
-.sala-class-data .sala-form-control:disabled::placeholder {
+:is(.sala-class-data, .sala-form-evento) .sala-form-control:disabled::placeholder {
     opacity: 1;
     color: inherit;
 }
@@ -2204,7 +2204,7 @@ body.sala-subview-active .sala-form-panel--class .sala-form-heading {
     overscroll-behavior: contain;
 }
 
-#bitacoraView > .sala-view-heading {
+:is(#bitacoraView, #agendarClaseView, #agendarEventoView) > .sala-view-heading {
     flex: none;
     gap: 6px 16px;
 }
@@ -4686,7 +4686,8 @@ body.sala-subview-active .sala-dashboard-heading {
     gap: 12px;
 }
 
-body.sala-schedule-form-active .sala-reservation-heading {
+body.sala-schedule-form-active .sala-reservation-heading,
+body.sala-schedule-form-active #agendarSelectorView > .sala-scheduler-panel {
     display: none;
 }
 
@@ -4779,22 +4780,6 @@ body.sala-schedule-form-active:not(.sala-class-form-active) .sala-form-panel--sc
     height: 26px;
 }
 
-body.sala-schedule-form-active:not(.sala-class-form-active) .sala-form-panel--schedule .sala-date-trigger,
-body.sala-schedule-form-active:not(.sala-class-form-active) .sala-form-panel--schedule .sala-time-trigger {
-    min-height: 50px;
-    padding-top: 8px;
-    padding-bottom: 8px;
-    font-size: 1.05rem;
-}
-
-body.sala-schedule-form-active:not(.sala-class-form-active) .sala-form-panel--schedule .sala-date-trigger i,
-body.sala-schedule-form-active:not(.sala-class-form-active) .sala-form-panel--schedule .sala-time-trigger i {
-    width: 26px;
-    height: 26px;
-    flex-basis: 26px;
-    font-size: 0.95rem;
-}
-
 body.sala-schedule-form-active .sala-form-panel--schedule .sala-form-heading > div,
 body.sala-class-form-active .sala-form-panel--class .sala-form-heading > div {
     display: flex;
@@ -4880,7 +4865,7 @@ body.sala-schedule-form-active:not(.sala-class-form-active) .sala-form-panel--sc
     margin-top: 14px;
 }
 
-body.sala-schedule-form-active:not(.sala-class-form-active) .sala-form-panel--schedule .sala-form-submit {
+body.sala-schedule-form-active:not(.sala-class-form-active) .sala-form-panel--schedule .sala-form-submit:not(.sala-class-submit) {
     min-height: 60px;
     padding: 14px 32px;
     border-radius: 15px;
@@ -5200,6 +5185,55 @@ body.sala-class-form-active .sala-form-panel--class .sala-form-submit:not(.sala-
     outline: none;
 }
 
+/* Catálogos de clase en Agenda, Edición y Captura manual. */
+.sala-selector-clase {
+    position: relative;
+    min-width: 0;
+}
+
+.sala-selector-clase > input.sala-form-control {
+    width: 100%;
+    box-sizing: border-box;
+    background-image: none;
+}
+
+.sala-edit-class-body .sala-class-data .sala-selector-clase:not([data-materia-search-select]) > input.sala-form-control {
+    padding-inline-end: 2.35rem;
+}
+
+.sala-edit-class-body .sala-selector-clase:not([data-materia-search-select])::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 1rem;
+    width: 8px;
+    height: 8px;
+    border: solid #435b43;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+    transition: transform 200ms ease;
+}
+
+.sala-edit-class-body .sala-selector-clase:has(> input[aria-expanded="true"])::after {
+    transform: translateY(-30%) rotate(225deg);
+}
+
+.sala-selector-clase .sala-search-select-options {
+    border-color: #d8e1d8;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+}
+
+.sala-selector-clase .sala-search-select-option {
+    min-height: 41px;
+    overflow-wrap: anywhere;
+}
+
+.sala-selector-clase .sala-search-select-option[aria-selected="true"] {
+    background: #eaf2e9;
+}
+
 .sala-history-select-options .sala-search-select-option[aria-pressed="true"] {
     background: #e3eee2;
     color: #3e5040;
@@ -5213,6 +5247,10 @@ body.sala-class-form-active .sala-form-panel--class .sala-form-submit:not(.sala-
 
 .sala-incident-equipment-field {
     width: min(100%, 12rem);
+}
+
+#incidentEquipment-options {
+    scrollbar-width: none;
 }
 
 .sala-viewport-select-options {
@@ -7209,25 +7247,14 @@ body.sala-subview-active .sala-time-popover .sala-time-apply:hover {
     backdrop-filter: blur(2px);
 }
 
-#agendarClaseView > .sala-view-heading {
-    gap: .5rem 1rem;
-    margin-block-end: .5rem;
+.sala-form-view > .sala-view-heading > .sala-view-heading-actions {
+    margin-inline-start: auto;
 }
 
-#agendarClaseView > .sala-view-heading .sala-computo-subtitle {
-    margin-block-start: .2rem;
-}
-
-body.sala-class-form-active #agendarSelectorView > .sala-scheduler-panel,
 body.sala-class-form-active #agendarClaseView:not(.sala-view-hidden) {
     display: flex;
     flex: 1 0 auto;
     flex-direction: column;
-}
-
-body.sala-class-form-active #agendarSelectorView > .sala-scheduler-panel {
-    padding: clamp(.55rem, 1.4dvh, 1rem) clamp(.45rem, 1vw, .85rem);
-    overflow: visible;
 }
 
 body.sala-class-form-active #agendarClaseView > .sala-form-panel--class {
@@ -7311,11 +7338,14 @@ body.sala-class-form-active #agendarClaseView > .sala-form-panel--class {
     flex-direction: column;
 }
 
+body.sala-schedule-form-active .sala-form-panel--schedule :is(.sala-class-data .sala-form-grid, .sala-form-evento .sala-form-grid) {
+    gap: clamp(.55rem, 1.35dvh, 1.1rem) .85rem;
+}
+
 body.sala-class-form-active .sala-form-panel--class .sala-class-data .sala-form-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-content: space-between;
     align-items: start;
-    gap: clamp(.55rem, 1.35dvh, 1.1rem) .85rem;
     padding: clamp(.65rem, 1.5dvh, 1.15rem) 1rem;
 }
 
@@ -7333,15 +7363,26 @@ body.sala-class-form-active .sala-form-panel--class .sala-class-data .sala-form-
     }
 }
 
+@container clase-datos (max-width: 34rem) {
+    #agendarClaseView .sala-form-grid > :is([data-date-picker], :has(> [data-time-picker])) {
+        grid-column: 1 / -1;
+    }
+}
+
+@container clase-datos (45rem <= width < 66rem) {
+    #agendarClaseView .sala-form-grid > :is([data-date-picker], :has(> [data-time-picker])) {
+        grid-column: span 2;
+    }
+}
+
 .sala-class-data .sala-form-grid > :is(.sala-teacher-lookup-field, .sala-class-career, .sala-weekday-field, .sala-field-error) {
     grid-column: 1 / -1;
 }
 
-.sala-class-data :is(.sala-date-trigger, .sala-time-trigger) > span,
-.sala-class-data .sala-search-select-option {
+:is(.sala-class-data, .sala-form-evento) :is(.sala-date-trigger, .sala-time-trigger) > span,
+.sala-selector-clase .sala-search-select-option {
     min-width: 0;
     white-space: normal;
-    overflow-wrap: anywhere;
 }
 
 .sala-class-name-tooltip {
@@ -7380,12 +7421,83 @@ body.sala-class-form-active #agendarClaseView .sala-class-weekday-content .sala-
     margin: 0;
 }
 
-body.sala-class-form-active #agendarClaseView .sala-class-data :is(.sala-form-control, .sala-date-trigger, .sala-time-trigger, .sala-search-teacher-btn) {
-    min-height: 42px;
-    height: auto;
+body.sala-schedule-form-active :is(#agendarClaseView .sala-class-data, #agendarEventoView .sala-form-evento) {
+    --alto-campo-agenda: 42px;
 }
 
-body.sala-class-form-active .sala-form-panel--class .sala-class-registration-actions {
+:is(#agendarClaseView, #agendarEventoView) .sala-form-grid :is(.sala-form-control:not([type="time"]), .sala-date-trigger, .sala-time-trigger, .sala-search-teacher-btn) {
+    min-height: var(--alto-campo-agenda);
+    height: auto;
+    box-sizing: border-box;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 1rem;
+}
+
+:is(#agendarClaseView, #agendarEventoView) .sala-form-grid :is(.sala-date-trigger, .sala-time-trigger) {
+    padding: 6px 12px;
+    border-color: rgba(82, 104, 85, .28);
+    color: #263629;
+    background: #fff;
+    box-shadow: none;
+}
+
+:is(#agendarClaseView, #agendarEventoView) .sala-form-grid :is(.sala-date-trigger, .sala-time-trigger) > span {
+    color: inherit;
+    font-size: inherit;
+}
+
+:is(#agendarClaseView, #agendarEventoView) .sala-form-grid :is(.sala-date-trigger, .sala-time-trigger) > i {
+    width: 24px;
+    height: 24px;
+    flex-basis: 24px;
+    border-radius: 6px;
+    background: #edf3ed;
+    color: var(--color-green);
+}
+
+.sala-form-panel--schedule select.sala-form-control {
+    appearance: none;
+    background-image: none;
+}
+
+.sala-form-evento .sala-campo-opcional {
+    color: #6b7280;
+    font-size: .875em;
+    font-weight: 400;
+}
+
+.sala-form-evento [data-ponente-externo-fields]:not([hidden]) {
+    display: contents;
+}
+
+body > .sala-agenda-desplegable:is(.sala-calendar-popover, .sala-time-popover) {
+    position: absolute;
+    animation: none;
+    scroll-margin-bottom: 12px;
+}
+
+.sala-agenda-desplegable .sala-time-list-trigger {
+    justify-content: center;
+}
+
+.sala-agenda-desplegable .sala-time-list-trigger i {
+    display: none;
+}
+
+.sala-agenda-desplegable .sala-time-list-trigger:is(:hover, :focus, [aria-expanded="true"]),
+:is(#agendarClaseView, #agendarEventoView) .sala-form-grid :is(.sala-form-control, .sala-date-trigger, .sala-time-trigger):enabled:is(:focus, [aria-expanded="true"]) {
+    outline: none;
+    border-color: var(--color-green);
+    box-shadow: 0 0 0 3px rgba(82, 104, 85, .14);
+}
+
+:is(#agendarClaseView, #agendarEventoView) .sala-form-grid .sala-form-field.has-error :is(.sala-date-trigger, .sala-time-trigger),
+:is(#agendarClaseView, #agendarEventoView) .sala-form-grid .sala-form-field .sala-form-control:is([aria-invalid="true"], :user-invalid, .has-error *) {
+    border-color: #b74236;
+}
+
+:is(#agendarClaseView, #agendarEventoView) .sala-class-registration-actions {
     justify-content: flex-end;
     align-items: center;
     flex-wrap: wrap;
@@ -7395,25 +7507,13 @@ body.sala-class-form-active .sala-form-panel--class .sala-class-registration-act
     border-block-start: 1px solid #d7e2d7;
 }
 
-body.sala-class-form-active #agendarClaseView .sala-class-registration-actions .sala-back-btn {
+:is(#agendarClaseView, #agendarEventoView) .sala-class-registration-actions .sala-back-btn {
     margin: 0;
 }
 
 @media (min-width: 801px) and (max-height: 900px) {
     body.sala-class-form-active .main-container {
         padding-block: .125rem;
-    }
-
-    #agendarClaseView > .sala-view-heading {
-        margin-block-end: .3rem;
-    }
-
-    #agendarClaseView > .sala-view-heading .sala-computo-eyebrow {
-        margin-block-end: .15rem;
-    }
-
-    #agendarClaseView > .sala-view-heading h1 {
-        font-size: 1.7rem;
     }
 
     body.sala-class-form-active #agendarClaseView > .sala-form-panel--class {
@@ -7424,8 +7524,8 @@ body.sala-class-form-active #agendarClaseView .sala-class-registration-actions .
         padding-block: .3rem;
     }
 
-    body.sala-class-form-active #agendarClaseView .sala-class-data :is(.sala-form-control, .sala-date-trigger, .sala-time-trigger, .sala-search-teacher-btn) {
-        min-height: 40px;
+    body.sala-schedule-form-active :is(#agendarClaseView .sala-class-data, #agendarEventoView .sala-form-evento) {
+        --alto-campo-agenda: 40px;
     }
 }
 
@@ -10940,15 +11040,6 @@ body.sala-edit-class-body .sala-edit-booking-panel.sala-form-panel--class .sala-
     gap: .2rem;
 }
 
-.sala-edit-class-body .sala-edit-registration-form .sala-edit-catalog-search > .sala-form-control {
-    padding-inline-end: 2.25rem;
-}
-
-.sala-edit-class-body .sala-edit-catalog-search > button:focus-visible {
-    outline: 3px solid var(--color-gold);
-    outline-offset: 2px;
-}
-
 .sala-edit-class-body #docenteLookupFeedback:empty {
     display: none;
 }
@@ -11576,55 +11667,129 @@ body.sala-agenda-body {
     }
 }
 
-#agendarEventoView > .sala-view-heading {
-    margin-bottom: clamp(20px, 3vh, 28px);
+#agendarEventoView .sala-registration-form {
+    border-top: 0;
+    padding-top: 0;
+}
+
+.sala-evento-paneles {
+    flex: none;
+}
+
+@media (min-width: 801px) {
+    .sala-evento-paneles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 #agendarEventoView .sala-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
     align-content: start;
+    padding: clamp(.65rem, 1.5dvh, 1.15rem) 1rem;
 }
 
-#agendarEventoView .sala-form-grid > [data-ponente-externo-fields],
-#agendarEventoView .sala-form-grid > [data-date-picker] {
-    grid-column-start: 1;
+#agendarEventoView .sala-form-field:not(:has(> [data-time-picker])) {
+    grid-column: 1 / -1;
 }
 
-#agendarEventoView .sala-form-grid > [data-ponente-externo-fields] {
-    grid-column-end: -1;
+#agendarEventoView [data-ponente-interno-fields] .sala-account-search-row {
+    align-items: center;
+    gap: 8px;
 }
 
-@media (min-width: 761px) {
-    #agendarEventoView .sala-form-grid,
-    #agendarEventoView [data-ponente-externo-fields]:not([hidden]) {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        column-gap: 16px;
-    }
-
-    #agendarEventoView [data-ponente-externo-fields] > label {
-        grid-row: 1;
-        align-self: end;
-    }
-
-    #agendarEventoView [data-ponente-externo-fields] > input {
-        grid-row: 2;
-        min-width: 0;
-    }
-
-    #agendarEventoView [data-ponente-externo-fields] > :is(label, input):nth-of-type(1) { grid-column: 1; }
-    #agendarEventoView [data-ponente-externo-fields] > :is(label, input):nth-of-type(2) { grid-column: 2; }
-    #agendarEventoView [data-ponente-externo-fields] > :is(label, input):nth-of-type(3) { grid-column: 3; }
-
-    #agendarEventoView [data-ponente-externo-fields] > .sala-field-error {
-        grid-column: 1 / -1;
-    }
+#agendarEventoView [data-ponente-interno-fields] .sala-account-search-row > :is([data-cuenta-ponente], [data-buscar-ponente]) {
+    height: 42px;
+    min-height: 42px;
+    border-radius: 8px;
 }
 
-@media (min-width: 601px) and (max-width: 760px) {
-    #agendarEventoView .sala-form-grid > [data-date-picker] {
-        grid-column-end: -1;
+#agendarEventoView [data-ponente-interno-fields] [data-cuenta-ponente] {
+    flex: 0 1 160px;
+    width: 160px;
+}
+
+#agendarEventoView [data-ponente-interno-fields] [data-buscar-ponente] {
+    width: 42px;
+    min-width: 42px;
+}
+
+/* La búsqueda ya anuncia el nombre en la región de estado. */
+[data-ponente-interno-fields]:has(+ .sala-ponente-confirmado:not([hidden])) #ponenteLookupFeedback {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+#agendarEventoView .sala-ponente-confirmado:not([hidden]) {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border: 1px solid #dce6d8;
+    border-radius: 12px;
+    background: #F0F4ED;
+    color: var(--color-green);
+}
+
+.sala-ponente-avatar {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #435B43;
+    color: #fff;
+}
+
+.sala-ponente-avatar > i {
+    display: grid;
+    place-content: center;
+    width: 28px;
+    height: 28px;
+    font-size: 24px;
+}
+
+.sala-ponente-confirmado > .fa-circle-check {
+    font-size: 1.25rem;
+}
+
+.sala-ponente-identidad {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    color: #586857;
+    font-size: .85rem;
+}
+
+#agendarEventoView .sala-ponente-identidad label {
+    margin: 0;
+    font-size: inherit;
+    color: var(--color-green);
+}
+
+#agendarEventoView .sala-ponente-confirmado .sala-ponente-identidad .sala-form-control[readonly] {
+    min-height: 0;
+    height: 1.5em;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--color-green);
+    font-weight: 600;
+    cursor: text;
+}
+
+@media (max-width: 440px) {
+    #agendarEventoView .sala-form-grid {
+        grid-template-columns: minmax(0, 1fr);
+        padding-inline: .75rem;
     }
+
 }
 
 .sala-agenda-body .sala-agenda-page.is-calendar-view,

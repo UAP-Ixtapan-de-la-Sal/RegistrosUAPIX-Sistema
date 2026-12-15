@@ -1,9 +1,9 @@
-<dialog class="sala-agenda-series-dialog sala-roster-dialog{% if solo_consulta %} sala-roster-dialog--consulta{% endif %}" id="revisarListaClase" aria-labelledby="tituloListaClase" closedby="closerequest"
+<dialog class="sala-agenda-series-dialog sala-roster-dialog{% if solo_consulta %} sala-roster-dialog--consulta{% endif %}" id="{{ prefijo }}revisarListaClase" aria-labelledby="{{ prefijo }}tituloListaClase" closedby="closerequest"
         {% if not solo_consulta %}data-group-url="{% url 'alumnos_grupo_agenda' %}" data-student-url="{% url 'buscar_alumno_sala' %}"{% endif %}>
     <header class="sala-roster-header">
         <div class="sala-roster-header-title">
             <span class="sala-roster-header-icon" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span>
-            <h2 id="tituloListaClase">{% if solo_consulta %}Alumnos incluidos{% else %}Revisar lista de alumnos{% endif %}</h2>
+            <h2 id="{{ prefijo }}tituloListaClase">{% if solo_consulta %}Alumnos incluidos{% elif prefijo %}Administrar lista{% else %}Revisar lista de alumnos{% endif %}</h2>
         </div>
         <div class="sala-roster-header-details">
             <p class="sala-roster-subject" data-roster-subject></p>
@@ -70,13 +70,13 @@
     <div class="sala-roster-workspace">
         <section class="sala-roster-list" aria-label="Alumnos de la clase">
             <div class="sala-roster-list-toolbar">
-                <label class="sala-sr-only" for="buscarEnListaClase">Buscar por nombre o número de cuenta</label>
+                <label class="sala-sr-only" for="{{ prefijo }}buscarEnListaClase">Buscar por nombre o número de cuenta</label>
                 <div class="sala-roster-search">
-                    <input id="buscarEnListaClase" class="sala-form-control" type="search" placeholder="Buscar por nombre o cuenta" autocomplete="off" autofocus>
+                    <input id="{{ prefijo }}buscarEnListaClase" class="sala-form-control" type="search" placeholder="Buscar por nombre o cuenta" autocomplete="off" autofocus>
                     <button type="button" data-clear-roster-search aria-label="Limpiar búsqueda en la lista" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
                 </div>
                 <button class="sala-back-btn sala-roster-toggle" type="button" data-toggle-student-panel
-                        aria-expanded="false" aria-controls="panelAgregarAlumno">
+                        aria-expanded="false" aria-controls="{{ prefijo }}panelAgregarAlumno">
                     <i class="fa-solid fa-plus" aria-hidden="true"></i>
                     <span>Agregar alumno</span>
                 </button>
@@ -94,14 +94,14 @@
             <p class="sala-roster-feedback" data-roster-status role="status" hidden></p>
             <ul data-roster-rows tabindex="0" aria-label="Registros de alumnos"></ul>
         </section>
-        <aside class="sala-roster-add" id="panelAgregarAlumno" aria-labelledby="tituloAgregarAlumno" inert>
+        <aside class="sala-roster-add" id="{{ prefijo }}panelAgregarAlumno" aria-labelledby="{{ prefijo }}tituloAgregarAlumno" inert>
             <div class="sala-roster-add-content">
-                <h3 id="tituloAgregarAlumno">Agregar alumno</h3>
+                <h3 id="{{ prefijo }}tituloAgregarAlumno">Agregar alumno</h3>
                 <form data-add-student novalidate>
-                    <label for="cuentaAlumnoAdicional">Número de cuenta</label>
+                    <label for="{{ prefijo }}cuentaAlumnoAdicional">Número de cuenta</label>
                     <div class="sala-account-search-row">
                         <div class="sala-roster-search">
-                            <input id="cuentaAlumnoAdicional" class="sala-form-control" inputmode="numeric" autocomplete="off" aria-describedby="avisoCuentaAlumno" required>
+                            <input id="{{ prefijo }}cuentaAlumnoAdicional" class="sala-form-control" inputmode="numeric" maxlength="7" pattern="[0-9]{7}" autocomplete="off" aria-describedby="{{ prefijo }}avisoCuentaAlumno" required>
                             <button type="button" data-clear-student-search aria-label="Limpiar número de cuenta" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
                         </div>
                         <button class="sala-back-btn sala-roster-search-submit" type="submit" aria-label="Buscar alumno" title="Buscar alumno" disabled>
@@ -109,7 +109,7 @@
                         </button>
                     </div>
                     <div class="sala-roster-feedback-slot">
-                        <p class="sala-roster-feedback" id="avisoCuentaAlumno" data-add-feedback role="status"></p>
+                        <p class="sala-roster-feedback" id="{{ prefijo }}avisoCuentaAlumno" data-add-feedback role="status"></p>
                     </div>
                 </form>
                 <p class="sala-roster-empty" data-student-empty>

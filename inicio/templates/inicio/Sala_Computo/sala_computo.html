@@ -6,12 +6,13 @@
 {% block body_class %}sala-computo-body{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261214-selector-hora">
-<script src="{% static 'inicio/js/sala_time_picker.js' %}?v=20261127-reloj-estilo" defer></script>
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros.css' %}?v=20261214-ayuda-breve">
-<script src="{% static 'inicio/js/sala_class_validation.js' %}?v=20261210-cuenta-alumno"></script>
-<script src="{% static 'inicio/js/sala_class_tooltips.js' %}?v=20261214-ayuda-breve" defer></script>
-<script src="{% static 'inicio/js/sala_scheduled_attendance_preview.js' %}?v=20261214-regreso-clases"></script>
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261215-encabezados-agenda">
+<script src="{% static 'inicio/js/sala_time_picker.js' %}?v=20261215-agenda-unificada" defer></script>
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros.css' %}?v=20261215-visita">
+<script src="{% static 'inicio/js/sala_class_picker.js' %}?v=20261215-agenda-unificada"></script>
+<script src="{% static 'inicio/js/sala_class_validation.js' %}?v=20261215-cuenta7"></script>
+<script src="{% static 'inicio/js/sala_class_tooltips.js' %}?v=20261215-validacion-lista" defer></script>
+<script src="{% static 'inicio/js/sala_scheduled_attendance_preview.js' %}?v=20261215-tarjetas"></script>
 {% include 'inicio/Sala_Computo/toast_assets.html' %}
 <link rel="stylesheet" href="{% static 'inicio/vendor/flatpickr/flatpickr.min.css' %}">
 <script src="{% static 'inicio/vendor/flatpickr/flatpickr.min.js' %}" defer></script>
@@ -21,6 +22,9 @@
 {% endblock %}
 
 {% block content %}
+<template id="editorListaAutoservicio">
+    {% include 'inicio/Sala_Computo/dialogo_lista_clase.html' with prefijo="autoservicio-" only %}
+</template>
 <section class="sala-computo-page">
     <header class="sala-computo-heading">
         <div>
@@ -417,13 +421,14 @@
                 </div>
             </div>
 
-            <div id="agendarClaseView" class="sala-form-view sala-view-hidden">
-                {% include 'inicio/sala_computo/agendar_clase.html' %}
-            </div>
-            <div id="agendarEventoView" class="sala-form-view sala-view-hidden">
-                {% include 'inicio/sala_computo/agendar_evento.html' %}
-            </div>
         </section>
+
+        <div id="agendarClaseView" class="sala-form-view sala-view-hidden">
+            {% include 'inicio/sala_computo/agendar_clase.html' %}
+        </div>
+        <div id="agendarEventoView" class="sala-form-view sala-view-hidden">
+            {% include 'inicio/sala_computo/agendar_evento.html' %}
+        </div>
     </div>
 </section>
 

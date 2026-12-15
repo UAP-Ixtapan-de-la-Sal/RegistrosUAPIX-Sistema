@@ -40,6 +40,90 @@ function errorCuentaAlumnoClase(matricula) {
     return matricula.length === 7 ? '' : 'El número de cuenta debe tener exactamente 7 dígitos.';
 }
 
+function mostrarAvisoListaClase(elemento, mensaje, nivel = 'info', reservarEspacio = false) {
+    if (elemento.dataset.level === nivel && elemento.textContent === mensaje) return;
+    elemento.dataset.level = nivel;
+    elemento.replaceChildren();
+    elemento.hidden = !mensaje && !reservarEspacio;
+    if (!mensaje) return;
+
+    const iconos = {
+        success: 'fa-circle-check',
+        warning: 'fa-triangle-exclamation',
+        error: 'fa-circle-exclamation',
+        info: 'fa-circle-info',
+    };
+    const icono = document.createElement('i');
+    icono.className = `fa-solid ${iconos[nivel]}`;
+    icono.setAttribute('aria-hidden', 'true');
+    const texto = document.createElement('span');
+    texto.textContent = mensaje;
+    elemento.append(icono, texto);
+}
+
+
+function limitarCuentaAlumnoClase(cuenta, avisar) {
+    cuenta.maxLength = 7;
+    cuenta.pattern = '[0-9]{7}';
+
+    // Comprobar el reemplazo completo antes de que maxlength recorte un pegado.
+    function comprobarInsercion(evento, texto) {
+        if (!texto || !evento.cancelable) return;
+        const valor = cuenta.value.slice(0, cuenta.selectionStart) + texto +
+            cuenta.value.slice(cuenta.selectionEnd);
+        if (/^[0-9]{0,7}$/.test(valor)) return;
+        evento.preventDefault();
+        avisar(errorCuentaAlumnoClase(valor));
+    }
+
+    cuenta.addEventListener('beforeinput', evento => {
+        if (evento.inputType.startsWith('insert')) comprobarInsercion(evento, evento.data);
+    });
+    cuenta.addEventListener('paste', evento => comprobarInsercion(evento, evento.clipboardData?.getData('text/plain')));
+    cuenta.addEventListener('drop', evento => comprobarInsercion(evento, evento.dataTransfer?.getData('text/plain')));
+    // Algunos teclados y el autocompletado pueden omitir beforeinput.
+    cuenta.addEventListener('input', () => {
+        if (/^[0-9]{0,7}$/.test(cuenta.value)) return;
+        const mensaje = errorCuentaAlumnoClase(cuenta.value);
+        cuenta.value = '';
+        queueMicrotask(() => {
+            if (!cuenta.value) avisar(mensaje);
+        });
+    }, true);
+}
+
+function prepararBusquedaCuentaClase(cuenta, limpiar, buscar, alCambiar, mostrarError, aviso) {
+    function recortar() {
+        cuenta.value = cuenta.value.trim();
+        if (limpiar) limpiar.hidden = !cuenta.value;
+    }
+
+    limitarCuentaAlumnoClase(cuenta, mensaje => {
+        if (errorCuentaAlumnoClase(cuenta.value)) mostrarError(mensaje);
+        else mostrarAvisoListaClase(aviso, mensaje, 'warning');
+    });
+    cuenta.addEventListener('input', () => alCambiar());
+    cuenta.addEventListener('blur', recortar);
+    cuenta.addEventListener('keydown', evento => {
+        if (evento.key === 'Enter' && !evento.isComposing) recortar();
+    });
+    limpiar?.addEventListener('click', () => {
+        cuenta.value = '';
+        alCambiar();
+        cuenta.focus();
+    });
+
+    return function validar(disponible) {
+        const matricula = cuenta.value.trim();
+        const error = matricula ? errorCuentaAlumnoClase(matricula) : '';
+        if (limpiar) limpiar.hidden = !cuenta.value;
+        cuenta.removeAttribute('aria-invalid');
+        if (error) mostrarError(error);
+        buscar.disabled = !disponible || !matricula || Boolean(error);
+        return buscar.disabled ? '' : matricula;
+    };
+}
+
 function fechaUtcClase(valor) {
     const fecha = new Date(valor + 'T00:00:00Z');
     return Number.isFinite(fecha.getTime()) && fecha.toISOString().slice(0, 10) === valor

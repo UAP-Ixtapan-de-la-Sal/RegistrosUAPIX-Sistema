@@ -4,10 +4,11 @@
 {% block title %}{{ titulo }} | Sala de Cómputo{% endblock %}
 {% block body_class %}sala-computo-body sala-edit-booking-body{% if tipo_edicion != 'evento' %} sala-edit-class-body{% endif %}{% endblock %}
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261214-selector-hora">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261215-catalogos">
 {% include 'inicio/Sala_Computo/toast_assets.html' %}
 <script src="{% static 'inicio/js/sala_time_picker.js' %}?v=20261127-reloj-estilo" defer></script>
-{% if tipo_edicion != 'evento' %}<script src="{% static 'inicio/js/sala_class_validation.js' %}?v=20261210-cuenta-docente"></script>{% endif %}
+{% if tipo_edicion != 'evento' %}<script src="{% static 'inicio/js/sala_class_picker.js' %}?v=20261215-catalogos"></script>
+<script src="{% static 'inicio/js/sala_class_validation.js' %}?v=20261215-cuenta7"></script>{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -116,11 +117,8 @@
                     {% elif field.name == 'carrera' or field.name == 'grupo' or field.name == 'materia' %}
                     <div class="sala-form-field{% if field.name == 'carrera' %} sala-class-career{% endif %}{% if field.errors %} has-error{% endif %}">
                         <label for="{{ field.name }}Busqueda">{{ field.label }}</label>
-                        <div class="sala-search-select" data-search-select{% if field.name == 'materia' %} data-materia-search-select{% endif %}>
-                            <div class="sala-roster-search sala-edit-catalog-search">
-                                <input id="{{ field.name }}Busqueda" class="sala-form-control" type="search" placeholder="Busca {{ field.label|lower }}" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ field.name }}Opciones">
-                                <button type="button" data-edit-clear-search aria-label="Limpiar {{ field.label|lower }}" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-                            </div>
+                        <div class="sala-search-select sala-selector-clase" data-search-select{% if field.name == 'materia' %} data-materia-search-select{% endif %}>
+                            <input id="{{ field.name }}Busqueda" class="sala-form-control" type="text" inputmode="search" placeholder="Busca {{ field.label|lower }}" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ field.name }}Opciones">
                             <div id="{{ field.name }}Opciones" class="sala-search-select-options" role="listbox" hidden></div>
                         </div>
                         <div hidden aria-hidden="true">{{ field }}</div>
@@ -299,99 +297,27 @@
         });
     }
 
-    function initSearch(select, input, list) {
-        if (!select || !input || !list) return;
-        if (select.dataset.editSearchReady) { select.refreshEditSearch(); return; }
-        select.required = false;
-        select.tabIndex = -1;
-        select.setAttribute('aria-hidden', 'true');
-        const buscador = input.closest('[data-search-select]');
-        const limpiar = buscador.querySelector('[data-edit-clear-search]');
-        function actualizarLimpieza() {
-            limpiar.hidden = !input.value || input.disabled;
-        }
-        function cerrar() {
-            list.hidden = true;
-            input.setAttribute('aria-expanded', 'false');
-        }
-        function render(actualizarEstado = false) {
-            const valorAnterior = input.value;
-            list.replaceChildren();
-            Array.from(select.options).filter(o => o.value).forEach(option => {
-                const item = document.createElement('button');
-                item.type = 'button'; item.className = 'sala-search-select-option'; item.setAttribute('role', 'option');
-                item.dataset.value = option.value; item.textContent = option.textContent;
-                item.addEventListener('mousedown', e => e.preventDefault());
-                item.addEventListener('click', () => {
-                    select.value = item.dataset.value;
-                    input.value = item.textContent;
-                    actualizarLimpieza();
-                    actualizarTooltipNombre?.();
-                    input.setCustomValidity('');
-                    cerrar();
-                    select.dispatchEvent(new Event('change', {bubbles:true}));
-                });
-                list.appendChild(item);
-            });
-            const selected = select.selectedOptions[0];
-            input.value = selected && selected.value ? selected.textContent : '';
-            input.setCustomValidity('');
-            actualizarLimpieza();
-            actualizarTooltipNombre?.();
-            filter();
-            if (actualizarEstado && valorAnterior !== input.value) input.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-        function filter() {
-            const q = input.value.trim().toLocaleLowerCase(); let count = 0;
-            list.querySelectorAll('[role="option"]').forEach(item => { item.hidden = !item.textContent.toLocaleLowerCase().includes(q); if (!item.hidden) count++; });
-            let empty = list.querySelector('[data-no-results]');
-            if (!empty) { empty = document.createElement('div'); empty.dataset.noResults = 'true'; empty.className = 'sala-search-select-empty'; empty.textContent = 'No se encontraron opciones.'; list.appendChild(empty); }
-            empty.hidden = count > 0;
-        }
-        input.addEventListener('focus', () => { list.hidden = false; input.setAttribute('aria-expanded','true'); filter(); });
-        input.addEventListener('input', () => {
-            list.hidden = false;
-            input.setAttribute('aria-expanded', 'true');
-            filter();
-            const match = Array.from(select.options).find(o => o.value && o.textContent === input.value);
-            select.value = match ? match.value : '';
-            input.setCustomValidity(input.value && !match ? 'Selecciona una opción de la lista.' : '');
-            actualizarLimpieza();
-        });
-        limpiar.addEventListener('click', () => {
-            input.value = '';
-            input.focus();
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-        });
-        input.addEventListener('keydown', e => {
-            if (e.key === 'Escape') cerrar();
-            if (e.key === 'ArrowDown' && list.hidden) {
-                list.hidden = false;
-                input.setAttribute('aria-expanded', 'true');
-                filter();
-            }
-            if (e.key === 'Enter' && !list.hidden) {
-                const first = list.querySelector('[role="option"]:not([hidden])');
-                if (first) {
-                    e.preventDefault();
-                    first.click();
-                }
-            }
-        });
-        document.addEventListener('click', event => {
-            if (!buscador.contains(event.target)) cerrar();
-        });
-        buscador.addEventListener('focusout', event => {
-            if (!buscador.contains(event.relatedTarget)) cerrar();
-        });
-        select.dataset.editSearchReady = 'true';
-        select.refreshEditSearch = () => render(true);
-        render();
-    }
-
-    ['carrera','materia','grupo'].forEach(name => initSearch(form.querySelector('[name="'+name+'"]'), document.getElementById(name+'Busqueda'), document.getElementById(name+'Opciones')));
-
     if (esClase) {
+        for (const nombre of ['carrera', 'materia', 'grupo']) {
+            const select = form.elements[nombre];
+            const input = document.getElementById(nombre + 'Busqueda');
+            if (!select || !input) continue;
+            select.required = false;
+            select.tabIndex = -1;
+            select.setAttribute('aria-hidden', 'true');
+            const buscador = prepararSelectorClase(select, input, {
+                materia: nombre === 'materia',
+                actualizarTooltip: actualizarTooltipNombre,
+                alCambiar: () => select.dispatchEvent(new Event('change', { bubbles: true })),
+            });
+            select.refreshEditSearch = () => {
+                const anterior = input.value;
+                buscador.sincronizar();
+                if (anterior !== input.value) input.dispatchEvent(new Event('change', { bubbles: true }));
+            };
+            buscador.sincronizar();
+        }
+
         const account = form.querySelector('[data-docente-lookup]');
         const lookupButton = form.querySelector('[data-buscar-docente]');
         const docenteId = form.querySelector('[data-docente-id]');

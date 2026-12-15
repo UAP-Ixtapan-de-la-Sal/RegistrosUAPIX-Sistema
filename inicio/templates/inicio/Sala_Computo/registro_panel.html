@@ -36,10 +36,12 @@
             <section class="registros-operation-view" data-operation-view="entrada" hidden aria-labelledby="entrada-title">
                 <div class="registros-entry-actions">
                     <button class="sala-back-btn" type="button" data-back-menu>
-                        <i class="fa-solid fa-house" aria-hidden="true"></i> Inicio
+                        <i class="fa-solid fa-house" aria-hidden="true"></i>
+                        <span>Inicio</span><span class="registros-visit-action">Volver al menú</span>
                     </button>
-                    <button class="registros-view-back" type="button" data-change-entry-type aria-haspopup="dialog">
-                        <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Cambiar motivo de entrada
+                    <button class="registros-view-back" type="button" data-change-entry-type>
+                        <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+                        <span>Cambiar motivo de entrada</span><span class="registros-visit-action">Cambiar tipo de ingreso</span>
                     </button>
                 </div>
                 <header class="registros-panel-heading registros-entry-heading">
@@ -63,7 +65,7 @@
                 </header>
                 <header class="registros-panel-heading registros-visit-intro" data-entry-intro hidden>
                     <div>
-                        <h2 id="entrada-visita-title" data-entry-heading="Visita" tabindex="-1">Registro de visita</h2>
+                        <h2 id="entrada-visita-title" data-entry-heading="Visita" tabindex="-1"><span><i class="fa-solid fa-user" aria-hidden="true"></i></span> Registro de visita</h2>
                         <p>Busca al alumno del plantel por su número de cuenta.</p>
                     </div>
                 </header>
@@ -156,7 +158,7 @@
                     <label class="sala-form-field"><span>Grupo</span><select class="sala-form-control" data-manual-group disabled><option value="" hidden>Selecciona una carrera</option></select></label>
                     <div class="sala-form-field">
                         <label for="registroManualMateria">Materia</label>
-                        <div class="sala-search-select" data-manual-subject-picker>
+                        <div class="sala-search-select sala-selector-clase" data-manual-subject-picker>
                             <input id="registroManualMateria" class="sala-form-control" type="text" inputmode="search" placeholder="Selecciona una carrera" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="registroManualMateriaOpciones" disabled>
                             <span class="registros-selected-subject" aria-hidden="true" hidden></span>
                             <div id="registroManualMateriaOpciones" class="sala-search-select-options" role="listbox" aria-label="Materias disponibles" hidden></div>
@@ -252,7 +254,7 @@
                 <form class="registros-add-student" data-manual-student-form>
                     <label class="sala-form-field" for="registroCuentaAdicional">
                         <span>Número de cuenta</span>
-                        <input id="registroCuentaAdicional" class="sala-form-control" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="20" autocomplete="off" required disabled>
+                        <input id="registroCuentaAdicional" class="sala-form-control" type="text" inputmode="numeric" pattern="[0-9]{7}" maxlength="7" autocomplete="off" required disabled>
                     </label>
                     <button class="sala-form-submit" type="submit" disabled><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Buscar alumno</button>
                     <button class="registros-view-back" type="button" data-manual-cancel-student>Cancelar</button>
@@ -290,13 +292,13 @@
             </section>
 
             <div class="registros-class-attendance" data-scheduled-attendance hidden>
-            <button class="sala-back-btn" type="button" data-back-classes>
-                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver a clases
-            </button>
             <section class="registros-selected-class" aria-labelledby="registrosSelectedClassTitle">
                 <div class="registro-materia">
                     <h4 id="registrosSelectedClassTitle" data-selected-class-subject tabindex="-1"></h4>
                     <span class="registros-scheduled-badge" data-class-status hidden></span>
+                    <button class="sala-back-btn" type="button" data-back-classes>
+                        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver a clases
+                    </button>
                 </div>
                 <dl class="registros-manual-summary">
                     <div><dt>Grupo</dt><dd data-selected-class-group></dd></div>
@@ -317,7 +319,7 @@
                 <form class="registros-add-student" data-scheduled-student-form>
                     <label class="sala-form-field" for="registroCuentaClaseAgendada">
                         <span>No. de cuenta</span>
-                        <input id="registroCuentaClaseAgendada" disabled class="sala-form-control" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="20" required>
+                        <input id="registroCuentaClaseAgendada" disabled class="sala-form-control" type="text" inputmode="numeric" pattern="[0-9]{7}" maxlength="7" required>
                     </label>
                     <button class="sala-form-submit" type="submit" disabled>Agregar a la lista</button>
                 </form>
@@ -381,17 +383,40 @@
         </div>
 
         <div class="registros-fields" data-registro-fields="Visita" hidden>
-            <div class="registros-form-grid">
-                <label class="sala-form-field"><span>No. de cuenta</span><input class="sala-form-control" type="search" inputmode="numeric" pattern="[0-9]*" title="Ingresa únicamente números." data-visit-account placeholder="Número de cuenta"></label>
-                <button class="sala-form-submit registros-lookup-button" type="button" data-search-student><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Buscar alumno</button>
-                <label class="sala-form-field"><span>Nombre</span><input class="sala-form-control" type="text" data-visit-name placeholder="Nombre del alumno" readonly></label>
-                <label class="sala-form-field">
-                    <span>No. de equipo</span>
-                    <select class="sala-form-control registros-equipment-select" data-visit-equipment></select>
-                </label>
-            </div>
-            <div class="registros-demo-feedback" data-visit-feedback role="status"></div>
-            <div class="registros-form-actions">
+            <section class="registros-visit-section">
+                <header class="registros-visit-header">
+                    <h3><i class="fa-regular fa-id-card" aria-hidden="true"></i> Identificación del alumno</h3>
+                    <span>Alumno del plantel</span>
+                </header>
+                <div class="registros-visit-search">
+                    <div class="sala-form-field">
+                        <label for="cuentaAlumnoVisita">No. de cuenta</label>
+                        <input id="cuentaAlumnoVisita" class="sala-form-control" type="search" inputmode="numeric" maxlength="7" pattern="[0-9]{7}" autocomplete="off" data-visit-account placeholder="Número de cuenta" aria-describedby="avisoCuentaVisita">
+                    </div>
+                    <button class="sala-form-submit registros-lookup-button" type="button" data-search-student disabled><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Buscar alumno</button>
+                </div>
+                <div class="registros-visit-message">
+                    <p id="avisoCuentaVisita" class="sala-roster-feedback" role="status" hidden></p>
+                </div>
+            </section>
+            <section class="registros-visit-section">
+                <header class="registros-visit-header">
+                    <h3><i class="fa-solid fa-desktop" aria-hidden="true"></i> Información de la visita</h3>
+                </header>
+                <div class="registros-form-grid">
+                    <label class="sala-form-field"><span>Nombre del alumno</span><input class="sala-form-control" type="text" data-visit-name placeholder="Nombre del alumno" readonly></label>
+                    <label class="sala-form-field">
+                        <span>No. de equipo</span>
+                        <select class="sala-form-control registros-equipment-select" data-visit-equipment></select>
+                    </label>
+                </div>
+                <div class="registros-demo-feedback" data-visit-feedback role="status"></div>
+            </section>
+            <div class="registros-form-actions registros-visit-footer">
+                <div class="registros-visit-status" role="status">
+                    <span><i class="fa-regular fa-circle" aria-hidden="true"></i> Identificación pendiente</span>
+                    <span><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Alumno identificado</span>
+                </div>
                 <button class="sala-form-submit" type="button" data-register-visit disabled>
                     <i class="fa-solid fa-check" aria-hidden="true"></i> Registrar visita
                 </button>
@@ -562,9 +587,7 @@
         const manualSubject = manualClass.querySelector('[data-manual-subject]');
         const manualSubjectPicker = manualClass.querySelector('[data-manual-subject-picker]');
         const manualSubjectSearch = manualSubjectPicker.querySelector('input');
-        const manualSubjectValue = manualSubjectPicker.querySelector('.registros-selected-subject');
         const manualTeacherSearch = manualClass.querySelector('[data-manual-teacher-search]');
-        const manualSubjectOptions = manualSubjectPicker.querySelector('[role="listbox"]');
         const teacherInfo = manualClass.querySelector('[data-manual-teacher-info]');
         const teacherDisplay = teacherInfo.querySelector('input');
         const manualStatus = manualClass.querySelector('[data-manual-class-status]');
@@ -710,8 +733,21 @@
             return url;
         }
 
+        for (const [campo, estado] of [[manualStudentAccount, manualStudentStatus], [scheduledStudentAccount, classFeedback]]) {
+            const buscar = campo.form.querySelector('button[type="submit"]');
+            const validar = prepararBusquedaCuentaClase(campo, null, buscar, () => {
+                mostrarAvisoListaClase(estado, '');
+                validar(!campo.disabled);
+            }, mensaje => {
+                campo.setAttribute('aria-invalid', 'true');
+                mostrarAvisoListaClase(estado, mensaje, 'error');
+            }, estado);
+        }
+
         function setStudentFormEnabled(form, enabled) {
             for (const control of form.elements) control.disabled = !enabled;
+            if (enabled) form.querySelector('button[type="submit"]').disabled =
+                Boolean(errorCuentaAlumnoClase(form.querySelector('input').value));
         }
 
         async function findStudentForRoster(cuenta, roster) {
@@ -761,94 +797,16 @@
             });
         }
 
-        function closeManualSubjectOptions() {
-            manualSubjectOptions.hidden = true;
-            manualSubjectSearch.setAttribute('aria-expanded', 'false');
-            const selected = manualSubject.value ? manualSubject.selectedOptions[0].textContent : '';
-            if (selected) {
-                manualSubjectSearch.value = selected;
-            }
-            manualSubjectValue.textContent = selected;
-            manualSubjectValue.hidden = !selected;
-        }
+        const selectorMateriaManual = prepararSelectorClase(manualSubject, manualSubjectSearch, {
+            materia: true,
+            alCambiar: () => manualSubject.dispatchEvent(new Event('change')),
+        });
 
         function syncManualSubjectSearch(placeholder) {
-            manualSubjectSearch.value = '';
             manualSubjectSearch.disabled = manualSubject.disabled;
             manualSubjectSearch.placeholder = placeholder;
-            closeManualSubjectOptions();
+            selectorMateriaManual.sincronizar();
         }
-
-        function showManualSubjectOptions() {
-            if (manualSubjectSearch.disabled) return;
-            const normalize = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es-MX');
-            const query = normalize(manualSubjectSearch.value.trim());
-            const matches = Array.from(manualSubject.options).filter((option) => option.value && normalize(option.textContent).includes(query));
-            manualSubjectOptions.replaceChildren(...matches.map((option) => {
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.className = 'sala-search-select-option';
-                button.tabIndex = -1;
-                button.setAttribute('role', 'option');
-                button.setAttribute('aria-selected', String(manualSubject.value === option.value));
-                button.textContent = option.textContent;
-                button.addEventListener('click', () => {
-                    const changed = manualSubject.value !== option.value;
-                    manualSubjectSearch.focus({ preventScroll: true });
-                    manualSubject.value = option.value;
-                    manualSubjectSearch.value = option.textContent;
-                    closeManualSubjectOptions();
-                    if (changed) manualSubject.dispatchEvent(new Event('change'));
-                });
-                return button;
-            }));
-            if (!matches.length) {
-                const empty = document.createElement('div');
-                empty.className = 'sala-search-select-empty';
-                empty.textContent = 'No se encontraron materias.';
-                manualSubjectOptions.append(empty);
-            }
-            manualSubjectOptions.hidden = false;
-            manualSubjectValue.hidden = true;
-            manualSubjectSearch.setAttribute('aria-expanded', 'true');
-        }
-
-        function openManualSubjectSearch() {
-            if (manualSubjectSearch.disabled) return;
-            if (manualSubject.value) manualSubjectSearch.value = '';
-            showManualSubjectOptions();
-        }
-
-        manualSubjectSearch.addEventListener('focus', openManualSubjectSearch);
-        manualSubjectSearch.addEventListener('click', openManualSubjectSearch);
-        manualSubjectSearch.addEventListener('input', () => {
-            if (manualSubject.value) {
-                manualSubject.value = '';
-                manualSubject.dispatchEvent(new Event('change'));
-            }
-            showManualSubjectOptions();
-        });
-        manualSubjectPicker.addEventListener('focusout', (event) => {
-            if (!manualSubjectPicker.contains(event.relatedTarget)) closeManualSubjectOptions();
-        });
-        manualSubjectPicker.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && !manualSubjectOptions.hidden) {
-                event.preventDefault();
-                manualSubjectSearch.focus({ preventScroll: true });
-                closeManualSubjectOptions();
-            } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                event.preventDefault();
-                if (manualSubjectOptions.hidden) showManualSubjectOptions();
-                const buttons = Array.from(manualSubjectOptions.querySelectorAll('button'));
-                const index = buttons.indexOf(event.target);
-                if (event.key === 'ArrowDown') buttons[index + 1]?.focus();
-                else if (index > 0) buttons[index - 1].focus();
-                else manualSubjectSearch.focus({ preventScroll: true });
-            } else if (event.key === 'Enter' && event.target === manualSubjectSearch && !manualSubjectOptions.hidden && !event.isComposing) {
-                event.preventDefault();
-                manualSubjectOptions.querySelector('button')?.click();
-            }
-        });
 
         function clearManualCatalogs() {
             resetManualRoster();
@@ -879,7 +837,7 @@
             searchSection.toggleAttribute('data-manual-confirmed', show);
             manualClass.hidden = show;
             manualClass.inert = show;
-            if (show) closeManualSubjectOptions();
+            if (show) selectorMateriaManual.cerrar();
             searchSection.hidden = show || scheduledMode.checked;
             if (!show && !scheduledMode.checked && !scheduledAttendance.hidden) clearRoster();
         }
@@ -1442,10 +1400,8 @@
             });
             classTab = 'active';
             updateAgendaMode();
-            selectedStudentId = '';
-            document.querySelector('[data-visit-account]').value = '';
-            document.querySelector('[data-visit-name]').value = '';
-            document.querySelector('[data-register-visit]').disabled = true;
+            visitAccount.value = '';
+            resetVisitStudent();
             document.querySelector('[data-event-first-name]').value = '';
             document.querySelector('[data-event-last-name]').value = '';
             document.querySelector('[data-event-institution]').value = '';
@@ -1499,12 +1455,18 @@
 
         function confirmDiscard() {
             return window.confirmarAccion('Se perderán los cambios que aún no has guardado.', {
-                title: '¿Descartar cambios?', acceptText: 'Descartar cambios', danger: true,
+                title: '¿Descartar cambios?', acceptText: 'Descartar cambios', danger: true, warningIcon: true,
             });
         }
 
-        scheduledAttendance.querySelector('[data-back-classes]').addEventListener('click', async () => {
-            if (hasPendingChanges() && !await confirmDiscard()) return;
+        function navigateFromEntry(button, navigate) {
+            button.addEventListener('click', async () => {
+                if (hasPendingChanges() && !await confirmDiscard()) return;
+                navigate();
+            });
+        }
+
+        navigateFromEntry(scheduledAttendance.querySelector('[data-back-classes]'), () => {
             classTab = 'active';
             scheduledMode.checked = true;
             resetManualDraft();
@@ -1513,14 +1475,10 @@
         });
 
         document.querySelectorAll('[data-back-menu]').forEach(function (button) {
-            button.addEventListener('click', async () => {
-                if (hasPendingChanges() && !await confirmDiscard()) return;
-                showOperationMenu();
-            });
+            navigateFromEntry(button, showOperationMenu);
         });
-        changeEntryType.addEventListener('click', async function () {
+        navigateFromEntry(changeEntryType, () => {
             const previousType = selectedType;
-            if (hasPendingChanges() && !await confirmDiscard()) return;
             resetEntry();
             typeButtons.find((button) => button.dataset.registroType === previousType)?.focus();
         });
@@ -1958,26 +1916,41 @@
         }
         classSubmit.addEventListener('click', () => registrarAsistenciaAgendada());
 
-        visitAccount.addEventListener('input', function () {
-            const soloNumeros = visitAccount.value.replace(/[^0-9]/g, '');
-            if (visitAccount.value !== soloNumeros) visitAccount.value = soloNumeros;
-        });
-        document.querySelector('[data-search-student]').addEventListener('click', async function () {
-            const version = entryVersion;
-            const account = visitAccount.value.trim();
+        const visitSearch = document.querySelector('[data-search-student]');
+        const visitStatus = document.getElementById('avisoCuentaVisita');
+        let visitRequest = 0;
+        const validateVisitAccount = prepararBusquedaCuentaClase(
+            visitAccount, null, visitSearch, resetVisitStudent, mensaje => {
+                visitAccount.setAttribute('aria-invalid', 'true');
+                mostrarAvisoListaClase(visitStatus, mensaje, 'error');
+            }, visitStatus
+        );
+
+        function resetVisitStudent() {
+            ++visitRequest;
             selectedStudentId = '';
             document.querySelector('[data-visit-name]').value = '';
             document.querySelector('[data-register-visit]').disabled = true;
+            mostrarAvisoListaClase(visitStatus, '');
+            return validateVisitAccount(true);
+        }
+
+        visitSearch.addEventListener('click', async function () {
+            const account = resetVisitStudent();
+            if (!account) return;
+            const version = entryVersion;
+            const request = visitRequest;
             visitFeedback.textContent = '';
             try {
                 const result = await requestJson(apiUrl('{% url "buscar_alumno_sala" %}', { cuenta: account }));
-                if (version !== entryVersion) return;
+                if (version !== entryVersion || request !== visitRequest) return;
                 selectedStudentId = result.persona_id;
                 document.querySelector('[data-visit-name]').value = result.nombre;
                 document.querySelector('[data-register-visit]').disabled = false;
                 window.salaToast('info', 'Ya puedes registrar la entrada de la visita.', 'Alumno encontrado');
             } catch (error) {
-                if (version !== entryVersion) return;
+                if (version !== entryVersion || request !== visitRequest) return;
+                mostrarAvisoListaClase(visitStatus, error.message, 'error');
                 window.salaToast('error', error.message);
             }
         });
@@ -2004,6 +1977,27 @@
             } finally {
                 this.disabled = !selectedStudentId;
             }
+        });
+
+        function normalizarNombreAsistente(texto) {
+            return texto.normalize('NFC').replace(/[^\p{L} ]/gu, '').toLocaleUpperCase('es-MX');
+        }
+
+        function filtrarNombreAsistente(evento) {
+            if (evento.isComposing) return;
+            const campo = evento.currentTarget;
+            const original = campo.value;
+            const nombre = normalizarNombreAsistente(original);
+            if (nombre === original) return;
+
+            const cursor = normalizarNombreAsistente(original.slice(0, campo.selectionStart)).length;
+            campo.value = nombre;
+            campo.setSelectionRange(cursor, cursor);
+        }
+
+        document.querySelectorAll('[data-event-first-name], [data-event-last-name]').forEach(campo => {
+            campo.addEventListener('input', filtrarNombreAsistente);
+            campo.addEventListener('compositionend', filtrarNombreAsistente);
         });
 
         document.querySelector('[data-register-event]').addEventListener('click', async function () {
