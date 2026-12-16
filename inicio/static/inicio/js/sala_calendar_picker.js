@@ -33,6 +33,7 @@
         const popover = picker.querySelector('.sala-calendar-popover');
         const monthHeading = picker.querySelector('[data-sala-date-month]');
         const daysGrid = picker.querySelector('[data-sala-date-days]');
+        const todayButton = picker.querySelector('[data-sala-date-today]');
         if (!input || !trigger || !label || !popover || !monthHeading || !daysGrid) return;
 
         picker.dataset.salaCalendarReady = 'true';
@@ -69,6 +70,8 @@
             const selectedDate = parseIsoDate(input.value);
             const today = new Date();
             today.setHours(0, 0, 0, 0);
+            const minDate = picker.hasAttribute('data-sala-class-date') ? fechaMinimaClase(input) : null;
+            if (todayButton && minDate) todayButton.disabled = formatIsoDate(today) < minDate;
 
             for (let index = 0; index < 42; index += 1) {
                 const date = new Date(selectedMonth.getFullYear(), selectedMonth.getMonth(), index - mondayOffset + 1);
@@ -76,6 +79,7 @@
                 dayButton.type = 'button';
                 dayButton.className = 'sala-calendar-day';
                 dayButton.textContent = String(date.getDate());
+                if (minDate) dayButton.disabled = formatIsoDate(date) < minDate;
                 dayButton.setAttribute('aria-label', dateLabelFormat.format(date));
                 if (date.getMonth() !== selectedMonth.getMonth()) dayButton.classList.add('is-outside-month');
                 if (date.toDateString() === today.toDateString()) dayButton.classList.add('is-today');
@@ -113,7 +117,6 @@
 
         const clearButton = picker.querySelector('[data-sala-date-clear]');
         if (clearButton) clearButton.addEventListener('click', function() { setDate(null); });
-        const todayButton = picker.querySelector('[data-sala-date-today]');
         if (todayButton) todayButton.addEventListener('click', function() { setDate(new Date()); });
 
         trigger.addEventListener('click', function() {

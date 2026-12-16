@@ -1,6 +1,7 @@
 (function () {
     const dialog = document.getElementById('appConfirmTitle')?.closest('dialog');
     const title = dialog?.querySelector('#appConfirmTitle');
+    const icon = dialog?.querySelector('.app-confirm-icon > i');
     const message = dialog?.querySelector('#appConfirmMessage');
     const details = dialog?.querySelector('#appConfirmDetails');
     const reason = dialog?.querySelector('[data-confirm-reason]');
@@ -56,6 +57,8 @@
             updateOtherReason();
         }
         dialog.classList.toggle('is-danger', Boolean(settings.danger));
+        icon?.classList.toggle('fa-triangle-exclamation', Boolean(settings.warningIcon));
+        icon?.classList.toggle('fa-clipboard-check', !settings.warningIcon);
 
         return new Promise(function (resolve) {
             let settled = false;
@@ -67,7 +70,9 @@
                 cancelButton.removeEventListener('click', cancel);
                 dialog.removeEventListener('cancel', cancelDialog);
                 dialog.removeEventListener('click', cancelBackdrop);
+                dialog.removeEventListener('close', cancel);
                 if (dialog.open) dialog.close();
+                if (!accepted) settings.cancelFocus?.focus({ preventScroll: true });
                 resolve(accepted);
             }
 
@@ -97,6 +102,7 @@
             cancelButton.addEventListener('click', cancel);
             dialog.addEventListener('cancel', cancelDialog);
             dialog.addEventListener('click', cancelBackdrop);
+            dialog.addEventListener('close', cancel);
             dialog.showModal();
             if (reasonSelect?.required) reasonSelect.focus();
             else acceptButton.focus();

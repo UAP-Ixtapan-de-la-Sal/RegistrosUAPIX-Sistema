@@ -35,7 +35,7 @@
     {% include 'inicio/partials/footer.html' %}
 
     {% include 'inicio/partials/confirmacion_dialog.html' %}
-    <script src="{% static 'inicio/js/confirmaciones.js' %}?v=20261204-selector-motivo"></script>
+    <script src="{% static 'inicio/js/confirmaciones.js' %}?v=20261210-cancelar-confirmacion"></script>
 
     <!-- Scripts de Interacción del Menú -->
     <script>
@@ -114,19 +114,22 @@
                 (form.method.toLowerCase() !== 'post' && !form.hasAttribute('data-confirm-submit'))
             ) return;
 
+            if (form.dataset.confirmPending === 'true') {
+                event.preventDefault();
+                return;
+            }
+            const confirmado = form.dataset.confirmAccepted === 'true';
+            delete form.dataset.confirmAccepted;
+
             if (window.validarHorasSala && !window.validarHorasSala(form)) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 return;
             }
 
-            if (form.dataset.confirmAccepted === 'true') {
-                delete form.dataset.confirmAccepted;
-                return;
-            }
+            if (confirmado) return;
 
             event.preventDefault();
-            if (form.dataset.confirmPending === 'true') return;
 
             const submitter = event.submitter;
             const submitLabel = (submitter?.textContent || submitter?.value || '')
@@ -140,13 +143,18 @@
                 title: form.dataset.confirmTitle || (isDelete ? 'Confirmar eliminación' : 'Confirmar registro'),
                 acceptText: form.dataset.confirmAcceptText || (isDelete ? 'Eliminar' : 'Confirmar'),
                 danger: isDelete,
+                cancelFocus: form.hasAttribute('data-confirm-cancel-focus') ? submitter : null,
             }).then((accepted) => {
                 delete form.dataset.confirmPending;
                 if (!accepted || !form.isConnected) return;
 
                 form.dataset.confirmAccepted = 'true';
-                if (submitter && submitter.form === form) form.requestSubmit(submitter);
-                else form.requestSubmit();
+                try {
+                    if (submitter && submitter.form === form) form.requestSubmit(submitter);
+                    else form.requestSubmit();
+                } finally {
+                    delete form.dataset.confirmAccepted;
+                }
             }).catch((error) => {
                 delete form.dataset.confirmPending;
                 console.error('No se pudo mostrar la confirmación del formulario.', error);
@@ -180,7 +188,7 @@
             });
         }, true);
     </script>
-    <script src="{% static 'inicio/js/sala_calendar_picker.js' %}?v=20261123-date-ranges"></script>
+    <script src="{% static 'inicio/js/sala_calendar_picker.js' %}?v=20261210-fechas-clase"></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

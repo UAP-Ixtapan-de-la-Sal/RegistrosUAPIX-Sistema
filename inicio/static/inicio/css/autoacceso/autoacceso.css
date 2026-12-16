@@ -1229,6 +1229,17 @@
     font-size: 0.9rem;
     font-weight: 700;
 }
+@supports (appearance: base-select) {
+    select:is(#pc, #aaDocEquipo, #aaAlEquipo),
+    select:is(#pc, #aaDocEquipo, #aaAlEquipo)::picker(select) {
+        appearance: base-select;
+    }
+
+    select:is(#pc, #aaDocEquipo, #aaAlEquipo)::picker(select) {
+        scrollbar-width: none;
+    }
+}
+
 #aaEntrada .sala-form-control {
     width: 100%;
     min-height: 46px;

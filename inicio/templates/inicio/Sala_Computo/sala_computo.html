@@ -6,9 +6,13 @@
 {% block body_class %}sala-computo-body{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261204-historial-uso-barra-oculta">
-<script src="{% static 'inicio/js/sala_time_picker.js' %}?v=20261127-reloj-estilo" defer></script>
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros.css' %}?v=20261203-bitacora-selector-modal">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261215-encabezados-agenda">
+<script src="{% static 'inicio/js/sala_time_picker.js' %}?v=20261215-agenda-unificada" defer></script>
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros.css' %}?v=20261215-visita">
+<script src="{% static 'inicio/js/sala_class_picker.js' %}?v=20261215-agenda-unificada"></script>
+<script src="{% static 'inicio/js/sala_class_validation.js' %}?v=20261215-cuenta7"></script>
+<script src="{% static 'inicio/js/sala_class_tooltips.js' %}?v=20261215-validacion-lista" defer></script>
+<script src="{% static 'inicio/js/sala_scheduled_attendance_preview.js' %}?v=20261215-tarjetas"></script>
 {% include 'inicio/Sala_Computo/toast_assets.html' %}
 <link rel="stylesheet" href="{% static 'inicio/vendor/flatpickr/flatpickr.min.css' %}">
 <script src="{% static 'inicio/vendor/flatpickr/flatpickr.min.js' %}" defer></script>
@@ -18,6 +22,9 @@
 {% endblock %}
 
 {% block content %}
+<template id="editorListaAutoservicio">
+    {% include 'inicio/Sala_Computo/dialogo_lista_clase.html' with prefijo="autoservicio-" only %}
+</template>
 <section class="sala-computo-page">
     <header class="sala-computo-heading">
         <div>
@@ -97,7 +104,7 @@
                         <i class="fa-solid fa-screwdriver-wrench"></i>
                     </span>
                     <div>
-                        <h3>Incidencias y reportes</h3>
+                        <h3>Bitacora de Fallas </h3>
                         <p>Registra observaciones y fallas de equipos.</p>
                     </div>
                 </button>
@@ -107,7 +114,7 @@
                         <i class="fa-solid fa-clock-rotate-left"></i>
                     </span>
                     <div>
-                        <h3>Historial y bitácora</h3>
+                        <h3>Historial de Uso </h3>
                         <p>Consulta las sesiones y actividades del día.</p>
                     </div>
                 </button>
@@ -414,13 +421,14 @@
                 </div>
             </div>
 
-            <div id="agendarClaseView" class="sala-form-view sala-view-hidden">
-                {% include 'inicio/sala_computo/agendar_clase.html' %}
-            </div>
-            <div id="agendarEventoView" class="sala-form-view sala-view-hidden">
-                {% include 'inicio/sala_computo/agendar_evento.html' %}
-            </div>
         </section>
+
+        <div id="agendarClaseView" class="sala-form-view sala-view-hidden">
+            {% include 'inicio/sala_computo/agendar_clase.html' %}
+        </div>
+        <div id="agendarEventoView" class="sala-form-view sala-view-hidden">
+            {% include 'inicio/sala_computo/agendar_evento.html' %}
+        </div>
     </div>
 </section>
 
@@ -1011,7 +1019,16 @@
         }
     })();
 
+    function recordarVistaAgendarClase(activa) {
+        const estado = { ...history.state };
+        if (activa) estado.salaAgendarClase = true;
+        else if (estado.salaAgendarClase) delete estado.salaAgendarClase;
+        else return;
+        history.replaceState(estado, '');
+    }
+
     function seleccionarTipoAgendamiento(tipo) {
+        recordarVistaAgendarClase(tipo === 'clase');
         document.body.classList.toggle('sala-class-form-active', tipo === 'clase');
         document.body.classList.add('sala-schedule-form-active');
         document.getElementById('salaActivityPicker').classList.add('sala-view-hidden');
@@ -1022,16 +1039,20 @@
     }
 
     function volverASeleccionAgendar() {
-        document.body.classList.remove('sala-class-form-active');
-        document.body.classList.remove('sala-schedule-form-active');
-        document.getElementById('agendarClaseView').classList.add('sala-view-hidden');
-        document.getElementById('agendarEventoView').classList.add('sala-view-hidden');
-        document.getElementById('salaActivityPicker').classList.remove('sala-view-hidden');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        document.getElementById('scheduleTitle').focus();
+        function mostrarSelector() {
+            recordarVistaAgendarClase(false);
+            mostrarSelectorAgendar();
+        }
+
+        if (document.body.classList.contains('sala-class-form-active')) {
+            window.protegerSalidaAgendarClase(mostrarSelector);
+            return;
+        }
+        mostrarSelector();
     }
 
-    const vistaAgendamientoActiva = '{{ active_schedule_view|escapejs }}';
+    const vistaAgendamientoActiva = '{{ active_schedule_view|escapejs }}' ||
+        (history.state?.salaAgendarClase ? 'clase' : '');
     if (vistaAgendamientoActiva) {
         mostrarSelectorAgendar();
         seleccionarTipoAgendamiento(vistaAgendamientoActiva);
@@ -1039,6 +1060,11 @@
 </script>
 <script>
     window.validarHorasSala = function(form) {
+        if (form.hasAttribute('data-class-roster-empty')) {
+            delete form.dataset.confirmAccepted;
+            form.querySelector('[data-roster-card-warning]').focus();
+            return false;
+        }
         const claseForm = form.querySelector('input[name="categoria"][value="clase"]');
         const eventoForm = form.querySelector('input[name="categoria"][value="evento"]');
         form.querySelectorAll('[data-date-error], [data-time-error]').forEach(function(error) {
@@ -1062,20 +1088,10 @@
             return false;
         }
 
-        if (claseForm) {
-            const fechaInicioInput = form.querySelector('input[name="fecha"]');
-            const fechaFinInput = form.querySelector('input[name="fecha_fin_repeticion"]');
-            const fechaInicio = fechaInicioInput.value ? new Date(fechaInicioInput.value + 'T00:00:00') : null;
-            const fechaFin = fechaFinInput.value ? new Date(fechaFinInput.value + 'T00:00:00') : null;
-            const hoy = new Date();
-            hoy.setHours(0, 0, 0, 0);
-
-            if (!fechaInicio) return mostrarErrorFecha(fechaInicioInput, 'Selecciona la fecha de inicio.');
-            if (fechaInicio < hoy) return mostrarErrorFecha(fechaInicioInput, 'La fecha de inicio no puede ser anterior a hoy.');
-            if (!fechaFin) return mostrarErrorFecha(fechaFinInput, 'Selecciona la fecha final.');
-            if (fechaFin < hoy) return mostrarErrorFecha(fechaFinInput, 'La fecha final no puede ser anterior a hoy.');
-            if (fechaFin < fechaInicio) {
-                return mostrarErrorFecha(fechaFinInput, 'La fecha final debe ser igual o posterior a la fecha inicial.');
+        const erroresClase = claseForm ? erroresProgramacionClase(form, { recurrencia: true, revisarDias: false }) : null;
+        if (erroresClase) {
+            for (const nombre of ['fecha', 'fecha_fin_repeticion']) {
+                if (erroresClase.has(nombre)) return mostrarErrorFecha(form.elements[nombre], erroresClase.get(nombre));
             }
         } else if (eventoForm) {
             const fechaInput = form.querySelector('input[name="fecha"]');
@@ -1107,7 +1123,8 @@
         const horaInicioInput = form.querySelector('input[name="hora_inicio"]');
         const horaFinInput = form.querySelector('input[name="hora_fin"]');
         if ((claseForm || eventoForm) && horaInicioInput && horaFinInput) {
-            if (horaFinInput.value <= horaInicioInput.value) {
+            const horaTerminoInvalida = erroresClase?.has('hora_fin') ?? (horaFinInput.value <= horaInicioInput.value);
+            if (horaTerminoInvalida) {
                 const picker = horaFinInput.closest('[data-time-picker]');
                 const field = picker.closest('.sala-form-field');
                 const error = field.querySelector('[data-time-error]');
