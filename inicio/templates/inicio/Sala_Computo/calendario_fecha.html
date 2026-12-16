@@ -1,0 +1,16 @@
+<label class="sala-form-label" for="{{ trigger_id }}">{{ titulo }}</label>
+<button id="{{ trigger_id }}" class="sala-date-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" data-date-trigger>
+    <span data-date-label>Selecciona una fecha</span>
+    <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+</button>
+<div class="sala-calendar-popover" role="dialog" aria-label="Seleccionar fecha" hidden>
+    <div class="sala-calendar-heading">
+        <button class="sala-calendar-nav" type="button" aria-label="Mes anterior" data-calendar-prev><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+        <strong data-calendar-title></strong>
+        <button class="sala-calendar-nav" type="button" aria-label="Mes siguiente" data-calendar-next><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+    </div>
+    <div class="sala-calendar-weekdays" aria-hidden="true">
+        <span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>
+    </div>
+    <div class="sala-calendar-days" data-calendar-days></div>
+</div>

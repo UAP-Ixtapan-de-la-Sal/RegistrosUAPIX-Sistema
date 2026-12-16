@@ -2105,7 +2105,7 @@ body.sala-subview-active .sala-form-panel--class .sala-form-heading {
 
 .sala-history-field { gap: 5px; }
 .sala-history-field > span:not(.sala-sr-only) { font-size: 0.76rem; }
-#incidenciasView :is(#incidentEquipmentLabel, #incidentDetectionMomentLabel, label[for="incidentDescription"] > span) {
+#incidenciasView :is(#incidentEquipmentLabel, label[for="incidentDescription"] > span) {
     font-size: calc(0.76rem + 1px);
 }
 
@@ -2500,11 +2500,11 @@ body:has(#incidenciasView:not(.sala-view-hidden)) .sala-computo-page,
     scrollbar-gutter: auto;
 }
 
-:is(html:has(#incidenciasView:not(.sala-view-hidden)), #incidenciasView *, #incidentHistoryDateRange-panel, #incidentDateRange-panel, #incidentEquipment-options, #incidentDetectionMoment-options) {
+:is(html:has(#incidenciasView:not(.sala-view-hidden)), #incidenciasView *, #incidentHistoryDateRange-panel, #incidentDateRange-panel, #incidentEquipment-options) {
     scrollbar-width: none;
 }
 
-:is(html:has(#incidenciasView:not(.sala-view-hidden)), #incidenciasView *, #incidentHistoryDateRange-panel, #incidentDateRange-panel, #incidentEquipment-options, #incidentDetectionMoment-options)::-webkit-scrollbar {
+:is(html:has(#incidenciasView:not(.sala-view-hidden)), #incidenciasView *, #incidentHistoryDateRange-panel, #incidentDateRange-panel, #incidentEquipment-options)::-webkit-scrollbar {
     display: none;
 }
 
@@ -2968,65 +2968,6 @@ body:has(#incidenciasView:not(.sala-view-hidden) #incidentCapture:not([hidden]))
     margin: 8px 0;
 }
 
-#incidentAudit .sala-incident-audit-header {
-    display: flex;
-    align-items: start;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 6px 14px;
-    margin-bottom: 12px;
-}
-
-#incidentAudit .sala-incident-audit-header .sala-incident-intro {
-    margin-bottom: 0;
-}
-
-#incidentAudit .sala-incident-audit-folio {
-    display: grid;
-    gap: 2px;
-    margin: 0;
-    padding: 5px 10px;
-    border-radius: 8px;
-    background: var(--bitacora-sage);
-    font-size: 0.8rem;
-}
-
-.sala-incident-timeline {
-    display: grid;
-    gap: 12px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.sala-incident-timeline li {
-    --timeline-ink: #365a3e;
-    --timeline-tint: #e4eee1;
-    position: relative;
-    display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
-    gap: 10px;
-}
-
-.sala-incident-timeline .sala-incident-timeline-delete {
-    --timeline-ink: #92352d;
-    --timeline-tint: #f8e2de;
-}
-
-.sala-incident-timeline .sala-incident-timeline-edit {
-    --timeline-ink: #785622;
-    --timeline-tint: #f5ead2;
-}
-
-.sala-incident-timeline li:not(:last-child)::before {
-    position: absolute;
-    inset: 26px auto -15px 15px;
-    width: 2px;
-    background: var(--bitacora-border);
-    content: '';
-}
-
-.sala-incident-timeline li > i,
 .sala-incident-dialog-header > i {
     position: relative;
     display: grid;
@@ -3036,76 +2977,6 @@ body:has(#incidenciasView:not(.sala-view-hidden) #incidentCapture:not([hidden]))
     border-radius: 50%;
     background: var(--bitacora-sage);
     color: var(--bitacora-dark);
-}
-
-.sala-incident-timeline li > i {
-    color: var(--timeline-ink);
-    background: var(--timeline-tint);
-}
-
-.sala-incident-timeline article {
-    padding: 10px 12px;
-    border: 1px solid var(--bitacora-border);
-    border-radius: 9px;
-    background: var(--bitacora-light);
-}
-
-.sala-incident-timeline h3,
-.sala-incident-timeline p,
-.sala-incident-timeline dd {
-    margin: 0;
-}
-
-.sala-incident-timeline h3 {
-    color: var(--timeline-ink);
-    font-size: 0.96rem;
-}
-
-.sala-incident-timeline p,
-.sala-incident-timeline dl {
-    font-size: 0.82rem;
-}
-
-.sala-incident-timeline p {
-    margin-top: 4px;
-}
-
-.sala-incident-timeline h4 {
-    margin: 10px 0 0;
-    color: var(--timeline-ink);
-    font-size: 0.86rem;
-}
-
-.sala-incident-timeline-comparison {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    gap: 8px;
-    margin: 6px 0 0;
-}
-
-.sala-incident-timeline-comparison::before {
-    grid-area: 1 / 2;
-    align-self: center;
-    color: var(--timeline-ink);
-    content: "→";
-}
-
-.sala-incident-timeline-comparison > div {
-    grid-row: 1;
-    padding: 7px 9px;
-    border: 1px solid var(--bitacora-border);
-    border-radius: 6px;
-    background: #fff;
-    overflow-wrap: anywhere;
-}
-
-.sala-incident-timeline-comparison > :last-child {
-    grid-column: 3;
-    background: var(--timeline-tint);
-}
-
-.sala-incident-timeline dt {
-    font-weight: 700;
 }
 
 .sala-incident-dialog-header {
@@ -3341,16 +3212,15 @@ body:has(#incidenciasView:not(.sala-view-hidden) #incidentCapture:not([hidden]))
         padding: 2px 0 10px;
     }
 
-    [data-dialog-details] > :is(:nth-child(2), :nth-child(6), :nth-child(7), :nth-child(8), :nth-child(9), :nth-child(10)) {
+    [data-dialog-details] > :is(:nth-child(2), :nth-child(6)) {
         padding-block: 8px;
         border-top: 1px solid var(--bitacora-border);
     }
 
     [data-dialog-details] > :nth-child(2) { grid-area: 3 / 1; }
-    [data-dialog-details] > :nth-child(7) { grid-area: 3 / 2; }
-    [data-dialog-details] > :nth-child(6) { grid-area: 4 / 1; }
+    [data-dialog-details] > :nth-child(6) { grid-area: 3 / 2; }
 
-    [data-dialog-details] > :is(:nth-child(2), :nth-child(3), :nth-child(6), :nth-child(7)) dt::before {
+    [data-dialog-details] > :is(:nth-child(2), :nth-child(3), :nth-child(6)) dt::before {
         margin-inline-end: 6px;
         color: #9b7028;
         font: var(--fa-font-solid);
@@ -3358,11 +3228,10 @@ body:has(#incidenciasView:not(.sala-view-hidden) #incidentCapture:not([hidden]))
 
     [data-dialog-details] > :nth-child(2) dt::before { content: "\f133"; }
     [data-dialog-details] > :nth-child(3) dt::before { content: "\f108"; }
-    [data-dialog-details] > :nth-child(6) dt::before { content: "\f017"; }
-    [data-dialog-details] > :nth-child(7) dt::before { content: "\f007"; }
+    [data-dialog-details] > :nth-child(6) dt::before { content: "\f007"; }
 
     [data-dialog-details] > :nth-child(5) {
-        grid-area: 5 / 1 / auto / -1;
+        grid-area: 4 / 1 / auto / -1;
         margin-bottom: 8px;
         padding: 11px 12px;
         border-inline-start: 3px solid var(--bitacora-gold);
@@ -3370,9 +3239,6 @@ body:has(#incidenciasView:not(.sala-view-hidden) #incidentCapture:not([hidden]))
         background: #eef2eb;
     }
 
-    [data-dialog-details] > :nth-child(8) { grid-area: 6 / 1; }
-    [data-dialog-details] > :nth-child(9) { grid-area: 6 / 2; }
-    [data-dialog-details] > :nth-child(10) { grid-area: 7 / 1 / auto / -1; }
 
     .sala-incident-toolbar {
         justify-content: space-between;
@@ -3605,77 +3471,22 @@ body:has(#incidenciasView:not(.sala-view-hidden) #incidentCapture:not([hidden]))
         content: "Información del registro";
     }
 
-    [data-dialog-details] > :is(:nth-child(2), :nth-child(6), :nth-child(7)) {
+    [data-dialog-details] > :is(:nth-child(2), :nth-child(6)) {
         grid-column: 1;
         padding: 9px 0 3px;
         border-top: 0;
     }
 
     [data-dialog-details] > :nth-child(2) { grid-row: 4; }
-    [data-dialog-details] > :nth-child(7) { grid-row: 5; }
-    [data-dialog-details] > :nth-child(6) { grid-row: 6; }
-    [data-dialog-details] > :is(:nth-child(8), :nth-child(9)) { grid-row: 8; }
-    [data-dialog-details] > :nth-child(10) { grid-row: 9; }
+    [data-dialog-details] > :nth-child(6) { grid-row: 5; }
 
-    [data-dialog-details]:has(> :nth-child(8))::after {
-        grid-area: 7 / 1 / auto / -1;
-        margin-top: 14px;
-        padding: 10px 12px 9px;
-        border-top: 3px solid #b53d32;
-        border-radius: 6px 6px 0 0;
-        background: #fbe4e0;
-        color: #171a17;
-        font-size: 0.95rem;
-        font-weight: 700;
-        content: "Información de eliminación";
-    }
-
-    [data-dialog-details]:has(> :nth-child(8)) > :first-child::before {
-        display: inline-block;
-        margin-bottom: 5px;
-        padding: 3px 9px;
-        border-radius: 999px;
-        background: #a23830;
-        color: #fff;
-        font-size: 0.75rem;
-        font-weight: 700;
-        content: "En papelera";
-    }
-
-    [data-dialog-details]:has(> :nth-child(8)) {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-
-        &::before,
-        > :is(:nth-child(2), :nth-child(3), :nth-child(4), :nth-child(6), :nth-child(7)) {
-            grid-column: 1 / 4;
-        }
-
-        > :is(:nth-child(1), :nth-child(5)) {
-            grid-column: 4 / -1;
-        }
-
-        > :is(:nth-child(8), :nth-child(9), :nth-child(10)) {
-            grid-row: 8;
-            grid-column-end: span 2;
-        }
-
-        > :nth-child(8) { grid-column-start: 1; }
-        > :nth-child(9) { grid-column-start: 3; }
-        > :nth-child(10) { grid-column-start: 5; }
-
-        > :is(:nth-child(8), :nth-child(9), :nth-child(10)) dt {
-            color: #171a17;
-            font-weight: 700;
-        }
-    }
-
-    [data-dialog-details] > :is(:nth-child(2), :nth-child(6), :nth-child(7)) dd {
+    [data-dialog-details] > :is(:nth-child(2), :nth-child(6)) dd {
         margin: 3px 0 0;
         font-weight: 700;
     }
 
     [data-dialog-details] > :nth-child(5) {
-        grid-area: 3 / 2 / 7;
+        grid-area: 3 / 2 / 6;
         display: flex;
         flex-direction: column;
         margin: 0;
@@ -3719,24 +3530,15 @@ body:has(#incidenciasView:not(.sala-view-hidden) #incidentCapture:not([hidden]))
             grid-column: 1 / -1;
         }
 
-        [data-dialog-details] > :is(:nth-child(2), :nth-child(6), :nth-child(7)) {
+        [data-dialog-details] > :is(:nth-child(2), :nth-child(6)) {
             grid-column: 1 / -1;
         }
 
         [data-dialog-details] > :nth-child(5) {
-            grid-area: 7 / 1 / auto / -1;
+            grid-area: 6 / 1 / auto / -1;
             margin-top: 8px;
             padding-inline-start: 0;
             border-inline-start: 0;
-        }
-
-        [data-dialog-details]:has(> :nth-child(8))::after { grid-row: 8; }
-        [data-dialog-details]:has(> :nth-child(8)) > :is(:nth-child(8), :nth-child(9), :nth-child(10)) { grid-row: 9; }
-        [data-dialog-details]:has(> :nth-child(8)) {
-            &::before,
-            > :is(:nth-child(2), :nth-child(5), :nth-child(6), :nth-child(7)) {
-                grid-column: 1 / -1;
-            }
         }
     }
 
@@ -3763,11 +3565,7 @@ body:has(#incidenciasView:not(.sala-view-hidden) #incidentCapture:not([hidden]))
         --incident-picker-height: 184px;
     }
 
-    #incidentDialog select[name="momento"] {
-        --incident-picker-height: 160px;
-    }
-
-    :is(.app-confirm-dialog.is-danger .app-confirm-reason select, #incidentDialog select[name="momento"])::picker(select) {
+    .app-confirm-dialog.is-danger .app-confirm-reason select::picker(select) {
         position-area: block-end;
         position-try-fallbacks: none;
         box-sizing: border-box;
@@ -3779,12 +3577,12 @@ body:has(#incidenciasView:not(.sala-view-hidden) #incidentCapture:not([hidden]))
         scrollbar-width: none;
     }
 
-    :is(.app-confirm-dialog.is-danger .app-confirm-reason select, #incidentDialog select[name="momento"]):open {
+    .app-confirm-dialog.is-danger .app-confirm-reason select:open {
         margin-bottom: clamp(64px, calc(100dvh - 460px), calc(var(--incident-picker-height) + 5px));
     }
 
     @media (max-height: 650px) {
-        :is(.app-confirm-dialog.is-danger:has(.app-confirm-reason select:open), #incidentDialog:has(select[name="momento"]:open)) {
+        .app-confirm-dialog.is-danger:has(.app-confirm-reason select:open) {
             margin-block-start: 8px;
         }
     }
@@ -5262,22 +5060,11 @@ body.sala-class-form-active .sala-form-panel--class .sala-form-submit:not(.sala-
 
 .sala-incident-report-fields {
     display: grid;
-    grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
-    align-items: start;
-    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
 }
 
-@media (max-width: 600px) {
-    .sala-incident-report-fields {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .sala-incident-report-fields > :first-child {
-        width: min(100%, 16rem);
-    }
-}
-
-.sala-computo-body .sala-history-field .sala-history-select-trigger {
+.sala-computo-body .sala-history-field .sala-history-select-trigger,
+#incidentDateRange {
     box-sizing: border-box;
     height: 44px;
     min-height: 44px;
@@ -5285,7 +5072,8 @@ body.sala-class-form-active .sala-form-panel--class .sala-form-submit:not(.sala-
     font-size: 0.88rem;
 }
 
-.sala-computo-body .sala-history-select-trigger > i {
+.sala-computo-body .sala-history-select-trigger > i,
+#incidentDateRange > i {
     width: 28px;
     height: 28px;
     flex: 0 0 28px;
