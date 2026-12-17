@@ -8,7 +8,7 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261216-calendario">
 <script src="{% static 'inicio/js/sala_time_picker.js' %}?v=20261215-agenda-unificada" defer></script>
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros.css' %}?v=20261215-visita">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros.css' %}?v=20261216-navegacion">
 <script src="{% static 'inicio/js/sala_class_picker.js' %}?v=20261215-agenda-unificada"></script>
 <script src="{% static 'inicio/js/sala_class_validation.js' %}?v=20261215-cuenta7"></script>
 <script src="{% static 'inicio/js/sala_class_tooltips.js' %}?v=20261215-validacion-lista" defer></script>
@@ -456,15 +456,41 @@
     }
 
     function mostrarRegistros() {
+        try {
+            sessionStorage.setItem('sala.autoservicio', '1');
+        } catch {
+            window.salaToast('error', 'Habilita el almacenamiento de la pestaña para iniciar el autoservicio.');
+            return;
+        }
+        if (!history.state?.salaRegistros) {
+            history.pushState({ ...history.state, salaRegistros: {} }, '');
+        }
         document.body.classList.add('sala-subview-active', 'sala-registros-active');
         document.getElementById('mainOperatorDashboard').classList.add('sala-view-hidden');
         document.getElementById('registrosView').classList.remove('sala-view-hidden');
         document.getElementById('salaKioskButton').setAttribute('aria-expanded', 'true');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         document.querySelector('[data-operation-menu]').focus({ preventScroll: true });
+        document.getElementById('registrosView').dispatchEvent(new Event('abrir-registros'));
+        document.documentElement.hidden = false;
     }
 
+    window.addEventListener('popstate', () => {
+        if (!document.body.classList.contains('sala-registros-active')) return;
+        if (!history.state?.salaRegistros) {
+            history.pushState({ ...history.state, salaRegistros: {} }, '');
+            document.getElementById('registrosView').dispatchEvent(new Event('recordar-registros'));
+        }
+        if (!document.querySelector('dialog[open]')) {
+            window.salaToast('info', 'Para volver al panel, pulsa Salir e ingresa tu contraseña.');
+        }
+    });
+
     function regresarDeRegistros() {
+        if (sessionStorage.getItem('sala.autoservicio') === '1') return;
+        const estado = { ...history.state };
+        delete estado.salaRegistros;
+        history.replaceState(estado, '');
         document.body.classList.remove('sala-subview-active', 'sala-registros-active');
         document.getElementById('registrosView').classList.add('sala-view-hidden');
         document.getElementById('mainOperatorDashboard').classList.remove('sala-view-hidden');
@@ -1039,7 +1065,9 @@
 
     const vistaAgendamientoActiva = '{{ active_schedule_view|escapejs }}' ||
         (history.state?.salaAgendarClase ? 'clase' : '');
-    if (vistaAgendamientoActiva) {
+    if (document.documentElement.hidden && sessionStorage.getItem('sala.autoservicio') === '1') {
+        mostrarRegistros();
+    } else if (vistaAgendamientoActiva) {
         mostrarSelectorAgendar();
         seleccionarTipoAgendamiento(vistaAgendamientoActiva);
     }

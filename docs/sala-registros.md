@@ -13,7 +13,7 @@ Revisión del 16 de diciembre de 2026. Alcance del autoservicio de Sala de Cómp
 | Salida | Consulta de una entrada de hoy por cuenta o folio. Cierre por identificador | Devolver actividades de una misma persona, distinguir homónimos y cerrar solo la selección |
 | Cierre automático | Comando de Django para clases y eventos | Verificar programación y ejecución real en el servidor |
 
-**Bloqueo de autoservicio.** La interfaz ya no muestra ni solicita folios. Los campos de visitante externo están deshabilitados y remiten al encargado. Mientras falte la búsqueda por nombre, el visitante no puede registrar por sí mismo una salida anticipada. Verificar también qué herramienta tiene el encargado para localizar y cerrar la entrada.
+**Salida de visitante externo.** La interfaz ya no muestra ni solicita folios. Permite escribir nombre y apellidos y habilita la búsqueda cuando ambos son válidos. Mientras falte la consulta por nombre, el visitante debe acudir al encargado para una salida anticipada. Verificar qué herramienta tiene el encargado para localizar y cerrar la entrada. Ver [recarga, navegación y bloqueo del autoservicio](autoservicio_recarga_y_navegacion.md).
 
 ## 2. Servicios actuales que deben conservarse
 

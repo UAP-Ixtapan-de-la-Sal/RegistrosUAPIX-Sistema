@@ -6147,13 +6147,6 @@ body.sala-subview-active .sala-time-popover .sala-time-apply:hover {
     font-weight: 700;
 }
 
-.sala-agenda-series-sessions {
-    padding: 8px;
-    display: grid;
-    gap: 7px;
-    border-top: 1px solid #e5ede5;
-}
-
 .sala-agenda-series-actions {
     display: flex;
     align-items: center;
@@ -6181,10 +6174,6 @@ body.sala-subview-active .sala-time-popover .sala-time-apply:hover {
     border-radius: 8px;
     background: #eff5ef;
     color: #49634d;
-}
-
-.sala-agenda-session-pagination {
-    padding: 7px 10px 10px;
 }
 
 .sala-agenda-pagination {
@@ -6220,16 +6209,6 @@ body.sala-subview-active .sala-time-popover .sala-time-apply:hover {
 
 .sala-agenda-page [hidden] {
     display: none !important;
-}
-
-.sala-agenda-series-session {
-    padding: 11px 12px;
-    border-radius: 9px;
-    background: #fff;
-}
-
-.sala-agenda-series-session + .sala-agenda-series-session {
-    border-top: 1px solid #edf2ed;
 }
 
 .sala-agenda-edit-form {
@@ -6948,9 +6927,7 @@ body.sala-subview-active .sala-time-popover .sala-time-apply:hover {
 }
 
 .sala-agenda-pagination [data-page-next],
-.sala-agenda-pagination [data-page-previous],
-.sala-agenda-pagination [data-session-previous],
-.sala-agenda-pagination [data-session-next] {
+.sala-agenda-pagination [data-page-previous] {
     width: 36px;
     min-width: 36px;
     height: 36px;
@@ -6965,18 +6942,14 @@ body.sala-subview-active .sala-time-popover .sala-time-apply:hover {
 }
 
 .sala-agenda-pagination [data-page-next]:not(:disabled):hover,
-.sala-agenda-pagination [data-page-previous]:not(:disabled):hover,
-.sala-agenda-pagination [data-session-previous]:not(:disabled):hover,
-.sala-agenda-pagination [data-session-next]:not(:disabled):hover {
+.sala-agenda-pagination [data-page-previous]:not(:disabled):hover {
     transform: translateX(3px);
     background: #405a44;
     box-shadow: 0 4px 10px rgba(62, 80, 64, 0.2);
 }
 
 .sala-agenda-pagination [data-page-next]:not(:disabled) i,
-.sala-agenda-pagination [data-page-previous]:not(:disabled) i,
-.sala-agenda-pagination [data-session-previous]:not(:disabled) i,
-.sala-agenda-pagination [data-session-next]:not(:disabled) i {
+.sala-agenda-pagination [data-page-previous]:not(:disabled) i {
     animation: sala-agenda-forward 1.4s ease-in-out infinite;
 }
 
@@ -6985,8 +6958,7 @@ body.sala-subview-active .sala-time-popover .sala-time-apply:hover {
     50% { transform: translateX(3px); }
 }
 
-.sala-agenda-pagination [data-page-previous]:not(:disabled) i,
-.sala-agenda-pagination [data-session-previous]:not(:disabled) i {
+.sala-agenda-pagination [data-page-previous]:not(:disabled) i {
     animation-name: sala-agenda-backward;
 }
 
@@ -6997,9 +6969,7 @@ body.sala-subview-active .sala-time-popover .sala-time-apply:hover {
 
 @media (prefers-reduced-motion: reduce) {
     .sala-agenda-pagination [data-page-next] i,
-    .sala-agenda-pagination [data-page-previous] i,
-    .sala-agenda-pagination [data-session-previous] i,
-    .sala-agenda-pagination [data-session-next] i {
+    .sala-agenda-pagination [data-page-previous] i {
         animation: none;
     }
 }
@@ -8312,51 +8282,394 @@ html:has(.sala-roster-dialog[open]) {
 }
 
 .sala-agenda-series-dialog-header {
-    min-height: 58px;
-    padding: 12px 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    border-bottom: 1px solid #e3ebe3;
-    background: #f5f8f4;
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 34px;
+    column-gap: 12px;
+    padding: 9px 14px 0;
+    background: var(--color-green-hover);
+    color: var(--card-bg);
+    overflow-wrap: anywhere;
+    max-height: 36dvh;
+    overflow: auto;
+    scrollbar-width: none;
 }
 
-.sala-agenda-series-dialog-header h3 {
-    margin: 0;
-    color: #405a44;
-    font-size: 1rem;
+.sala-agenda-series-dialog-header > div {
+    display: contents;
+}
+
+.sala-agenda-series-dialog-header::before,
+.sala-agenda-series-sessions h4::before {
+    content: "\f073";
+    font: var(--fa-font-solid);
+}
+
+.sala-agenda-series-dialog-header::before {
+    grid-area: 1 / 1 / 3 / 2;
+    color: var(--color-gold);
+    display: grid;
+    place-items: center;
+    align-self: center;
+    font-size: 1.35rem;
 }
 
 .sala-agenda-series-dialog-close {
     width: 34px;
     height: 34px;
-    flex: 0 0 34px;
-    border: 1px solid #d7e2d7;
+    grid-area: 1 / 3 / 3 / 4;
+    border: 1px solid var(--color-gold);
     border-radius: 50%;
-    background: #fff;
-    color: #49634d;
+    background: transparent;
+    color: inherit;
     cursor: pointer;
 }
 
-.sala-agenda-series-dialog .sala-agenda-series-sessions {
-    max-height: calc(min(82dvh, 760px) - 60px);
-    padding: 12px;
-    overflow-y: auto;
-    border: 0;
+body:has(.sala-agenda-series-dialog[open]) {
+    overflow: hidden;
 }
 
-.sala-agenda-series-dialog .sala-agenda-session-pagination [data-session-previous] {
-    width: 36px;
-    min-width: 36px;
-    height: 36px;
-    padding: 0;
-    display: inline-grid;
-    place-items: center;
-    border: 1px solid #527b57;
-    border-radius: 50%;
-    background: #527b57;
-    color: #fff;
+.sala-agenda-series-dialog[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    max-height: min(92dvh, 760px);
+    box-sizing: border-box;
+}
+
+.sala-agenda-series-kicker {
+    grid-column: 2;
+}
+
+.sala-agenda-series-kicker,
+.sala-agenda-series-info dt {
+    display: block;
+    color: inherit;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .07em;
+    line-height: 1.3;
+}
+
+.sala-agenda-series-dialog-header h3 {
+    margin: 2px 0 0;
+    grid-column: 2;
+    color: var(--card-bg);
+    font-size: clamp(1rem, 2vw, 1.18rem);
+    line-height: 1.2;
+}
+
+.sala-agenda-series-info {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-column: 1 / -1;
+    margin: 6px -14px 0;
+    padding: 5px 12px 0;
+    border-top: 2px solid var(--color-gold);
+    background: var(--card-bg);
+    color: var(--color-green-hover);
+    font-size: .84rem;
+    line-height: 1.25;
+}
+
+.sala-agenda-series-info > div {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    column-gap: 10px;
+    padding: 5px 12px;
+    background: #edf3ec;
+    border-radius: 9px 0 0 9px;
+}
+
+.sala-agenda-series-info > div + div {
+    border-left: 1px solid var(--color-gold);
+    border-radius: 0 9px 9px 0;
+}
+
+.sala-agenda-series-info > div::before {
+    content: "\f0c0";
+    grid-row: 1 / 3;
+    align-self: center;
+    font: var(--fa-font-solid);
+    font-size: 1.1rem;
+    color: var(--color-green);
+}
+
+.sala-agenda-series-info > div + div::before {
+    content: "\f51c";
+}
+
+.sala-agenda-series-info dt {
+    color: var(--color-green);
+    text-transform: uppercase;
+}
+
+.sala-agenda-series-info dd {
+    margin: 1px 0 0;
+    font-weight: 600;
+}
+
+.sala-agenda-series-info small {
+    display: block;
+    color: var(--color-green);
+    font-size: .76rem;
+    font-weight: 400;
+}
+
+@media (max-width: 540px) {
+    .sala-agenda-series-dialog-header {
+        grid-template-columns: 34px minmax(0, 1fr) 34px;
+        padding: 6px 10px 0;
+        column-gap: 8px;
+    }
+
+    .sala-agenda-series-dialog-header::before {
+        font-size: 1.15rem;
+    }
+
+    .sala-agenda-series-info {
+        margin-inline: -10px;
+        padding: 4px 6px 0;
+        font-size: .78rem;
+    }
+
+    .sala-agenda-series-info > div {
+        padding: 4px 6px;
+        column-gap: 5px;
+    }
+
+    .sala-agenda-series-info > div::before {
+        grid-row: 1;
+        font-size: .85rem;
+    }
+
+    .sala-agenda-series-info dd {
+        grid-column: 1 / -1;
+    }
+
+    .sala-agenda-series-info small {
+        font-size: .72rem;
+    }
+}
+
+.sala-agenda-series-sessions {
+    min-height: 0;
+    padding-inline: 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+}
+
+.sala-agenda-series-sessions::-webkit-scrollbar {
+    display: none;
+}
+
+.sala-agenda-series-sessions [data-month]:not(:has([data-class-schedule-item]:not([hidden]))) {
+    display: none;
+}
+
+.sala-agenda-series-sessions [data-month] {
+    padding-top: 10px;
+}
+
+.sala-agenda-series-sessions h4 {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 18px;
+    background: var(--color-green);
+    border-radius: 9px;
+    color: var(--card-bg);
+    font-weight: 700;
+    font-size: 1.05rem;
+    text-transform: uppercase;
+    line-height: 1.35;
+}
+
+.sala-agenda-series-sessions h4::before {
+    color: var(--color-gold);
+    font: var(--fa-font-regular);
+    font-size: 1.25rem;
+}
+
+.sala-agenda-series-dialog .sala-agenda-series-sessions .sala-agenda-series-session:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: 0;
+    margin: 6px 0 0;
+    padding: 5px 8px 5px clamp(6px, 1.4vw, 14px);
+    gap: 8px;
+    border: 1px solid #fff;
+    border-radius: 12px;
+    background-color: #fff;
+    transition: background-color 200ms ease, border-color 200ms ease;
+}
+
+.sala-agenda-series-dialog .sala-agenda-series-sessions .sala-agenda-series-session:hover {
+    background-color: #eaf4e9;
+    border-color: #65a76a;
+}
+
+.sala-agenda-series-dialog .sala-agenda-series-sessions .sala-agenda-series-session .sala-agenda-item-main {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 11px;
+}
+
+.sala-agenda-series-sessions .sala-agenda-item-main > :is(.sala-agenda-type, h3, p:first-of-type) {
+    display: none;
+}
+
+.sala-agenda-series-session .sala-agenda-item-main .sala-agenda-session-day {
+    grid-area: 1 / 1 / 3 / 2;
+    position: relative;
+    transition: background-color 200ms ease;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    width: 3.6rem;
+    padding: 4px 0;
+    background: #e4eee3;
+    border-radius: 9px;
+    color: #21452c;
+    font-size: .75rem;
+    font-weight: 700;
+    line-height: 1.1;
+    text-transform: uppercase;
+}
+
+.sala-agenda-session-day::after {
+    content: "";
+    position: absolute;
+    left: calc(100% + 11px);
+    inset-block: 5px;
+    border-left: 1px solid var(--color-gold);
+}
+
+.sala-agenda-series-session:hover .sala-agenda-item-main .sala-agenda-session-day {
+    background-color: #d9ead9;
+}
+
+.sala-agenda-session-day strong {
+    font-size: 1.45rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.sala-agenda-series-dialog .sala-agenda-series-sessions .sala-agenda-series-session .sala-agenda-item-main > p {
+    grid-column: 2;
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: #202437;
+    font-size: .82rem;
+    line-height: 1.35;
+    padding-left: clamp(8px, 2vw, 19px);
+}
+
+.sala-agenda-series-session .sala-agenda-item-main p i {
+    color: #254b30;
+    width: 1.1em;
+    margin-right: .55em;
+    text-align: center;
+}
+
+@media (max-width: 540px) {
+    .sala-agenda-series-dialog .sala-agenda-series-sessions .sala-agenda-series-session .sala-agenda-item-main {
+        column-gap: 5px;
+    }
+
+    .sala-agenda-series-session .sala-agenda-item-main .sala-agenda-session-day {
+        width: 2.5rem;
+    }
+
+    .sala-agenda-session-day::after {
+        left: calc(100% + 5px);
+    }
+
+    .sala-agenda-series-dialog .sala-agenda-series-sessions .sala-agenda-series-session .sala-agenda-item-main > p {
+        padding-left: 5px;
+    }
+}
+
+.sala-agenda-series-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 16px;
+    margin: 14px 0 0;
+    background: var(--color-green-hover);
+    color: var(--card-bg);
+    border-top: 1px solid var(--color-gold);
+    font-size: .82rem;
+}
+
+.sala-agenda-series-footer span {
+    color: var(--card-bg);
+    text-align: right;
+    font-size: .78rem;
+}
+
+.sala-agenda-series-footer strong {
+    font-size: .94rem;
+}
+
+.sala-agenda-series-footer strong::before,
+.sala-agenda-series-footer span::before {
+    font: var(--fa-font-solid);
+    color: var(--color-gold);
+    margin-right: .6em;
+}
+
+.sala-agenda-series-footer strong::before {
+    content: "\f5fd";
+}
+
+.sala-agenda-series-footer span::before {
+    content: "\f078";
+}
+
+.sala-agenda-series-session .sala-agenda-actions :is(.sala-agenda-edit, .sala-agenda-delete) {
+    border-radius: 10px;
+    border-color: #a7bfaa;
+    color: #193e25;
+    background-color: #f8fbf8;
+    box-shadow: 0 1px 2px #17331c18;
+    padding-inline: clamp(7px, 1.25vw, 13px);
+}
+
+.sala-agenda-series-session .sala-agenda-actions .sala-agenda-delete {
+    border-color: #ef9393;
+    color: #a40808;
+    background-color: #fff6f6;
+}
+
+.sala-agenda-series-session .sala-agenda-actions .sala-agenda-edit:hover {
+    background-color: #e2efe3;
+}
+
+.sala-agenda-series-session .sala-agenda-actions .sala-agenda-delete:hover {
+    background-color: #ffe5e5;
+}
+
+.sala-agenda-series-dialog .sala-agenda-series-session .sala-agenda-actions {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    flex-wrap: nowrap;
+    gap: 9px;
+}
+
+@media (max-width: 660px) {
+    .sala-agenda-series-dialog .sala-agenda-series-session .sala-agenda-actions {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+    }
+
+    .sala-agenda-series-session .sala-agenda-actions .sala-agenda-delete {
+        width: 100%;
+    }
 }
 
 @media (min-width: 1200px) {
@@ -11371,6 +11684,15 @@ body.sala-edit-class-body .sala-edit-booking-panel.sala-form-panel--class .sala-
     scrollbar-gutter: stable;
     scrollbar-width: thin;
     scrollbar-color: #527a57 transparent;
+}
+
+.sala-agenda-list-view .sala-agenda-list[data-agenda-list="recurrentes"][tabindex="0"] {
+    scrollbar-gutter: auto;
+    scrollbar-width: none;
+}
+
+.sala-agenda-list-view .sala-agenda-list[data-agenda-list="recurrentes"]::-webkit-scrollbar {
+    display: none;
 }
 
 body.sala-agenda-body {

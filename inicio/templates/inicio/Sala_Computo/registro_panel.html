@@ -34,16 +34,7 @@
             </section>
 
             <section class="registros-operation-view" data-operation-view="entrada" hidden aria-labelledby="entrada-title">
-                <div class="registros-entry-actions">
-                    <button class="sala-back-btn" type="button" data-back-menu>
-                        <i class="fa-solid fa-house" aria-hidden="true"></i>
-                        <span>Inicio</span><span class="registros-visit-action">Volver al menú</span>
-                    </button>
-                    <button class="registros-view-back" type="button" data-change-entry-type>
-                        <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
-                        <span>Cambiar motivo de entrada</span><span class="registros-visit-action">Cambiar tipo de ingreso</span>
-                    </button>
-                </div>
+                {% include 'inicio/Sala_Computo/navegacion_registro.html' with mostrar_cambio=True only %}
                 <header class="registros-panel-heading registros-entry-heading">
                     <div>
                         <p class="sala-computo-eyebrow">NUEVO ACCESO</p>
@@ -434,11 +425,7 @@
             </section>
 
             <section class="registros-operation-view" data-operation-view="salida" hidden aria-labelledby="salida-title">
-                <div class="registros-entry-actions">
-                    <button class="sala-back-btn" type="button" data-back-menu>
-                        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Regresar
-                    </button>
-                </div>
+                {% include 'inicio/Sala_Computo/navegacion_registro.html' with mostrar_cambio=False only %}
                 <div class="registros-visit-intro">
                     <h2 id="salida-title"><span><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i></span> Registro de salida</h2>
                     <p>Identifícate para consultar tu actividad en curso y registrar tu salida</p>
@@ -461,8 +448,8 @@
                                 </div>
                             </div>
                             <div data-exit-external hidden>
-                                <label class="sala-form-field">Nombre(s)<input class="sala-form-control" placeholder="Nombre(s)" disabled></label>
-                                <label class="sala-form-field">Apellidos<input class="sala-form-control" placeholder="Apellidos" disabled></label>
+                                <label class="sala-form-field">Nombre(s)<input class="sala-form-control" placeholder="Nombre(s)" aria-describedby="exitNotice" required disabled></label>
+                                <label class="sala-form-field">Apellidos<input class="sala-form-control" placeholder="Apellidos" aria-describedby="exitNotice" required disabled></label>
                             </div>
                             <button class="sala-form-submit" type="submit" disabled>
                                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Buscar registros
@@ -554,7 +541,7 @@
 
         exitPasswordToggle.addEventListener('click', () => setExitPasswordVisible(exitPassword.type === 'password'));
 
-        document.querySelector('[data-open-kiosk-exit]').addEventListener('click', () => exitDialog.showModal());
+        navigateFromEntry(document.querySelector('[data-open-kiosk-exit]'), () => exitDialog.showModal());
         exitForm.querySelector('[data-close-kiosk-exit]').addEventListener('click', () => exitDialog.close());
         exitDialog.addEventListener('close', () => {
             exitRequest?.abort();
@@ -577,7 +564,9 @@
                 const result = await response.json();
                 if (signal.aborted || !exitDialog.open) return;
                 if (response.ok && result.autorizado) {
+                    sessionStorage.removeItem('sala.autoservicio');
                     exitDialog.close();
+                    showOperationMenu();
                     regresarDeRegistros();
                     return;
                 }
@@ -1378,11 +1367,27 @@
             }
         });
 
+        function rememberOperation() {
+            const operation = [...operationViews].find(view => !view.hidden)?.dataset.operationView;
+            const view = { operation };
+            if (operation === 'salida') view.mode = exitSearchForm.elements.mode.value;
+            if (operation === 'entrada') {
+                view.type = selectedType;
+                if (selectedType === 'Clase') {
+                    view.manual = !scheduledMode.checked;
+                    view.tab = classTab;
+                }
+            }
+            history.replaceState({ ...history.state, salaRegistros: view }, '');
+        }
+
         function showOperation(operation) {
+            if (operation === 'salida') resetExitResults();
             operationMenu.hidden = true;
             operationViews.forEach(function (view) {
                 view.hidden = view.dataset.operationView !== operation;
             });
+            rememberOperation();
         }
 
         function clearRoster() {
@@ -1458,6 +1463,7 @@
                 view.hidden = true;
             });
             operationMenu.focus();
+            rememberOperation();
         }
 
         document.querySelectorAll('[data-open-operation]').forEach(function (button) {
@@ -1472,6 +1478,7 @@
         }
 
         function hasPendingChanges() {
+            if (!exitSearchForm.closest('[data-operation-view]').hidden) return exitDraftPending();
             if (selectedType === 'Clase') {
                 if (!scheduledAttendance.hidden) return registroIndividual.hayCambios();
                 return !searchSection.hidden && manualDraftPending();
@@ -1487,6 +1494,7 @@
 
         function confirmDiscard() {
             return window.confirmarAccion('Se perderán los cambios que aún no has guardado.', {
+                cancelText: 'Seguir editando',
                 title: '¿Descartar cambios?', acceptText: 'Descartar cambios', danger: true, warningIcon: true,
             });
         }
@@ -1512,6 +1520,7 @@
         navigateFromEntry(changeEntryType, () => {
             const previousType = selectedType;
             resetEntry();
+            rememberOperation();
             typeButtons.find((button) => button.dataset.registroType === previousType)?.focus();
         });
 
@@ -1531,6 +1540,7 @@
                 section.hidden = section.dataset.registroFields !== type;
             });
             if (type === 'Clase') updateAgendaMode();
+            rememberOperation();
             const heading = entryHeadings.find((element) => element.dataset.entryHeading === type);
             if (heading) {
                 heading.closest('[data-entry-intro]').hidden = false;
@@ -1558,6 +1568,7 @@
             scheduledStatus.textContent = '';
             classOptionsVersion += 1;
             if (isScheduled && selectedType === 'Clase') loadClassOptions();
+            if (selectedType === 'Clase') rememberOperation();
         }
         agendaModes.forEach(function (radio) {
             radio.addEventListener('change', async function () {
@@ -1810,6 +1821,7 @@
 
         classTabs.forEach((button) => button.addEventListener('click', function () {
             classTab = button.dataset.classTab;
+            rememberOperation();
             renderScheduledClasses();
         }));
 
@@ -2033,8 +2045,13 @@
             }
         });
 
+        function mayusculasSinAcentos(texto) {
+            return texto.toLocaleUpperCase('es-MX').normalize('NFD')
+                .replace(/N\u0303/g, 'Ñ').replace(/\p{M}/gu, '').normalize('NFC');
+        }
+
         function normalizarNombreAsistente(texto) {
-            return texto.normalize('NFC').replace(/[^\p{L} ]/gu, '').toLocaleUpperCase('es-MX');
+            return mayusculasSinAcentos(texto).replace(/[^\p{L} ]/gu, '');
         }
 
         function filtrarNombreAsistente(evento) {
@@ -2056,8 +2073,8 @@
 
         document.querySelector('[data-register-event]').addEventListener('click', async function () {
             const version = entryVersion;
-            const nombre = document.querySelector('[data-event-first-name]').value.trim();
-            const apellidos = document.querySelector('[data-event-last-name]').value.trim();
+            const nombre = normalizarNombreAsistente(document.querySelector('[data-event-first-name]').value).trim();
+            const apellidos = normalizarNombreAsistente(document.querySelector('[data-event-last-name]').value).trim();
             const eventos = Array.from(eventOptions.querySelectorAll(':checked'), (input) => input.value);
             if (!nombre || !apellidos || !eventos.length) {
                 window.salaToast('warning', 'Completa nombre, apellidos y selecciona al menos un evento.');
@@ -2092,6 +2109,53 @@
 
         const exitSearchForm = document.querySelector('[data-exit-search-form]');
         const exitAccount = exitSearchForm.elements.account;
+        const exitNames = [...exitSearchForm.querySelectorAll('[data-exit-external] input')];
+        const externalHelp = 'La búsqueda por nombre aún no está disponible. Para salir antes de que termine el taller, acude al encargado.';
+
+        function exitDraftPending() {
+            return [exitAccount, ...exitNames].some(field => field.value.trim());
+        }
+
+        window.addEventListener('beforeunload', event => {
+            if (!hasPendingChanges()) return;
+            event.preventDefault();
+            event.returnValue = '';
+        });
+
+        function validateExitNames() {
+            const invalid = exitNames.some(field => /[^\p{L} ]/u.test(field.value));
+            const missing = exitNames.find(field => !field.value.trim());
+            exitSearch.disabled = invalid || Boolean(missing);
+            if (invalid) {
+                mostrarAvisoListaClase(exitNotice, 'Elimina los números y símbolos. Solo se permiten letras y espacios.', 'error');
+            } else if (missing) {
+                mostrarAvisoListaClase(exitNotice, missing === exitNames[0] ? 'Escribe tu nombre.' : 'Escribe tus apellidos.', 'error');
+            } else {
+                mostrarAvisoListaClase(exitNotice, '');
+            }
+            return !exitSearch.disabled;
+        }
+
+        function validateExitName(event) {
+            if (event.isComposing) {
+                exitSearch.disabled = true;
+                return;
+            }
+            const field = event.currentTarget;
+            const name = mayusculasSinAcentos(field.value);
+            if (name !== field.value) {
+                const cursor = mayusculasSinAcentos(field.value.slice(0, field.selectionStart)).length;
+                field.value = name;
+                field.setSelectionRange(cursor, cursor);
+            }
+            if (event.type === 'blur') field.value = field.value.trim().replace(/ +/g, ' ');
+            field.setAttribute('aria-invalid', String(!field.value.trim() || /[^\p{L} ]/u.test(field.value)));
+            validateExitNames();
+        }
+
+        exitNames.forEach(field => {
+            for (const type of ['input', 'compositionend', 'blur']) field.addEventListener(type, validateExitName);
+        });
         const exitSearch = exitSearchForm.querySelector('[type="submit"]');
         const exitSubmitButton = exitSearchForm.querySelector('[data-register-exit]');
         const exitNotice = document.getElementById('exitNotice');
@@ -2116,21 +2180,34 @@
             exitSearchForm.querySelector('[data-exit-student]').hidden = external;
             exitSearchForm.querySelector('[data-exit-external]').hidden = !external;
             exitAccount.disabled = external;
+            exitNames.forEach(field => {
+                field.disabled = !external;
+                field.removeAttribute('aria-invalid');
+            });
             exitResults.hidden = true;
             exitPerson.textContent = '';
             exitCards.replaceChildren();
             exitSubmitButton.disabled = true;
             exitIndicator.dataset.state = external ? 'help' : 'pending';
-            mostrarAvisoListaClase(exitNotice, external
-                ? 'La búsqueda por nombre aún no está disponible. Para salir antes de que termine el taller, acude al encargado.'
-                : '');
+            mostrarAvisoListaClase(exitNotice, '');
             validateExitAccount(!external);
         }
 
         exitSearchForm.querySelectorAll('[name="mode"]').forEach(option => {
-            option.addEventListener('change', () => {
+            option.addEventListener('change', async () => {
+                if (exitDraftPending()) {
+                    const previous = exitSearchForm.querySelector(exitAccount.disabled ? '[value="external"]' : '[value="student"]');
+                    previous.checked = true;
+                    if (!await confirmDiscard()) {
+                        previous.focus();
+                        return;
+                    }
+                    option.checked = true;
+                }
                 exitAccount.value = '';
+                exitNames.forEach(field => { field.value = ''; });
                 resetExitResults();
+                rememberOperation();
             });
         });
 
@@ -2202,7 +2279,11 @@
 
         exitSearchForm.addEventListener('submit', async event => {
             event.preventDefault();
-            if (exitSearch.disabled || exitAccount.disabled) return;
+            if (exitSearch.disabled) return;
+            if (exitAccount.disabled) {
+                if (validateExitNames()) mostrarAvisoListaClase(exitNotice, externalHelp);
+                return;
+            }
             resetExitResults();
             if (exitSearch.disabled) return;
             const version = exitLookupVersion;
@@ -2258,6 +2339,25 @@
                     exitSearch.disabled = false;
                     updateExitSelection();
                 }
+            }
+        });
+
+        document.getElementById('registrosView').addEventListener('recordar-registros', rememberOperation);
+        document.getElementById('registrosView').addEventListener('abrir-registros', () => {
+            const saved = history.state?.salaRegistros;
+            if (saved?.operation === 'salida') {
+                exitSearchForm.reset();
+                exitSearchForm.elements.mode.value = saved.mode === 'external' ? 'external' : 'student';
+                showOperation('salida');
+            } else if (saved?.operation === 'entrada') {
+                showOperation('entrada');
+                if (saved.type === 'Clase') {
+                    classTab = saved.tab === 'upcoming' ? 'upcoming' : 'active';
+                    agendaModes.forEach(radio => { radio.checked = radio.value === (saved.manual ? 'no' : 'si'); });
+                }
+                if (typeButtons.some(button => button.dataset.registroType === saved.type)) setType(saved.type);
+            } else {
+                rememberOperation();
             }
         });
 

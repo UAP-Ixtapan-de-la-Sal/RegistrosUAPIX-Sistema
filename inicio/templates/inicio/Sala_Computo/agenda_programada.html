@@ -4,7 +4,7 @@
 {% block title %}Agenda programada | Sala de Cómputo{% endblock %}
 {% block body_class %}sala-computo-body sala-agenda-body{% endblock %}
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261214-selector-hora">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261216-fechas">
 {% include 'inicio/Sala_Computo/toast_assets.html' %}
 {% endblock %}
 
@@ -138,8 +138,8 @@
                 <div class="sala-agenda-item-main">
                     <span class="sala-agenda-type sala-agenda-type-single"><i class="fa-solid fa-book-open" aria-hidden="true"></i><span>Clase regular<small>Una sesión</small></span></span>
                     <h3>{{ clase.materia }}</h3>
-                    <p>{{ clase.grupo }} · {{ clase.docente }}</p>
-                    <p class="sala-agenda-datetime"><i class="fa-regular fa-calendar" aria-hidden="true"></i> {{ clase.fecha|date:'l d \d\e F \d\e Y' }} · {{ clase.hora_inicio|time:'g:i a' }}–{{ clase.hora_fin|time:'g:i a' }}</p>
+                    <p data-group="{{ clase.grupo }}" data-teacher="{{ clase.docente.nombre }} {{ clase.docente.apellidos }}" data-employee="{{ clase.docente.matricula|default:'S/N' }}">{{ clase.grupo }} · {{ clase.docente }}</p>
+                    <p class="sala-agenda-datetime"><i class="fa-regular fa-calendar" aria-hidden="true"></i> <span class="sala-agenda-full-date">{{ clase.fecha|date:'l d \d\e F \d\e Y' }} · </span>{{ clase.hora_inicio|time:'g:i a' }}–{{ clase.hora_fin|time:'g:i a' }}</p>
                     <p class="sala-agenda-roster-count"><i class="fa-solid fa-user-group" aria-hidden="true"></i> Incluidos: <span data-agenda-roster-count>No disponible</span></p>
                 </div>
                 <div class="sala-agenda-actions">
@@ -211,7 +211,6 @@
 <script src="{% static 'inicio/js/sala_class_roster.js' %}?v=20261210-consulta-alumnos"></script>
 <script>
     (function() {
-        const SESSION_PAGE_SIZE = 2;
         const sections = Array.from(document.querySelectorAll('[data-agenda-section]'));
         const rangeFilter = document.querySelector('[data-agenda-range]');
         const anchorInput = document.querySelector('[data-agenda-anchor-date]');
@@ -609,6 +608,7 @@
             return element;
         }
 
+        const monthLabel = new Intl.DateTimeFormat('es-MX', { month: 'long', year: 'numeric' });
         bySchedule.forEach(function(items) {
             items.sort(function(a, b) { return a.dataset.sessionDate.localeCompare(b.dataset.sessionDate); });
             const clusters = [];
@@ -699,24 +699,84 @@
                 dialog.setAttribute('aria-label', 'Fechas de la clase recurrente');
                 const dialogHeader = document.createElement('div');
                 dialogHeader.className = 'sala-agenda-series-dialog-header';
-                dialogHeader.appendChild(makeText('h3', '', 'Fechas de ' + first.querySelector('h3').textContent));
+                const heading = document.createElement('div');
+                heading.appendChild(makeText('span', 'sala-agenda-series-kicker', 'FECHAS DE CLASE'));
+                heading.appendChild(makeText('h3', '', first.querySelector('h3').textContent));
+                if (groupTeacher) {
+                    const info = document.createElement('dl');
+                    info.className = 'sala-agenda-series-info';
+                    const group = document.createElement('div');
+                    group.append(makeText('dt', '', 'Grupo'), makeText('dd', '', groupTeacher.dataset.group));
+                    const teacher = document.createElement('div');
+                    const name = makeText('dd', '', groupTeacher.dataset.teacher);
+                    name.appendChild(makeText('small', '', 'N.º de empleado: ' + groupTeacher.dataset.employee));
+                    teacher.append(makeText('dt', '', 'Docente'), name);
+                    info.append(group, teacher);
+                    heading.appendChild(info);
+                }
+                dialogHeader.appendChild(heading);
                 const closeDialog = document.createElement('button');
                 closeDialog.type = 'button';
                 closeDialog.className = 'sala-agenda-series-dialog-close';
                 closeDialog.setAttribute('aria-label', 'Cerrar fechas');
                 closeDialog.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
                 dialogHeader.appendChild(closeDialog);
-                dialog.appendChild(dialogHeader);
-                dialog.appendChild(sessions);
+                sessions.tabIndex = 0;
+                sessions.setAttribute('role', 'region');
+                sessions.setAttribute('aria-label', 'Sesiones por mes');
+                const content = document.createElement('div');
+                sessions.appendChild(content);
+                let month;
+                cluster.forEach(function(item, index) {
+                    const key = item.dataset.sessionDate.slice(0, 7);
+                    if (!month || month.dataset.month !== key) {
+                        month = document.createElement('section');
+                        month.dataset.month = key;
+                        month.appendChild(makeText('h4', '', monthLabel.format(dates[index])));
+                        content.appendChild(month);
+                    }
+                    item.classList.add('sala-agenda-series-session');
+                    const day = makeText('span', 'sala-agenda-session-day', '');
+                    day.setAttribute('aria-hidden', 'true');
+                    day.append(
+                        makeText('span', '', dates[index].toLocaleDateString('es-MX', { weekday: 'long' }).slice(0, 3)),
+                        makeText('strong', '', dates[index].getDate())
+                    );
+                    item.querySelector('.sala-agenda-item-main').prepend(day);
+                    item.querySelector('.sala-agenda-full-date').classList.add('sala-sr-only');
+                    item.querySelector('.sala-agenda-datetime i').classList.replace('fa-calendar', 'fa-clock');
+                    month.appendChild(item);
+                });
+
+                const footer = document.createElement('div');
+                footer.className = 'sala-agenda-series-footer';
+                const total = makeText('strong', 'sala-agenda-session-total', '');
+                const more = makeText('span', '', 'Desliza para ver más fechas');
+                footer.append(total, more);
+                dialog.append(dialogHeader, sessions, footer);
                 details.appendChild(dialog);
-                const sessionPager = document.createElement('div');
-                sessionPager.className = 'sala-agenda-pagination sala-agenda-session-pagination';
-                sessionPager.dataset.sessionPagination = 'true';
-                sessionPager.innerHTML = '<button type="button" data-session-previous aria-label="Regresar" title="Regresar"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button><span data-session-status></span><button type="button" data-session-next aria-label="Avanzar" title="Avanzar"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>';
+
+                function updateHint() {
+                    more.hidden = sessions.scrollHeight - sessions.clientHeight - sessions.scrollTop <= 1;
+                }
+                function fitSessions() {
+                    if (!dialog.open) return;
+                    // Incluir los encabezados de mes y las acciones que ocupen varias filas.
+                    const fifth = content.querySelectorAll('[data-class-schedule-item]:not([hidden])')[4];
+                    const bottom = (fifth || content).getBoundingClientRect().bottom;
+                    sessions.style.maxHeight = Math.ceil(bottom - content.getBoundingClientRect().top) + 'px';
+                    updateHint();
+                }
+                const sizeObserver = new ResizeObserver(fitSessions);
+                sessions.addEventListener('scroll', updateHint, { passive: true });
                 recurringList.appendChild(details);
                 summary.addEventListener('click', function() {
                     if (!dialog.open) {
                         dialog.showModal();
+                        sessions.scrollTop = 0;
+                        fitSessions();
+                        sizeObserver.observe(content);
+                        sizeObserver.observe(sessions);
                         summary.setAttribute('aria-expanded', 'true');
                         const toggleLabel = summary.querySelector('.sala-agenda-series-toggle');
                         if (toggleLabel) toggleLabel.textContent = 'Fechas abiertas';
@@ -724,26 +784,12 @@
                 });
                 closeDialog.addEventListener('click', function() { dialog.close(); });
                 dialog.addEventListener('close', function() {
+                    sizeObserver.disconnect();
                     summary.setAttribute('aria-expanded', 'false');
                     const toggleLabel = summary.querySelector('.sala-agenda-series-toggle');
                     if (toggleLabel) toggleLabel.textContent = 'Ver fechas';
                 });
                 dialog.addEventListener('click', function(event) { if (event.target === dialog) dialog.close(); });
-                cluster.forEach(function(item) {
-                    item.classList.add('sala-agenda-series-session');
-                    sessions.appendChild(item);
-                });
-                sessions.appendChild(sessionPager);
-                sessionPager.querySelector('[data-session-previous]').addEventListener('click', function() {
-                    const current = Number(details.dataset.sessionPage || 0);
-                    details.dataset.sessionPage = String(Math.max(0, current - 1));
-                    actualizarAgenda(false);
-                });
-                sessionPager.querySelector('[data-session-next]').addEventListener('click', function() {
-                    const current = Number(details.dataset.sessionPage || 0);
-                    details.dataset.sessionPage = String(current + 1);
-                    actualizarAgenda(false);
-                });
             });
         });
 
@@ -759,35 +805,12 @@
             return targetDate >= weekStart && targetDate <= weekEnd;
         }
 
-        function actualizarPaginador(pager, items, pageIndex, pageSize, onPage) {
-            const pageCount = Math.max(1, Math.ceil(items.length / pageSize));
-            const safePage = Math.max(0, Math.min(pageIndex, pageCount - 1));
-            items.forEach(function(item, index) {
-                item.hidden = index < safePage * pageSize || index >= (safePage + 1) * pageSize;
-            });
-            if (!pager) return safePage;
-            pager.hidden = items.length <= pageSize;
-            const status = pager.querySelector('[data-session-status]');
-            const previous = pager.querySelector('[data-session-previous]');
-            const next = pager.querySelector('[data-session-next]');
-            if (status) status.textContent = items.length ? 'Página ' + (safePage + 1) + ' de ' + pageCount : 'Sin resultados';
-            if (previous) previous.disabled = safePage === 0;
-            if (next) next.disabled = safePage >= pageCount - 1;
-            if (next) next.setAttribute('aria-label', 'Avanzar');
-            if (next) next.title = 'Avanzar';
-            if (onPage) onPage(safePage);
-            return safePage;
-        }
-
         function visibleListLimit(section) {
             return section.dataset.agendaSection === 'eventos' ? 3 : 2;
         }
 
-        function actualizarAgenda(resetPages) {
+        function actualizarAgenda(resetScroll) {
             syncCompactOverview();
-            if (resetPages) {
-                document.querySelectorAll('.sala-agenda-series').forEach(function(series) { series.dataset.sessionPage = '0'; });
-            }
             classItems.forEach(function(item) {
                 item.dataset.dateMatches = String(fechaEnRango(item.dataset.sessionDate));
                 item.hidden = item.dataset.dateMatches !== 'true';
@@ -815,9 +838,9 @@
                     summary.textContent = dayNames.map(function(day) { return day[0].toLocaleUpperCase('es-MX') + day.slice(1); }).join(' y ')
                         + ' · ' + countText + ' · ' + dateText;
                 }
-                const pager = series.querySelector('[data-session-pagination]');
-                const page = Number(series.dataset.sessionPage || 0);
-                series.dataset.sessionPage = String(actualizarPaginador(pager, visibleSessions, page, SESSION_PAGE_SIZE));
+                const count = visibleSessions.length;
+                series.querySelector('.sala-agenda-session-total').textContent =
+                    (count === allSessions.length ? '' : count + ' de ') + allSessions.length + ' sesiones';
             });
 
             sections.forEach(function(section) {
@@ -842,7 +865,7 @@
                         list.removeAttribute('tabindex');
                         list.style.removeProperty('--sala-agenda-list-height');
                     }
-                    if (resetPages) list.scrollTop = 0;
+                    if (resetScroll) list.scrollTop = 0;
                 }
                 const count = section.querySelector('.sala-agenda-count');
                 if (count) count.textContent = String(matching.length);

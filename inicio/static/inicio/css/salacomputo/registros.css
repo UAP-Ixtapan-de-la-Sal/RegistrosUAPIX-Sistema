@@ -939,22 +939,10 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
     text-align: center;
 }
 
-.registros-visit-action {
-    display: none;
-}
-
 [data-operation-view="entrada"]:has([data-registro-fields="Visita"]:not([hidden])) {
     > .registros-visit-intro {
         display: flex;
         margin-bottom: clamp(14px, 2vw, 24px);
-    }
-
-    .registros-entry-actions button > span:first-of-type {
-        display: none;
-    }
-
-    .registros-visit-action {
-        display: inline;
     }
 
     > .registros-panel {
@@ -1136,19 +1124,6 @@ body.sala-registros-active > .main-container > .sala-computo-page > .sala-comput
 }
 
 @media (max-width: 540px) {
-    [data-operation-view="entrada"]:has([data-registro-fields="Visita"]:not([hidden])) .registros-entry-actions {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-
-        > button {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            padding: 6px 8px;
-            font-size: .8rem;
-        }
-    }
-
     .registros-visit-search {
         grid-template-columns: minmax(0, 1fr) minmax(0, 44%);
     }
