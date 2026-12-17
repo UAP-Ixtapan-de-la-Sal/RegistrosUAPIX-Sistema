@@ -1,0 +1,6 @@
+<div class="sala-form-field{% if field.errors %} has-error{% endif %}" data-date-picker>
+    {{ field }}
+    {% include 'inicio/Sala_Computo/calendario_fecha.html' with trigger_id=field.id_for_label|add:'-trigger' titulo=titulo only %}
+    <span class="sala-field-error" data-date-error hidden></span>
+    {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
+</div>

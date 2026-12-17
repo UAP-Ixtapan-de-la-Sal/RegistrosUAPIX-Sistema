@@ -1,0 +1,9 @@
+<div class="sala-form-field{% if field.errors %} has-error{% endif %}">
+    <span class="sala-form-label">{{ field.label }}</span>
+    <div class="sala-time-picker" data-time-picker>
+        {{ field }}
+        {% include 'inicio/Sala_Computo/selector_hora.html' with titulo=field.label only %}
+    </div>
+    <span class="sala-field-error" data-time-error hidden>Selecciona una hora.</span>
+    {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
+</div>

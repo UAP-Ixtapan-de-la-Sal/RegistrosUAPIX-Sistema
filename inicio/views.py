@@ -28,7 +28,7 @@ from openpyxl.cell import WriteOnlyCell
 from django.core.paginator import Paginator
 from .models import (
     Asistencia, Carrera, Clase, Equipo, EventoTallerConferencia, Externo, Grupo, BitacoraFalla,
-    Materia, Persona, Registro, UsuarioSistema,
+    Materia, Persona, ProgramacionClase, Registro, UsuarioSistema,
 )
 from openpyxl.drawing.image import Image  # Para insertar imágenes en Excel
 from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, OneCellAnchor
@@ -522,6 +522,9 @@ def sala_computo_view(request):
             for fecha in fechas
         ]
         with transaction.atomic():
+            programacion = ProgramacionClase.objects.create()
+            for clase in clases:
+                clase.programacion = programacion
             Clase.objects.bulk_create(clases)
         messages.success(request, f'Se registraron {len(clases)} fechas de clase.')
         return redirect('sala_computo')
@@ -1039,23 +1042,32 @@ def alumnos_clase_registro_view(request):
 
     equipos = _ordenar_equipos_por_numero(_equipos_disponibles('Sala'))
     return JsonResponse({
-        'alumnos': _alumnos_grupo_sala(clase.grupo_id),
+        'alumnos': _datos_alumnos_sala(_alumnos_asistencia_clase(clase)),
         'equipos': [{'id': equipo.pk, 'nombre': equipo.no_equipo} for equipo in equipos],
     })
 
 
-def _alumnos_grupo_sala(grupo_id):
-    alumnos = Persona.objects.con_perfiles('Alumno').filter(
-        grupo_id=grupo_id,
-    ).order_by('apellidos', 'nombre')
+def _alumnos_asistencia_clase(clase):
+    lista = getattr(clase, 'lista_personalizada', None)
+    alumnos = Persona.objects.con_perfiles('Alumno')
+    if lista is not None:
+        return alumnos.filter(listas_personalizadas_clase=lista)
+    return alumnos.filter(grupo_id=clase.grupo_id)
+
+
+def _datos_alumnos_sala(alumnos):
     return [
         {
             'id': alumno.pk,
             'matricula': alumno.matricula or '',
             'nombre': f'{alumno.nombre} {alumno.apellidos}'.strip(),
         }
-        for alumno in alumnos
+        for alumno in alumnos.order_by('apellidos', 'nombre', 'pk')
     ]
+
+
+def _alumnos_grupo_sala(grupo_id):
+    return _datos_alumnos_sala(Persona.objects.con_perfiles('Alumno').filter(grupo_id=grupo_id))
 
 
 def alumnos_clase_manual_sala_view(request):
@@ -1076,6 +1088,16 @@ def alumnos_clase_manual_sala_view(request):
         return JsonResponse({'error': 'La materia seleccionada no corresponde a la carrera.'}, status=400)
 
     return JsonResponse({'alumnos': _alumnos_grupo_sala(grupo.pk)})
+
+
+def alumnos_grupo_agenda_view(request):
+    if request.method != 'GET':
+        return JsonResponse({'error': 'Método no permitido.'}, status=405)
+    try:
+        grupo_id = _id_formulario(request.GET, 'grupo')
+    except ValidationError:
+        return JsonResponse({'error': 'Selecciona un grupo válido.'}, status=400)
+    return JsonResponse({'alumnos': _alumnos_grupo_sala(grupo_id)})
 
 
 def eventos_registro_view(request):
@@ -1335,19 +1357,17 @@ def registrar_asistencia_view(request):
                     raise ValidationError('Selecciona Asistió o Falta para cada alumno.')
                 marcados[alumno_id] = (estado, item.get('equipo_id') or None)
 
+            alumnos_requeridos = set(_alumnos_asistencia_clase(clase).values_list('pk', flat=True))
             alumnos = {
                 alumno.pk: alumno
                 for alumno in Persona.objects.con_perfiles('Alumno').filter(
-                    Q(grupo_id=clase.grupo_id) | Q(pk__in=marcados.keys()),
+                    pk__in=marcados.keys(),
                 )
             }
             if marcados.keys() - alumnos.keys():
                 raise ValidationError('La lista contiene personas sin perfil de alumno o que ya no existen.')
-            alumnos_del_grupo = {
-                alumno_id for alumno_id, alumno in alumnos.items() if alumno.grupo_id == clase.grupo_id
-            }
-            if alumnos_del_grupo - marcados.keys():
-                raise ValidationError('Registra asistencia o falta para todos los alumnos del grupo.')
+            if alumnos_requeridos - marcados.keys():
+                raise ValidationError('Registra asistencia o falta para todos los alumnos de la lista.')
             if Asistencia.objects.filter(clase=clase).exists():
                 return JsonResponse({'error': 'Ya existe asistencia registrada para esta clase.'}, status=409)
             alumnos_presentes_ids = [

@@ -105,9 +105,6 @@
         hideActions();
         actionButton = button;
         selectedReport = report;
-        actions.querySelector('[data-report-action="edit"]').hidden = Boolean(report.deleted);
-        actions.querySelector('[data-report-action="delete"]').hidden = Boolean(report.deleted);
-        actions.querySelector('[data-report-action="restore"]').hidden = !report.deleted;
         actions.showPopover();
         const anchor = button.getBoundingClientRect();
         actions.style.left = `${Math.max(8, anchor.right - actions.offsetWidth)}px`;
@@ -121,14 +118,8 @@
     const demo = {
         folio: 'DEMO-001', date: '02/12/2026 10:30', equipment: 'PC 05',
         asset: 'BP-DEMO-05', description: 'El monitor no muestra señal.',
-        moment: 'Durante el uso', user: 'Operador de ejemplo', demo: true,
+        user: 'Operador de ejemplo', demo: true,
     };
-    const trashExample = {
-        ...demo, folio: 'DEMO-002', date: '01/12/2026 09:00',
-        description: 'El equipo se reinició inesperadamente.',
-        deleted: '02/12/2026 13:20', removedBy: 'Operador de ejemplo', reason: 'Posible duplicado.',
-    };
-
     function assetFor(report) {
         return report.asset || [...equipmentCatalog.options].find(option =>
             option.value && option.textContent.trim() === report.equipment
@@ -160,7 +151,6 @@
         edit.hidden = !options.edit;
         if (options.edit) {
             exportForm.elements.descripcion.value = options.edit.description;
-            exportForm.elements.momento.value = options.edit.moment || '';
         }
         const confirm = exportForm.querySelector('[value="preview"]');
         confirm.hidden = !options.confirm;
@@ -179,31 +169,22 @@
                 summary[2][1] = `Equipo ${report.equipment.padStart(2, '0')}`;
             }
             const details = [...summary, ['Bien patrimonial', assetFor(report)], ['Descripción de la falla', report.description],
-                ['Momento de detección', report.moment || 'Sin dato'], ['Responsable', report.user]];
-            if (report.deleted) details.push(
-                ['Fecha de eliminación', report.deleted], ['Usuario responsable', report.removedBy], ['Motivo de eliminación', report.reason]
-            );
+                ['Responsable', report.user]];
             showDialog('Detalle del reporte', 'fa-eye', details, {note: demoNote});
         } else if (action === 'edit') {
             showDialog('Editar reporte', 'fa-pen', summary, {
                 note: demoNote, edit: report, confirm: 'Guardar cambios',
             });
-        } else {
-            const deleting = action === 'delete';
+        } else if (action === 'delete') {
             const trigger = actionButton;
             try {
-                const accepted = await window.confirmarAccion(
-                    deleting
-                        ? 'El reporte se guardará en la papelera y podrás recuperarlo posteriormente'
-                        : '',
-                    {
-                        title: deleting ? '¿Eliminar reporte?' : '¿Recuperar reporte?',
-                        acceptText: deleting ? 'Eliminar reporte' : 'Recuperar reporte',
-                        danger: deleting,
-                        details: deleting ? summary.map(([label, value]) => [label, value || '—']) : [],
-                        reasonLabel: deleting ? 'Motivo de eliminación' : '',
-                    }
-                );
+                const accepted = await window.confirmarAccion('Esta acción solo es una vista previa.', {
+                    title: '¿Eliminar reporte?',
+                    acceptText: 'Eliminar reporte',
+                    danger: true,
+                    details: summary.map(([label, value]) => [label, value || '—']),
+                    reasonLabel: 'Motivo de eliminación',
+                });
                 if (accepted) showPreviewNotice();
             } catch {
                 window.salaToast?.('error', 'No fue posible mostrar la confirmación.');
@@ -293,13 +274,11 @@
 
     function renderRow(report) {
         const row = document.createElement('tr');
-        const values = report.deleted
-            ? [report.folio, report.date, report.equipment, report.description, report.deleted, report.removedBy, report.reason]
-            : [report.date, report.equipment, assetFor(report), report.description, report.moment];
+        const values = [report.folio, report.date, report.equipment, assetFor(report), report.description];
         values.forEach((value, index) => {
             const cell = row.insertCell();
             cell.textContent = value || '—';
-            if (index === 3) cell.className = 'sala-incident-description';
+            if (index === 4) cell.className = 'sala-incident-description';
         });
         const button = document.createElement('button');
         button.type = 'button';
@@ -429,7 +408,6 @@
     });
 
     view.querySelector('[data-demo-history-row]').append(renderRow(demo));
-    view.querySelector('[data-demo-trash-row]').append(renderRow(trashExample));
     new MutationObserver(() => {
         if (activePane.id === 'incidentReports') render();
     }).observe(equipmentCatalog, {childList: true});

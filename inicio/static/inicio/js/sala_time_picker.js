@@ -17,6 +17,7 @@
         if (!input || !trigger || !label || !popover) return;
 
         const field = picker.closest('.sala-form-field');
+        const schedule = picker.closest('#agendarClaseView, #agendarEventoView');
         const error = field?.querySelector('[data-time-error]');
 
         input.required = false;
@@ -77,6 +78,7 @@
                 button.setAttribute('aria-expanded', 'true');
                 position();
                 list.scrollTop = Math.max(0, selected.offsetTop - selected.offsetHeight);
+                if (schedule) list.scrollIntoView({ block: 'nearest' });
                 selected.focus({ preventScroll: true });
             });
 
@@ -128,6 +130,7 @@
 
         function position() {
             if (popover.hidden) return;
+            if (schedule) return posicionarDebajoAgenda(trigger, popover);
             const rect = trigger.getBoundingClientRect();
             const popupRect = popover.getBoundingClientRect();
             const listBottom = openList?.list.getBoundingClientRect().bottom ?? popupRect.bottom;
@@ -155,6 +158,7 @@
             popover.hidden = false;
             trigger.setAttribute('aria-expanded', 'true');
             position();
+            if (schedule) popover.scrollIntoView({ block: 'nearest' });
             hours.button.focus();
         });
 
