@@ -10,7 +10,7 @@
         ['[data-manual-teacher-search]', 'Busca al docente por cuenta.'],
         ['[data-review-manual-class]', 'Revisa los datos antes de crear la clase.'],
         ['[data-preview-toggle-add]', 'Busca tu cuenta de siete dígitos.'],
-        ['[data-register-exit]', 'Cierra la sesión y libera el equipo.'],
+        ['[data-register-exit]', 'Cierra solo las actividades seleccionadas.'],
     ];
 
     const tip = document.createElement('div');

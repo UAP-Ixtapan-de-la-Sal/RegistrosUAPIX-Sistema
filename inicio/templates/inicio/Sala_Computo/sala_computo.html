@@ -6,9 +6,9 @@
 {% block body_class %}sala-computo-body{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261215-encabezados-agenda">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261216-calendario">
 <script src="{% static 'inicio/js/sala_time_picker.js' %}?v=20261215-agenda-unificada" defer></script>
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros.css' %}?v=20261215-visita">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros.css' %}?v=20261216-navegacion">
 <script src="{% static 'inicio/js/sala_class_picker.js' %}?v=20261215-agenda-unificada"></script>
 <script src="{% static 'inicio/js/sala_class_validation.js' %}?v=20261215-cuenta7"></script>
 <script src="{% static 'inicio/js/sala_class_tooltips.js' %}?v=20261215-validacion-lista" defer></script>
@@ -18,7 +18,7 @@
 <script src="{% static 'inicio/vendor/flatpickr/flatpickr.min.js' %}" defer></script>
 <script src="{% static 'inicio/vendor/flatpickr/es.js' %}" defer></script>
 <script src="{% static 'inicio/js/date_range_picker.js' %}" defer></script>
-<script src="{% static 'inicio/js/sala_bitacora.js' %}?v=20261204-detalle-papelera" defer></script>
+<script src="{% static 'inicio/js/sala_bitacora.js' %}?v=20261216-bitacora" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -288,7 +288,10 @@
                     <div id="incidentStepBody2" class="sala-incident-step-body" hidden>
                         <p class="sala-incident-history-help">Filtra los registros de esa PC. El historial orienta, pero no confirma quién causó la falla.</p>
                         <div class="sala-incident-search sala-incident-history-search">
-                            {% include 'inicio/date_range_picker.html' with field_class='sala-history-field sala-range-field' picker_id='incidentDateRange' start_id='incidentDateFrom' end_id='incidentDateTo' initial_date=fecha_hoy only %}
+                            <div class="sala-history-field sala-form-field" data-date-picker data-allow-past>
+                                <input type="hidden" id="incidentDateFrom" data-calendar-value value="{{ fecha_hoy }}">
+                                {% include 'inicio/Sala_Computo/calendario_fecha.html' with trigger_id='incidentDateRange' titulo='Fecha de uso' only %}
+                            </div>
                             <div class="sala-history-field">
                                 <span id="incidentModuleLabel">Tipo de registro</span>
                                 <select id="incidentModule" class="sala-form-control" aria-labelledby="incidentModuleLabel" data-sala-select>
@@ -342,15 +345,6 @@
                             <div><span>Fecha y hora de uso</span><strong id="incidentReadonlyTime">—</strong></div>
                         </fieldset>
                         <div class="sala-incident-report-fields">
-                            <div class="sala-history-field">
-                                <span id="incidentDetectionMomentLabel">¿Cuándo se detectó?</span>
-                                <select id="incidentDetectionMoment" name="momento_deteccion" class="sala-form-control" aria-labelledby="incidentDetectionMomentLabel" data-sala-select data-sala-viewport-select required>
-                                    <option value="">Selecciona</option>
-                                    <option value="durante_uso">Durante el uso</option>
-                                    <option value="al_finalizar">Al finalizar el uso</option>
-                                    <option value="despues_actividad">Después del evento o visita</option>
-                                </select>
-                            </div>
                             <label class="sala-history-field" for="incidentDescription">
                                 <span>Descripción</span>
                                 <textarea id="incidentDescription" name="descripcion" class="sala-form-control" rows="3" placeholder="Describe qué falla observó el encargado." required></textarea>
@@ -462,15 +456,41 @@
     }
 
     function mostrarRegistros() {
+        try {
+            sessionStorage.setItem('sala.autoservicio', '1');
+        } catch {
+            window.salaToast('error', 'Habilita el almacenamiento de la pestaña para iniciar el autoservicio.');
+            return;
+        }
+        if (!history.state?.salaRegistros) {
+            history.pushState({ ...history.state, salaRegistros: {} }, '');
+        }
         document.body.classList.add('sala-subview-active', 'sala-registros-active');
         document.getElementById('mainOperatorDashboard').classList.add('sala-view-hidden');
         document.getElementById('registrosView').classList.remove('sala-view-hidden');
         document.getElementById('salaKioskButton').setAttribute('aria-expanded', 'true');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         document.querySelector('[data-operation-menu]').focus({ preventScroll: true });
+        document.getElementById('registrosView').dispatchEvent(new Event('abrir-registros'));
+        document.documentElement.hidden = false;
     }
 
+    window.addEventListener('popstate', () => {
+        if (!document.body.classList.contains('sala-registros-active')) return;
+        if (!history.state?.salaRegistros) {
+            history.pushState({ ...history.state, salaRegistros: {} }, '');
+            document.getElementById('registrosView').dispatchEvent(new Event('recordar-registros'));
+        }
+        if (!document.querySelector('dialog[open]')) {
+            window.salaToast('info', 'Para volver al panel, pulsa Salir e ingresa tu contraseña.');
+        }
+    });
+
     function regresarDeRegistros() {
+        if (sessionStorage.getItem('sala.autoservicio') === '1') return;
+        const estado = { ...history.state };
+        delete estado.salaRegistros;
+        history.replaceState(estado, '');
         document.body.classList.remove('sala-subview-active', 'sala-registros-active');
         document.getElementById('registrosView').classList.add('sala-view-hidden');
         document.getElementById('mainOperatorDashboard').classList.remove('sala-view-hidden');
@@ -748,13 +768,11 @@
     const incidentReadonlyIdentity = document.getElementById('incidentReadonlyIdentity');
     const incidentReadonlyAccount = document.getElementById('incidentReadonlyAccount');
     const incidentReadonlyTime = document.getElementById('incidentReadonlyTime');
-    const incidentDetectionMoment = document.getElementById('incidentDetectionMoment');
     const incidentDescription = document.getElementById('incidentDescription');
     const incidentEquipment = document.getElementById('incidentEquipment');
     const incidentReadonlyEquipment = document.getElementById('incidentReadonlyEquipment');
     const incidentReadonlyAsset = document.getElementById('incidentReadonlyAsset');
     const incidentDateFrom = document.getElementById('incidentDateFrom');
-    const incidentDateTo = document.getElementById('incidentDateTo');
     const incidentHistoryPanel = document.getElementById('incidentHistoryPanel');
     const incidentHistoryStatus = document.getElementById('incidentHistoryStatus');
     const incidentNoHistory = document.getElementById('incidentNoHistory');
@@ -766,7 +784,7 @@
     const incidentStepUnlocked = [true, false, false];
 
     function updateIncidentReportStep() {
-        const isComplete = Boolean(incidentDetectionMoment.value && incidentDescription.value.trim());
+        const isComplete = Boolean(incidentDescription.value.trim());
         incidentStepSummaries[2].textContent = isComplete ? 'Listo para registrar' : 'Completa el reporte';
         incidentSteps[2].classList.toggle('is-complete', isComplete);
     }
@@ -805,8 +823,6 @@
         incidentHistoryPanel.hidden = true;
         incidentContinueUnknown.hidden = true;
         incidentRelatedRecord.value = '';
-        incidentDetectionMoment.value = '';
-        incidentDetectionMoment.dispatchEvent(new Event('input'));
         incidentDescription.value = '';
         incidentSteps[1].classList.remove('is-complete');
         incidentSteps[2].classList.remove('is-complete');
@@ -837,8 +853,7 @@
 
     document.getElementById('incidentLookupButton').addEventListener('click', async () => {
         const selectedEquipment = incidentEquipment.value;
-        const dateFrom = incidentDateFrom.value;
-        const dateTo = incidentDateTo.value;
+        const usageDate = incidentDateFrom.value;
         const selectedType = incidentModule.value;
 
         clearIncidentUser();
@@ -849,8 +864,8 @@
         updateIncidentReportStep();
         activateIncidentStep(2);
         incidentHistoryPanel.hidden = false;
-        if (!selectedEquipment || !dateFrom || !dateTo) {
-            incidentHistoryStatus.textContent = 'Selecciona primero la PC y el rango de fechas para consultar el historial.';
+        if (!selectedEquipment || !usageDate) {
+            incidentHistoryStatus.textContent = 'Selecciona primero la PC y la fecha para consultar el historial.';
             incidentNoHistory.hidden = true;
             incidentContinueUnknown.hidden = true;
             incidentHistoryResults.replaceChildren();
@@ -859,8 +874,8 @@
 
         const url = new URL('{% url "historial_equipo_sala" %}', window.location.origin);
         url.searchParams.set('equipo_id', selectedEquipment);
-        url.searchParams.set('fecha_desde', dateFrom);
-        url.searchParams.set('fecha_hasta', dateTo);
+        url.searchParams.set('fecha_desde', usageDate);
+        url.searchParams.set('fecha_hasta', usageDate);
         if (selectedType) url.searchParams.set('tipo', selectedType);
         incidentHistoryStatus.textContent = 'Consultando el historial...';
         incidentNoHistory.hidden = true;
@@ -945,10 +960,8 @@
         });
     });
 
-    [incidentDetectionMoment, incidentDescription].forEach((field) => {
-        field.addEventListener('input', updateIncidentReportStep);
-        field.addEventListener('change', updateIncidentReportStep);
-    });
+    incidentDescription.addEventListener('input', updateIncidentReportStep);
+    incidentDescription.addEventListener('change', updateIncidentReportStep);
 
     incidentForm.addEventListener('submit', async (event) => {
         if (event.defaultPrevented) return;
@@ -974,7 +987,6 @@
             incidentForm.reset();
             incidentEquipment.dispatchEvent(new Event('input'));
             incidentModule.dispatchEvent(new Event('input'));
-            incidentDetectionMoment.dispatchEvent(new Event('input'));
             incidentHistoryResults.replaceChildren();
             incidentHistoryPanel.hidden = true;
             incidentReadonlyEquipment.textContent = 'Selecciona una PC arriba';
@@ -1053,7 +1065,9 @@
 
     const vistaAgendamientoActiva = '{{ active_schedule_view|escapejs }}' ||
         (history.state?.salaAgendarClase ? 'clase' : '');
-    if (vistaAgendamientoActiva) {
+    if (document.documentElement.hidden && sessionStorage.getItem('sala.autoservicio') === '1') {
+        mostrarRegistros();
+    } else if (vistaAgendamientoActiva) {
         mostrarSelectorAgendar();
         seleccionarTipoAgendamiento(vistaAgendamientoActiva);
     }

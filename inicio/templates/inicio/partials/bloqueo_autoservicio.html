@@ -1,0 +1,27 @@
+<script>
+    (() => {
+        const sala = "{% url 'sala_computo' %}";
+        function comprobarAutoservicio(event) {
+            let activo;
+            try {
+                activo = sessionStorage.getItem('sala.autoservicio') === '1';
+            } catch {
+                return;
+            }
+            if (location.pathname !== sala) {
+                if (!activo) return;
+                document.documentElement.hidden = true;
+                location.replace(sala);
+                return;
+            }
+            if (event?.persisted && activo !== document.body.classList.contains('sala-registros-active')) {
+                document.documentElement.hidden = true;
+                location.reload();
+            } else if (activo && !event) {
+                document.documentElement.hidden = true;
+            }
+        }
+        comprobarAutoservicio();
+        window.addEventListener('pageshow', comprobarAutoservicio);
+    })();
+</script>
