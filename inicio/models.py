@@ -299,8 +299,11 @@ class Clase(models.Model):
         if self.fecha < fecha_actual:
             raise ValidationError({'fecha': 'Error: No puedes agendar una clase en una fecha pasada.'})
 
-        # Margen de tolerancia de 5 minutos
-        if self.fecha == fecha_actual:
+        if getattr(self, '_captura_manual_sala', False):
+            if self.fecha != fecha_actual or not self.hora_inicio <= timezone.localtime().time() < self.hora_fin:
+                raise ValidationError('La captura manual requiere una clase de hoy que esté en curso.')
+        # El agendado conserva su margen de tolerancia de 5 minutos.
+        elif self.fecha == fecha_actual:
             hora_limite = (timezone.localtime() - timedelta(minutes=5)).time()
             if self.hora_inicio < hora_limite:
                 raise ValidationError({'hora_inicio': 'Error: La hora de inicio ya pasó (fuera del margen de 5 minutos).'})
@@ -308,8 +311,12 @@ class Clase(models.Model):
         if self.hora_fin <= self.hora_inicio:
             raise ValidationError({'hora_fin': 'Error: La hora de fin debe ser después del inicio.'})
 
-    def save(self, *args, **kwargs):
-        self.full_clean()
+    def save(self, *args, captura_manual_sala=False, **kwargs):
+        self._captura_manual_sala = captura_manual_sala
+        try:
+            self.full_clean()
+        finally:
+            del self._captura_manual_sala
         super().save(*args, **kwargs)
 
     def __str__(self):

@@ -15,7 +15,15 @@ from django.views.decorators.http import require_GET, require_POST
 
 from .models import Clase, Persona
 from .services.listas_clase import estado_lista, guardar_lista, sesion_realizada
-from .views import puede_operar_sala
+
+
+def puede_operar_sala(user):
+    return user.is_authenticated and (
+        user.is_superuser or (
+            getattr(user, 'rol', None) == 'operador'
+            and getattr(user, 'mod_sala_computo', False)
+        )
+    )
 
 
 def operador_sala(view):
@@ -70,6 +78,7 @@ def datos_alumno(alumno):
         'matricula': alumno.matricula or '',
         'nombre': f'{alumno.nombre} {alumno.apellidos}'.strip(),
         'grupo': str(alumno.grupo) if alumno.grupo_id else 'Sin grupo',
+        'carrera': str(alumno.carrera) if alumno.carrera_id else 'Sin carrera',
     }
 
 
@@ -129,10 +138,20 @@ def lista_datos_view(request, clase_id):
 @edicion_lista_autorizada
 @require_GET
 def buscar_alumnos_view(request):
+    cuenta = request.GET.get('cuenta')
+    if cuenta is not None:
+        cuenta = cuenta.strip()
+        if not cuenta or not cuenta.isascii() or not cuenta.isdigit():
+            return JsonResponse({'error': 'Ingresa un número de cuenta válido.'}, status=400)
+        alumnos = Persona.objects.con_perfiles('Alumno').select_related('grupo', 'carrera')
+        return JsonResponse({
+            'alumnos': [datos_alumno(alumno) for alumno in alumnos.filter(matricula=cuenta)],
+            'hay_mas': False,
+        })
     consulta = request.GET.get('q', '').strip()
     if len(consulta) < 2:
         return JsonResponse({'alumnos': [], 'hay_mas': False})
-    alumnos = Persona.objects.con_perfiles('Alumno').select_related('grupo')
+    alumnos = Persona.objects.con_perfiles('Alumno').select_related('grupo', 'carrera')
     for termino in consulta.split():
         alumnos = alumnos.filter(
             Q(matricula__icontains=termino)

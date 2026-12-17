@@ -34,7 +34,7 @@ def sesion_realizada(clase):
 
 def estado_lista(clase):
     lista = ListaPersonalizadaClase.objects.filter(clase=clase).first()
-    alumnos = list(alumnos_clase(clase).select_related('grupo'))
+    alumnos = list(alumnos_clase(clase).select_related('grupo', 'carrera'))
     firma = (
         str(clase.programacion_id),
         clase.fecha.isoformat(),
@@ -70,6 +70,27 @@ def escribir_lista(clase, ids):
     return lista
 
 
+def validar_integrantes(ids):
+    """Valida la composición antes de escribir listas o crear una clase manual."""
+    if not isinstance(ids, list) or any(
+        type(pk) is not int or pk <= 0 for pk in ids
+    ):
+        raise ValidationError('Envía identificadores de alumnos válidos.')
+    if not ids:
+        raise ValidationError(
+            'Agrega al menos un alumno con perfil Alumno para guardar la lista.'
+        )
+    if len(ids) != len(set(ids)):
+        raise ValidationError('La lista contiene alumnos duplicados.')
+    alumnos = {
+        alumno.pk: alumno
+        for alumno in Persona.objects.con_perfiles('Alumno').filter(pk__in=ids)
+    }
+    if len(alumnos) != len(ids):
+        raise ValidationError('Solo se permiten personas con perfil Alumno.')
+    return alumnos
+
+
 @transaction.atomic
 def guardar_lista(clase, ids, alcance='sesion', revision=None):
     clase = bloquear_sesion(clase)
@@ -81,20 +102,7 @@ def guardar_lista(clase, ids, alcance='sesion', revision=None):
         raise ValidationError('La lista cambió. Recarga antes de guardar.')
     if alcance not in ('sesion', 'siguientes'):
         raise ValidationError('Selecciona un alcance válido.')
-    if not isinstance(ids, list) or any(
-        type(pk) is not int or pk <= 0 for pk in ids
-    ):
-        raise ValidationError('Envía identificadores de alumnos válidos.')
-    if not ids:
-        raise ValidationError(
-            'Agrega al menos un alumno con perfil Alumno para guardar la lista.'
-        )
-    if len(ids) != len(set(ids)):
-        raise ValidationError('La lista contiene alumnos duplicados.')
-    if Persona.objects.con_perfiles('Alumno').filter(
-        pk__in=ids,
-    ).count() != len(ids):
-        raise ValidationError('Solo se permiten personas con perfil Alumno.')
+    validar_integrantes(ids)
 
     sesiones = [clase]
     if alcance == 'siguientes':

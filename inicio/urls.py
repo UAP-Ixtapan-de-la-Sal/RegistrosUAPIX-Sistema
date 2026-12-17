@@ -44,6 +44,7 @@ urlpatterns = [
     path('sala-computo/equipos-disponibles/', views.equipos_sala_view, name='equipos_sala'),
     path('sala-computo/registrar-entrada/', views.registrar_entrada_view, name='registrar_entrada_sala'),
     path('sala-computo/registrar-asistencia/', views.registrar_asistencia_view, name='registrar_asistencia_sala'),
+    path('sala-computo/registrar-clase-manual/', views.registrar_clase_manual_view, name='registrar_clase_manual_sala'),
     path('sala-computo/buscar-salida/', views.buscar_salida_view, name='buscar_salida_sala'),
     path('sala-computo/registrar-salida/', views.registrar_salida_view, name='registrar_salida_sala'),
     path('sala-computo/historial-equipo/', views.historial_equipo_view, name='historial_equipo_sala'),

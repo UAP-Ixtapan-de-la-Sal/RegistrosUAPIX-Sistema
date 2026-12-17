@@ -3,7 +3,7 @@ from datetime import timedelta
 from django import forms
 from django.core.validators import RegexValidator
 from django.utils import timezone
-from .models import Persona, UsuarioSistema, normalizar_hora
+from .models import Carrera, Grupo, Materia, Persona, UsuarioSistema, normalizar_hora
 
 VALIDAR_NUMERO_CUENTA = RegexValidator(
     regex=r'\A[0-9]+\Z',
@@ -389,6 +389,42 @@ class EditarClaseAgendadaForm(forms.Form):
         if cleaned.get('hora_inicio') and cleaned.get('hora_fin') and cleaned['hora_fin'] <= cleaned['hora_inicio']:
             self.add_error('hora_fin', 'La hora de fin debe ser posterior a la de inicio.')
         return cleaned
+
+
+class RegistroClaseManualForm(forms.Form):
+    numero_cuenta_docente = forms.CharField(max_length=20, validators=[VALIDAR_NUMERO_CUENTA])
+    carrera = forms.ModelChoiceField(queryset=Carrera.objects.all())
+    grupo = forms.ModelChoiceField(queryset=Grupo.objects.all())
+    materia = forms.ModelChoiceField(queryset=Materia.objects.all())
+    fecha = forms.DateField()
+    hora_inicio = forms.TimeField()
+    hora_fin = forms.TimeField()
+
+    clean_numero_cuenta_docente = RegistroClaseForm.clean_numero_cuenta_docente
+
+    def clean(self):
+        datos = super().clean()
+        carrera = datos.get('carrera')
+        docente = datos.get('numero_cuenta_docente')
+        if carrera:
+            for campo in ('grupo', 'materia'):
+                objeto = datos.get(campo)
+                if objeto and objeto.carrera_id != carrera.pk:
+                    self.add_error(campo, 'La selección no corresponde a la carrera.')
+            if docente and docente.carrera_id and docente.carrera_id != carrera.pk:
+                self.add_error('carrera', 'La carrera seleccionada no corresponde al docente.')
+        ahora = timezone.localtime()
+        if datos.get('fecha') and datos['fecha'] != ahora.date():
+            self.add_error('fecha', 'La captura manual corresponde únicamente a una clase de hoy.')
+        inicio = datos.get('hora_inicio')
+        fin = datos.get('hora_fin')
+        if inicio is not None:
+            inicio = datos['hora_inicio'] = normalizar_hora(inicio)
+        if fin is not None:
+            fin = datos['hora_fin'] = normalizar_hora(fin)
+        if inicio and fin and not inicio <= ahora.time() < fin:
+            self.add_error('hora_fin', 'La clase debe haber comenzado y todavía no haber terminado.')
+        return datos
 
 
 class EditarSerieClaseForm(RegistroClaseForm):
