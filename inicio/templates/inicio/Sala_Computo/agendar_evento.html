@@ -4,9 +4,11 @@
         <h1 id="eventoFormTitle" tabindex="-1">Agendar evento</h1>
         <p class="sala-computo-subtitle">Completa los datos del evento y de su ponente.</p>
     </div>
-    <button class="sala-back-btn" type="button" onclick="volverASeleccionAgendar()">
-        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Elegir otra opción
-    </button>
+    <div class="sala-view-heading-actions">
+        <button class="sala-back-btn" type="button" onclick="volverASeleccionAgendar()">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Elegir otra opción
+        </button>
+    </div>
 </header>
 
 <section class="sala-form-panel sala-form-evento sala-form-panel--schedule" aria-labelledby="eventoFormTitle">
@@ -16,84 +18,69 @@
         {% if evento_form.non_field_errors %}
         <div class="sala-form-errors" role="alert">{{ evento_form.non_field_errors }}</div>
         {% endif %}
-        <div class="sala-form-grid">
-            {% for field in evento_form %}
-                {% if field.name == 'fecha' %}
-                <div class="sala-form-field{% if field.errors %} has-error{% endif %}" data-date-picker>
-                    {{ field }}
-                    <label class="sala-form-label" for="{{ field.id_for_label }}-trigger">Fecha</label>
-                    <button id="{{ field.id_for_label }}-trigger" class="sala-date-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" data-date-trigger>
-                        <span data-date-label>Selecciona una fecha</span>
-                        <i class="fa-regular fa-calendar" aria-hidden="true"></i>
-                    </button>
-                    <div class="sala-calendar-popover" role="dialog" aria-label="Seleccionar fecha" hidden>
-                        <div class="sala-calendar-heading">
-                            <button class="sala-calendar-nav" type="button" aria-label="Mes anterior" data-calendar-prev><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
-                            <strong data-calendar-title></strong>
-                            <button class="sala-calendar-nav" type="button" aria-label="Mes siguiente" data-calendar-next><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+        {{ evento_form.persona_id }}
+        <div class="sala-class-panels sala-evento-paneles">
+            <section class="sala-class-panel" aria-labelledby="tituloDatosEvento">
+                <h2 class="sala-class-panel-heading" id="tituloDatosEvento">
+                    <i class="fa-regular fa-calendar" aria-hidden="true"></i> Información del evento
+                </h2>
+                <div class="sala-form-grid">
+                    {% include 'inicio/Sala_Computo/campo_evento.html' with field=evento_form.tipo_evento selector=True only %}
+                    {% include 'inicio/Sala_Computo/campo_evento.html' with field=evento_form.nombre_evento only %}
+                    {% include 'inicio/Sala_Computo/campo_fecha.html' with field=evento_form.fecha titulo='Fecha' only %}
+                    {% include 'inicio/Sala_Computo/campo_horario.html' with field=evento_form.hora_inicio only %}
+                    {% include 'inicio/Sala_Computo/campo_horario.html' with field=evento_form.hora_fin only %}
+                </div>
+            </section>
+            <section class="sala-class-panel" aria-labelledby="tituloDatosPonente">
+                <h2 class="sala-class-panel-heading" id="tituloDatosPonente">
+                    <i class="fa-solid fa-user" aria-hidden="true"></i> Información del ponente
+                </h2>
+                <div class="sala-form-grid">
+                    {% include 'inicio/Sala_Computo/campo_evento.html' with field=evento_form.pertenece_al_plantel selector=True titulo='Tipo de ponente' only %}
+                    {% with field=evento_form.numero_cuenta_ponente %}
+                    <div class="sala-form-field{% if field.errors %} has-error{% endif %}" data-ponente-interno-fields hidden>
+                        {{ field.label_tag }}
+                        <div class="sala-account-search-row">
+                            {{ field }}
+                            <button class="sala-search-teacher-btn" type="button" data-buscar-ponente aria-label="Buscar ponente" title="Buscar ponente">
+                                <svg class="user-search" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="9" cy="7" r="4"/>
+                                    <path d="M2 21v-2a5 5 0 0 1 5-5h3"/>
+                                    <circle cx="16.5" cy="15.5" r="3.5"/>
+                                    <path d="m19 18 3 3"/>
+                                </svg>
+                            </button>
                         </div>
-                        <div class="sala-calendar-weekdays" aria-hidden="true">
-                            <span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>
+                        <span id="ponenteLookupFeedback" class="sala-field-hint" role="status" aria-live="polite">Busca al ponente por su número de cuenta.</span>
+                        {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
+                    </div>
+                    {% endwith %}
+                    {% with field=evento_form.nombre_ponente_interno %}
+                    <div class="sala-form-field sala-ponente-confirmado" data-nombre-ponente-interno-field hidden>
+                        <span class="sala-ponente-avatar" aria-hidden="true">
+                            <i class="fa-solid fa-user-check"></i>
+                        </span>
+                        <div class="sala-ponente-identidad">
+                            <label for="{{ field.id_for_label }}">Ponente encontrado</label>
+                            {{ field }}
+                            <span>Ponente del plantel</span>
+                            {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
                         </div>
-                        <div class="sala-calendar-days" data-calendar-days></div>
+                        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
                     </div>
-                    <span class="sala-field-error" data-date-error hidden></span>
-                    {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
-                </div>
-                {% elif field.is_hidden %}
-                {{ field }}
-                {% elif field.name == 'hora_inicio' or field.name == 'hora_fin' %}
-                <div class="sala-form-field{% if field.errors %} has-error{% endif %}">
-                    <span class="sala-form-label">{{ field.label }}</span>
-                    <div class="sala-time-picker" data-time-picker>
-                        {{ field }}
-                        {% include 'inicio/Sala_Computo/selector_hora.html' with titulo=field.label only %}
+                    {% endwith %}
+                    <div data-ponente-externo-fields hidden>
+                        {% include 'inicio/Sala_Computo/campo_evento.html' with field=evento_form.nombre_ponente_externo titulo='Nombre(s)' only %}
+                        {% include 'inicio/Sala_Computo/campo_evento.html' with field=evento_form.apellidos_ponente_externo titulo='Apellidos' only %}
+                        {% include 'inicio/Sala_Computo/campo_evento.html' with field=evento_form.institucion_ponente_externo titulo='Institución' only %}
                     </div>
-                    <span class="sala-field-error" data-time-error hidden>Selecciona una hora.</span>
-                    {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
                 </div>
-                {% elif field.name == 'numero_cuenta_ponente' %}
-                <div class="sala-form-field" data-ponente-interno-fields hidden>
-                    {{ field.label_tag }}
-                    <div class="sala-account-search-row">
-                        {{ field }}
-                        <button class="sala-search-teacher-btn" type="button" data-buscar-ponente aria-label="Buscar ponente" title="Buscar ponente">
-                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                    <span id="ponenteLookupFeedback" class="sala-field-hint" role="status" aria-live="polite">Busca al ponente por su número de cuenta.</span>
-                    {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
-                </div>
-                {% elif field.name == 'nombre_ponente_interno' %}
-                <div class="sala-form-field" data-nombre-ponente-interno-field hidden>
-                    {{ field.label_tag }}
-                    {{ field }}
-                    {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
-                </div>
-                {% elif field.name == 'nombre_ponente_externo' %}
-                <div class="sala-form-field" data-ponente-externo-fields hidden>
-                    {{ field.label_tag }}
-                    {{ field }}
-                    {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
-                    {{ evento_form.apellidos_ponente_externo.label_tag }}
-                    {{ evento_form.apellidos_ponente_externo }}
-                    {% for error in evento_form.apellidos_ponente_externo.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
-                    {{ evento_form.institucion_ponente_externo.label_tag }}
-                    {{ evento_form.institucion_ponente_externo }}
-                    {% for error in evento_form.institucion_ponente_externo.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
-                </div>
-                {% elif field.name == 'apellidos_ponente_externo' or field.name == 'institucion_ponente_externo' %}
-                {% else %}
-                <div class="sala-form-field{% if field.errors %} has-error{% endif %}">
-                {{ field.label_tag }}
-                {{ field }}
-                {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
-                </div>
-                {% endif %}
-            {% endfor %}
+            </section>
         </div>
-        <div class="sala-form-actions">
-            <button class="sala-form-submit" type="submit">
+        <div class="sala-form-actions sala-class-registration-actions">
+            <button class="sala-back-btn" type="button" onclick="volverASeleccionAgendar()">Cancelar</button>
+            <button class="sala-form-submit sala-class-submit" type="submit">
                 <i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Registrar evento
             </button>
         </div>
@@ -114,6 +101,7 @@
         const personaId = document.querySelector('[data-persona-ponente]');
         const feedback = document.getElementById('ponenteLookupFeedback');
         if (!tipoPonente || !camposInternos || !camposExternos || !campoNombreInterno || !cuenta || !botonBuscar || !nombreInterno || !personaId || !feedback) return;
+        cuenta.maxLength = 7;
         const camposExternosInput = Array.from(camposExternos.querySelectorAll('input'));
         let solicitudActual = 0;
         let cuentaEnConsulta = '';
@@ -147,6 +135,31 @@
                 limpiarPonenteInterno();
             }
         }
+
+        // Solo el select original tiene nombre y aporta el valor al formulario.
+        tipoPonente.querySelector('option[value="si"]').textContent = 'Del plantel';
+        tipoPonente.querySelector('option[value="no"]').textContent = 'Externo';
+        const formulario = tipoPonente.form;
+        const selectores = Array.from(formulario.querySelectorAll('[data-evento-selector]'), campo => {
+            const select = campo.querySelector('select');
+            const input = campo.querySelector('[role="combobox"]');
+            const buscador = prepararSelectorClase(select, input, {
+                alCambiar: () => select.dispatchEvent(new Event('change', { bubbles: true })),
+            });
+            campo.querySelector('label').htmlFor = input.id;
+            input.required = select.required;
+            input.disabled = select.disabled;
+            select.required = false;
+            select.hidden = true;
+            input.parentElement.hidden = false;
+            select.addEventListener('change', buscador.sincronizar);
+            buscador.sincronizar();
+            return buscador;
+        });
+        formulario.addEventListener('reset', () => queueMicrotask(() => {
+            selectores.forEach(buscador => buscador.sincronizar());
+            actualizarTipoPonente();
+        }));
 
         tipoPonente.addEventListener('change', actualizarTipoPonente);
         actualizarTipoPonente();

@@ -1,0 +1,126 @@
+<section class="registros-scheduled-preview" id="vistaPreviaAsistenciaAgendada"
+         aria-labelledby="tituloVistaPreviaAsistencia" data-scheduled-preview hidden>
+    <div class="registros-section-title">
+        <h3 id="tituloVistaPreviaAsistencia"><i class="fa-solid fa-users" aria-hidden="true"></i> Alumnos de la clase</h3>
+        <button class="registros-view-back" type="button" data-preview-manage disabled
+                title="Solo para el docente de la clase o personal autorizado de Sala de Cómputo">
+            <i class="fa-solid fa-lock" aria-hidden="true"></i> Administrar lista
+        </button>
+    </div>
+    <div class="registros-scheduled-preview-tools">
+        <div class="registros-resumen-asistencia" role="status" aria-atomic="true">
+            <span><strong data-preview-selected>0</strong> de <strong data-preview-total>0</strong> alumnos registrados</span>
+            <progress data-preview-progress value="0" max="1" aria-hidden="true"></progress>
+            <span><i class="fa-solid fa-desktop" aria-hidden="true"></i> Equipos asignados <strong data-preview-equipment>0</strong></span>
+        </div>
+        <label class="sala-form-field" for="buscarAlumnoAsistenciaAgendada">
+            <span class="sala-sr-only">Buscar en la lista</span>
+            <input class="sala-form-control" id="buscarAlumnoAsistenciaAgendada" type="search"
+                   placeholder="Buscar por nombre" autocomplete="off" data-preview-filter>
+        </label>
+        <div class="sala-roster-segments" role="group" aria-label="Filtrar asistencias">
+            <button class="sala-back-btn" type="button" data-preview-list-filter="todos" aria-pressed="false">Todos <span class="sala-sr-only">0</span></button>
+            <button class="sala-back-btn" type="button" data-preview-list-filter="pendientes" aria-pressed="true">Por registrar <span class="sala-sr-only">0</span></button>
+            <button class="sala-back-btn" type="button" data-preview-list-filter="registrados" aria-pressed="false">Registrados <span class="sala-sr-only">0</span></button>
+        </div>
+        <button class="registros-view-back" type="button" data-preview-toggle-add aria-haspopup="dialog" aria-expanded="false" aria-controls="agregarAlumnoAsistenciaAgendada"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> No encuentro mi nombre</button>
+    </div>
+    <dialog id="agregarAlumnoAsistenciaAgendada" data-preview-add aria-labelledby="tituloAgregarAsistencia">
+        <div class="sala-roster-add-content">
+            <header>
+                <h3 id="tituloAgregarAsistencia"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Agregar alumno</h3>
+                <button class="registros-view-back" type="button" data-preview-cancel-student aria-label="Cerrar">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </header>
+            <form class="registros-add-student" data-preview-search novalidate>
+                <label for="cuentaAgregarAsistenciaAgendada">Número de cuenta</label>
+                <div class="registro-busqueda-cuenta sala-roster-search">
+                    <input class="sala-form-control" id="cuentaAgregarAsistenciaAgendada" type="text" inputmode="numeric" data-cuenta-oculta spellcheck="false"
+                           placeholder="7 dígitos" maxlength="7" pattern="[0-9]{7}" autocomplete="off" autofocus required
+                           aria-describedby="estadoBusquedaAsistenciaAgendada ayudaAgregarAlumno">
+                    <button type="button" data-preview-visibility aria-label="Mostrar número de cuenta">
+                        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                            <path class="registro-ojo-tachado" d="M3 3l18 18"/>
+                        </svg>
+                    </button>
+                    <button type="button" data-clear-student-search aria-label="Limpiar número de cuenta" hidden>
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <button class="sala-form-submit" type="submit" disabled aria-label="Buscar alumno">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                </button>
+            </form>
+            <p class="sala-roster-feedback" id="estadoBusquedaAsistenciaAgendada" role="status" data-preview-search-status hidden></p>
+            <section class="sala-roster-result" data-preview-result aria-labelledby="tituloAlumnoEncontradoAsistencia" hidden>
+                <strong id="tituloAlumnoEncontradoAsistencia" data-preview-student-name></strong>
+                <span data-preview-student-account></span>
+                <div class="registros-form-actions registros-preview-result-actions">
+                    <button class="sala-form-submit" type="button" data-preview-include-student>Confirmar</button>
+                    <button class="registros-view-back" type="button" data-preview-cancel-student>Cancelar</button>
+                </div>
+            </section>
+            <p id="ayudaAgregarAlumno"><i class="fa-regular fa-user" aria-hidden="true"></i> Busca tus datos para solicitar tu incorporación.</p>
+        </div>
+    </dialog>
+    <p class="sala-roster-feedback" data-preview-filter-status role="status" hidden></p>
+    <ul data-preview-roster tabindex="0" aria-labelledby="tituloVistaPreviaAsistencia"></ul>
+    <p data-preview-scroll-hint hidden><i class="fa-solid fa-chevron-down" aria-hidden="true"></i> Desliza para ver más alumnos</p>
+    <template data-preview-student-row>
+        <li class="registro-alumno">
+            <i class="fa-solid fa-user" aria-hidden="true"></i>
+            <div>
+                <span class="registro-nombre" data-preview-row-name></span>
+                <span class="sala-roster-added-label" data-preview-origin hidden>Agregado</span>
+            </div>
+            <button type="button" class="sala-form-submit" data-entry-start>
+                <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Registrar
+            </button>
+            <span class="registro-confirmado" data-entry-status hidden>
+                <i class="fa-solid fa-circle-check" aria-hidden="true"></i> Registrado
+                <small></small>
+            </span>
+        </li>
+    </template>
+    <dialog class="app-confirm-dialog registros-attendance-review" data-entry-dialog aria-labelledby="tituloEntradaIndividual" aria-describedby="alumnoEntradaIndividual">
+        <form novalidate autocomplete="off">
+            <header>
+                <h2 id="tituloEntradaIndividual"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> Registrar entrada</h2>
+                <button type="button" data-entry-close aria-label="Cerrar"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </header>
+            <div class="registro-identificacion">
+                <i class="fa-solid fa-user-check" aria-hidden="true"></i>
+                <span>Alumno seleccionado</span>
+                <strong id="alumnoEntradaIndividual"></strong>
+            </div>
+            <div data-entry-identity>
+                <label for="cuentaEntradaIndividual">Número de cuenta</label>
+                <div class="registro-cuenta">
+                    <input id="cuentaEntradaIndividual" class="sala-form-control" type="text" inputmode="numeric" data-cuenta-oculta spellcheck="false" autocomplete="off"
+                           maxlength="7" pattern="[0-9]{7}" required autofocus aria-describedby="ayudaEntradaIndividual estadoEntradaIndividual" placeholder="7 dígitos">
+                    <button type="button" data-entry-visibility aria-label="Mostrar número de cuenta">
+                        <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <span data-entry-count>0/7</span>
+            </div>
+            <div data-entry-assignment hidden>
+                <strong class="registro-confirmado"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Cuenta validada</strong>
+                <label class="sala-form-field">
+                    <span>Computadora (opcional)</span>
+                    <select class="sala-form-control" aria-describedby="estadoEntradaIndividual"><option value="">No utilizaré computadora</option></select>
+                </label>
+            </div>
+            <p id="ayudaEntradaIndividual"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Introduce tu cuenta para registrar tu entrada.</p>
+            <p id="estadoEntradaIndividual" class="sala-roster-feedback" role="alert" hidden></p>
+            <div class="app-confirm-actions">
+                <button class="app-confirm-cancel" type="button" hidden>Cancelar</button>
+                <button class="app-confirm-accept" type="submit"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Validar</span></button>
+            </div>
+        </form>
+    </dialog>
+</section>

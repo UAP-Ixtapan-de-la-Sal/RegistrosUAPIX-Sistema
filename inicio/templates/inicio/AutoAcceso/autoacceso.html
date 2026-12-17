@@ -1,4 +1,3 @@
-
 {% extends 'inicio/base.html' %}
 {% load static %}
 
@@ -7,12 +6,20 @@
 
 {% block extra_css %}
 <link rel="stylesheet"
-      href="{% static 'inicio/css/autoacceso/autoacceso.css' %}?v=22">
+      href="{% static 'inicio/css/autoacceso/autoacceso.css' %}?v=92-tarjetas-horizontal">
 {% endblock %}
 
 {% block content %}
 
-<main class="aa-page">
+<main class="aa-page"><script>
+// TODO BACKEND: sustituir este almacén temporal por servicios autorizados.
+const AA_MODO_DEMO = true;
+window.aaDemo = { alumnos: new Map([['DEMO001',['María','García López']],['DEMO002',['Carlos','Hernández Ruiz']],['DEMO003',['Andrea','Martínez Flores']], ...Array.from({length:12},(_,i)=>['DEMO'+String(i+4).padStart(3,'0'),['Alumno', 'de prueba '+(i+4)]])]), sesiones:new Map(), reservas:new Set(), historial:[], clases:[], libres(){return Array.from({length:12},(_,i)=>i+1).filter(n=>!this.reservas.has(n)&&![...this.sesiones.values()].some(s=>s.pc===n));}, cuenta(v){return v.trim().toUpperCase();} };
+</script>
+    <div class="aa-idioma-barra"><div class="aa-idioma" role="group" aria-label="Idioma / Language">
+        <button type="button" data-aa-lang="es" aria-pressed="true">ES</button>
+        <button type="button" data-aa-lang="en" aria-pressed="false">EN</button>
+    </div></div>
 
     <!-- ==========================================
          PANEL PRINCIPAL DE AUTOACCESO
@@ -111,9 +118,9 @@
                 <button
                     type="button"
                     class="aa-herramienta"
-                    onclick="aaAviso('Incidencias y reportes')">
+                    onclick="aaMostrar('reportes')">
 
-                    <span class="aa-herramienta-icon aa-dorado">
+                    <span class="aa-herramienta-icon aa-verde">
                         <i class="fa-solid fa-screwdriver-wrench"></i>
                     </span>
 
@@ -128,9 +135,9 @@
                 <button
                     type="button"
                     class="aa-herramienta"
-                    onclick="aaAviso('Historial y bitácora')">
+                    onclick="aaMostrar('historial')">
 
-                    <span class="aa-herramienta-icon aa-verde">
+                    <span class="aa-herramienta-icon aa-dorado">
                         <i class="fa-solid fa-clock-rotate-left"></i>
                     </span>
 
@@ -142,7 +149,19 @@
 
                 </button>
 
-            </div>
+            
+                <button type="button" class="aa-herramienta" onclick="aaMostrar('reservaciones')">
+                    <span class="aa-herramienta-icon aa-verde"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></span>
+                    <h3>Reservaciones</h3>
+                    <p>Reserva una clase o visita individual.</p>
+                </button>
+
+                <button type="button" class="aa-herramienta" onclick="aaMostrar('estadisticas')">
+                    <span class="aa-herramienta-icon aa-dorado"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span>
+                    <h3>Estadísticas</h3>
+                    <p>Indicadores de aprovechamiento.</p>
+                </button>
+</div>
 
         </section>
 
@@ -177,11 +196,11 @@
                 <button
                     type="button"
                     class="aa-kiosco-salir"
-                    onclick="aaMostrar('dashboard')"
-                    aria-label="Volver al panel"
-                    title="Panel Operador / Salir">
+                    onclick="aaAbrirSalidaKiosco()"
+                    aria-label="Salir del modo autoservicio"
+                    title="Salir del modo autoservicio">
 
-                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                    <i class="fa-solid fa-lock" aria-hidden="true"></i> Salir
 
                 </button>
 
@@ -239,7 +258,7 @@
                     <button
                         type="button"
                         class="aa-kiosco-tarjeta aa-kiosco-tarjeta-salida"
-                        onclick="aaAviso('Registro de salida')">
+                        onclick="aaMostrar('salida')">
 
                         <span class="aa-kiosco-tarjeta-icono">
                             <i class="fa-solid fa-right-from-bracket"></i>
@@ -317,7 +336,7 @@
                         title="Volver a Registros"
                         aria-label="Volver a Registros">
 
-                        <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                        <i class="fa-solid fa-lock" aria-hidden="true"></i> Salir
 
                     </button>
 
@@ -330,7 +349,7 @@
 
                 <div class="aa-formulario-institucional-contenido">
 
-                    {% include 'inicio/AutoAcceso/registro_entrada.html' %}
+                    {% include 'inicio/AutoAcceso/registro_visita.html' %}
 
                 </div>
 
@@ -370,17 +389,10 @@
                         </div>
 
                     </div>
+                    <button type="button" class="aa-formulario-institucional-salir" onclick="aaMostrar('registros')" title="Volver a Registros" aria-label="Volver a Registros"><i class="fa-solid fa-lock" aria-hidden="true"></i> Salir</button>
 
-                    <button
-                        type="button"
-                        class="aa-formulario-institucional-salir"
-                        onclick="aaRegresarClase()"
-                        title="Volver al Registro de Entrada"
-                        aria-label="Volver al Registro de Entrada">
 
-                        <i class="fa-solid fa-arrow-right-from-bracket"></i>
-
-                    </button>
+                    
 
                 </div>
 
@@ -411,6 +423,48 @@
 
     </section>
 
+    <!-- REGISTRO DE SALIDA: vista frontend integrada -->
+    <section id="aaSalida" class="aa-oculto">
+        {% include 'inicio/AutoAcceso/registrar_salida.html' %}
+    </section>
+
+    <!-- REPORTE DE OBSERVACIONES: vista frontend integrada -->
+    <section id="aaReportes" class="aa-oculto">
+        {% include 'inicio/AutoAcceso/reportes.html' %}
+    </section>
+
+    <!-- HISTORIAL Y BITÁCORA: vista frontend integrada -->
+    <section id="aaHistorial" class="aa-oculto">
+        {% include 'inicio/AutoAcceso/historial.html' %}
+    </section>
+
+
+    <section id="aaReservaciones" class="aa-oculto">
+        {% include 'inicio/AutoAcceso/reservaciones.html' %}
+    </section>
+
+    <section id="aaEstadisticas" class="aa-oculto">
+        <div class="aa-contenedor-formulario"><div class="aa-formulario-institucional">
+            <div class="aa-formulario-institucional-header"><div class="aa-formulario-institucional-identidad"><span class="aa-formulario-institucional-icono"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span><div><strong>Autoacceso</strong><small>Estadísticas</small></div></div><button type="button" class="aa-formulario-institucional-salir" onclick="aaMostrar('dashboard')"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver al panel</button></div>
+            <div class="aa-formulario-institucional-contenido"><h2>Estadísticas</h2><p>Indicadores de aprovechamiento.</p><p>Vista pendiente de desarrollo.</p><!-- TODO: desarrollar esta vista cuando se apruebe su flujo. --></div>
+        </div></div>
+    </section>
+    <!-- Confirmación visual de salida del kiosco -->
+    <dialog id="aaSalidaKioscoModal" class="aa-salida-kiosco-modal app-confirm-dialog" aria-labelledby="aaSalidaKioscoTitulo">
+        <div class="aa-salida-kiosco-icono app-confirm-icon"><i class="fa-solid fa-lock" aria-hidden="true"></i></div>
+        <h2 id="aaSalidaKioscoTitulo">¿Salir de los registros?</h2>
+        <p>Ingresa la contraseña de tu sesión autorizada para volver al panel.</p>
+        <div class="aa-campo aa-salida-kiosco-campo">
+            <label for="aaSalidaKioscoClave">Contraseña</label>
+            <div class="aa-clave-fila"><input id="aaSalidaKioscoClave" type="password" autocomplete="off" placeholder="Ingresa tu contraseña"><button type="button" id="aaClaveVer" aria-label="Mostrar contraseña" aria-pressed="false"><i class="fa-solid fa-eye"></i></button></div>
+        </div>
+        <p id="aaSalidaKioscoAviso" role="status" hidden>Validación de contraseña pendiente de integración.</p>
+        <div class="aa-salida-kiosco-acciones app-confirm-actions">
+            <button type="button" class="aa-salida-kiosco-cancelar" onclick="aaCerrarSalidaKiosco()">Cancelar</button>
+            <button type="button" class="aa-salida-kiosco-confirmar" onclick="aaConfirmarSalidaKiosco()">Confirmar salida</button>
+        </div>
+    </dialog>
+
 </main>
 
 {% endblock %}
@@ -428,7 +482,12 @@ const aaPantallas = {
     dashboard: 'aaDashboard',
     registros: 'aaRegistros',
     entrada: 'aaEntrada',
-    clase: 'aaClase'
+    clase: 'aaClase',
+    salida: 'aaSalida',
+    historial: 'aaHistorial',
+    reportes: 'aaReportes',
+    reservaciones: 'aaReservaciones',
+    estadisticas: 'aaEstadisticas'
 };
 
 function aaMostrar(pantalla) {
@@ -450,6 +509,16 @@ function aaMostrar(pantalla) {
     if (destino) {
         destino.classList.remove('aa-oculto');
     }
+
+    document.body.classList.toggle('aa-vista-salida', pantalla === 'salida');
+    if(pantalla === 'clase') window.aaClaseModalidadReset?.();
+    document.dispatchEvent(new Event('aa-demo-refresh'));
+    document.body.classList.toggle('aa-vista-clase', pantalla === 'clase' || pantalla === 'entrada');
+    document.querySelectorAll('a, button').forEach(elemento => {
+        if (elemento.textContent.trim().replace(/\s+/g, ' ').toLowerCase() === 'volver al inicio' || elemento.textContent.trim().toLowerCase() === 'back to home') {
+            elemento.classList.add('aa-enlace-inicio-global');
+        }
+    });
 
     aaCerrarTodosLosSelectores();
     aaCerrarReloj();
@@ -851,12 +920,11 @@ function aaInicializarSelectorPersonalizado(selector) {
 
     reconstruirOpciones();
 
-    if (selector.id === 'aaMateria') {
-        new MutationObserver(reconstruirOpciones).observe(
-            selector,
-            { childList: true }
-        );
-    }
+    new MutationObserver(reconstruirOpciones).observe(selector, {childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:['disabled','selected','value']});
+    selector.addEventListener('invalid', () => boton.focus());
+    selector.form?.addEventListener('reset', () => requestAnimationFrame(sincronizar));
+    boton.disabled = selector.disabled;
+    new MutationObserver(() => { boton.disabled = selector.disabled; if(boton.disabled) cerrar(); }).observe(selector,{attributes:true,attributeFilter:['disabled']});
 
 }
 
@@ -924,6 +992,7 @@ function aaInicializarSelectores() {
 
     aaInicializarSelectorPersonalizado(motivo);
     aaInicializarSelectorPersonalizado(materia);
+    document.querySelectorAll('#aaEntrada select.sala-form-control, #aaClase select.sala-form-control').forEach(aaInicializarSelectorPersonalizado);
 
 }
 
@@ -1259,6 +1328,7 @@ document.addEventListener('DOMContentLoaded', function () {
     aaInicializarSelectores();
 
     const formularioEntrada = document.getElementById('aaFormularioEntrada');
+    if (AA_MODO_DEMO || !formularioEntrada) return;
     const numeroCuenta = document.getElementById('aaNumeroCuenta');
     const motivoUso = document.getElementById('aaMotivoUso');
     const nombreUsuario = document.getElementById('aaNombreUsuario');
@@ -1460,6 +1530,94 @@ document.addEventListener('DOMContentLoaded', function () {
 
 });
 
+
+/* Confirmación visual de salida del kiosco */
+function aaAbrirSalidaKiosco() {
+    const modal = document.getElementById('aaSalidaKioscoModal');
+    if (document.getElementById('aaRegistros').classList.contains('aa-oculto')) return;
+    document.getElementById('aaSalidaKioscoClave').value = '';
+    document.getElementById('aaSalidaKioscoAviso').hidden = true;
+    modal.showModal();
+    document.getElementById('aaSalidaKioscoClave').focus();
+}
+function aaCerrarSalidaKiosco() {
+    document.getElementById('aaSalidaKioscoClave').value = '';
+    document.getElementById('aaSalidaKioscoModal').close();
+}
+function aaConfirmarSalidaKiosco() {
+    // TODO: Backend debe validar la contraseña y autorizar el retorno al panel.
+    // Contraseña ficticia exclusivamente para QA; nunca usar como autenticación real.
+    if (AA_MODO_DEMO && document.getElementById('aaSalidaKioscoClave').value === 'demo123') { aaCerrarSalidaKiosco(); aaMostrar('dashboard'); return; }
+    document.getElementById('aaSalidaKioscoAviso').textContent = AA_MODO_DEMO ? 'Contraseña de prueba incorrecta.' : 'Validación pendiente de backend.';
+    document.getElementById('aaSalidaKioscoClave').value = '';
+    document.getElementById('aaSalidaKioscoAviso').hidden = false;
+}
+document.getElementById('aaSalidaKioscoModal').addEventListener('close', function () {
+    document.getElementById('aaSalidaKioscoClave').value = '';
+});
+
 </script>
 
+<script>
+// Selector de idioma frontend. No modifica datos ni valores de formularios.
+(() => {
+const dic = {"MÓDULO OPERATIVO": "OPERATIONS MODULE", "Gestión de accesos y administración del espacio.": "Access and space management.", "REGISTROS": "REGISTRATION", "Acceso de autoservicio": "Self-service access", "Abrir": "Open", "Estado de equipos": "Equipment status", "Disponibilidad de la sala": "Room availability", "Ocupados": "In use", "Disponibles": "Available", "equipos en total": "total computers", "Herramientas del módulo": "Module tools", "Accesos de apoyo para la administración de Autoacceso.": "Tools for managing Autoacceso.", "Incidencias y reportes": "Incidents and reports", "Registra observaciones y fallas de equipos.": "Report observations and equipment issues.", "Historial y bitácora": "History and log", "Consulta las sesiones y actividades del día.": "View today's sessions and activities.", "Salir": "Exit", "SISTEMA DE CONTROL DE ACCESO": "ACCESS CONTROL SYSTEM", "Bienvenido a Autoacceso": "Welcome to Autoacceso", "Selecciona la operación que deseas realizar": "Select an action", "REGISTRO DE ENTRADA": "CHECK-IN", "Registro de Entrada": "Check-in", "Registra tu llegada y el motivo de uso.": "Record your arrival and purpose of visit.", "Comenzar registro": "Start check-in", "REGISTRO DE SALIDA": "CHECK-OUT", "Registro de Salida": "Check-out", "Finaliza tu sesión en las instalaciones.": "End your session.", "Finalizar sesión": "End session", "Ten a la mano tu número de cuenta.": "Have your account number ready.", "Registro de Clase": "Class registration", "Sistema Institucional UAPIX": "UAPIX Institutional System", "Control de Acceso": "Access control", "Confirmar salida": "Confirm exit", "¿Deseas salir del módulo de registros?": "Do you want to exit registration?", "Ingresa tu contraseña para regresar al panel de Autoacceso.": "Enter your password to return to the Autoacceso dashboard.", "Contraseña": "Password", "Validación de contraseña pendiente de integración.": "Password validation pending integration.", "Cancelar": "Cancel", "Confirmar": "Confirm", "Volver al inicio": "Back to home", "Volver a Registros": "Back to registration", "Salir del modo autoservicio": "Exit self-service mode", "Registrar entrada": "Check in", "Registro individual o lista de asistencia de una clase.": "Individual check-in or class attendance.", "Visita individual": "Individual visit", "Registro de un alumno": "Student check-in", "Clase": "Class", "Docente y lista de alumnos": "Teacher and attendance list", "Datos del alumno": "Student details", "Número de cuenta": "Account number", "Buscar": "Search", "Ingresa tu número de cuenta y presiona Buscar para completar tus datos.": "Enter your account number and select Search to fill in your details.", "Nombre(s)": "First name(s)", "Apellidos": "Last name(s)", "Alumno identificado · Datos de solo lectura": "Student identified · Read-only details", "Cambiar alumno": "Change student", "Núm. de cuenta:": "Account number:", "Nombre(s):": "First name(s):", "Apellidos:": "Last name(s):", "¿Cuál es el motivo de tu visita?": "What is the purpose of your visit?", "Selecciona el motivo de tu visita": "Select the purpose of your visit", "Asesorías": "Tutoring", "Actividades culturales": "Cultural activities", "Consulta de libros": "Book consultation", "Material audiovisual": "Audiovisual materials", "Investigación": "Research", "Estudio independiente": "Independent study", "¿Necesitas equipo de cómputo?": "Do you need a computer?", "Sí": "Yes", "No": "No", "Equipo disponible": "Available computer", "Seleccionar equipo": "Select computer", "Fecha de entrada": "Check-in date", "Hora de entrada": "Check-in time", "Aceptar": "OK", "Habilidades de inglés (selección múltiple)": "English skills (select all that apply)", "Reading · Lectura": "Reading", "Listening · Comprensión auditiva": "Listening", "Speaking · Expresión oral": "Speaking", "Writing · Expresión escrita": "Writing", "Habilidades declaradas; no es una evaluación.": "Self-reported skills; not an assessment.", "Observaciones (opcional)": "Notes (optional)", "La entrada se registra al confirmar. La salida se registra por separado.": "Check-in is recorded upon confirmation. Check-out is recorded separately.", "Registrar clase": "Register class", "Configuración de la sesión y registro de asistencia.": "Session setup and attendance registration.", "Datos del docente": "Teacher details", "Número de cuenta del docente": "Teacher account number", "Docente identificado · Solo lectura": "Teacher identified · Read-only", "Cambiar docente": "Change teacher", "Los 12 equipos están ocupados. Puedes continuar sin equipo asignado.": "All 12 computers are in use. You can continue without a computer.", "Datos de la clase": "Class details", "¿Cuál es el motivo de la actividad?": "What is the purpose of the activity?", "Selecciona el motivo": "Select purpose", "Fecha de la clase": "Class date", "Hora de inicio": "Start time", "Hora de fin": "End time", "Al llegar a la hora indicada, el sistema finalizará automáticamente la sesión y registrará la salida de todos los alumnos activos.": "At the specified time, the system will automatically end the session and check out all active students.", "¿Qué habilidades se practicarán durante la clase?": "Which skills will be practiced during class?", "Confirmar datos de la clase": "Confirm class details", "Datos de la clase · Solo lectura": "Class details · Read-only", "Editar datos": "Edit details", "Registro de alumnos": "Student registration", "Ingresa tu número de cuenta y presiona Buscar.": "Enter your account number and select Search.", "Alumno identificado · Solo lectura": "Student identified · Read-only", "Registrar asistencia": "Register attendance", "Lista de asistencia": "Attendance list", "No.": "No.", "Cuenta": "Account", "Nombre completo": "Full name", "Equipo": "Computer", "Asistencia": "Attendance", "Acciones": "Actions", "Aún no hay alumnos registrados.": "No students registered yet.", "Guardar registro de clase": "Save class record", "Ingresa tu número de cuenta": "Enter your account number", "Se llenará automáticamente": "Filled in automatically", "Selecciona una hora": "Select a time", "Selecciona un equipo disponible": "Select an available computer", "Disponibilidad pendiente de consulta": "Availability pending lookup", "Sin disponibilidad": "Unavailable", "No requiere": "Not required", "Docente:": "Teacher:", "Cuenta:": "Account:", "Motivo:": "Purpose:", "Fecha:": "Date:", "Horario:": "Schedule:", "Equipo del docente:": "Teacher computer:", "Habilidades:": "Skills:", "Sin seleccionar": "Not selected", "Presente": "Present", "Editar": "Edit", "Eliminar": "Delete", "Cambios pendientes de guardar.": "Unsaved changes.", "Modo de prueba: datos ficticios, sin guardar en el sistema.": "Demo mode: fictional data, not saved to the system.", "¿Editar registro?": "Edit record?", "¿Eliminar alumno?": "Remove student?", "Confirmar edición": "Confirm edit", "Confirmar eliminación": "Confirm removal", "Alumno eliminado": "Student removed", "Registro actualizado": "Record updated", "¿Guardar registro de clase?": "Save class record?", "¿Deseas guardar los datos de la clase y la lista de asistencia?": "Do you want to save the class details and attendance list?", "Guardar registro": "Save record", "¡Registro exitoso!": "Record saved successfully!", "El registro de clase se guardó en modo de prueba. La sesión sigue abierta; no se guardaron datos en la base de datos.": "Class record saved in demo mode. The session remains open; no database data was saved.", "Registro de clase confirmado en modo de prueba. La sesión sigue abierta; no se guardó en la base de datos.": "Class record confirmed in demo mode. The session remains open; no database data was saved.", "Asistencia registrada (prueba).": "Attendance registered (demo).", "Ingresa el número de cuenta del docente.": "Enter the teacher account number.", "Busca al docente antes de confirmar.": "Find the teacher before confirming.", "La hora de fin debe ser posterior a la de inicio.": "End time must be after start time.", "Selecciona un equipo disponible.": "Select an available computer.", "Esta cuenta ya está registrada en la sesión.": "This account is already registered in the session.", "Consulta pendiente de backend.": "Lookup pending backend integration.", "Alumno eliminado de la lista (prueba).": "Student removed from list (demo).", "El alumno fue retirado correctamente de la lista de asistencia (modo de prueba).": "Student removed from the attendance list (demo mode).", "Corrige el número de cuenta y presiona Buscar. El registro anterior fue retirado.": "Correct the account number and select Search. The previous record was removed.", "La asistencia corregida se registró correctamente (modo de prueba).": "Corrected attendance registered successfully (demo mode).", "La edición de una sesión con asistencias requiere autorización.": "Editing a session with attendance requires authorization.", "Confirma o cancela el alumno actual antes de guardar.": "Complete the current student registration before saving.", "Termina o cancela el registro actual antes de corregir otro alumno.": "Complete the current registration before correcting another student.", "Reservaciones": "Reservations", "Reserva una clase o visita individual.": "Book a class or an individual visit.", "Estadísticas": "Statistics", "Indicadores de aprovechamiento.": "Usage indicators.", "Vista pendiente de desarrollo.": "View pending development.", "Volver al panel": "Back to dashboard"};
+const inverso = Object.fromEntries(Object.entries(dic).map(([a,b])=>[b,a]));
+let idioma='es'; try { idioma=sessionStorage.getItem('aaIdioma')==='en'?'en':'es'; } catch(e) {}
+const originales=new WeakMap();
+function traducir(t){const k=t.trim().replace(/\s+/g,' '); if(idioma==='es')return inverso[k]||k;
+if(dic[k])return dic[k];
+return k.replace(/^Equipos disponibles: (\d+) de 12$/, 'Available computers: $1 of 12').replace(/^(\d+) alumnos registrados$/, '$1 students registered').replace(/^(\d+) alumnos$/, '$1 students').replace(/^Alumno de ejemplo (\d+)$/, 'Example student $1').replace(/^Se retirará el registro de (.+) para buscar la cuenta correcta\.$/, 'The record for $1 will be removed so you can find the correct account.').replace(/^Se retirará a (.+) de la lista y se liberará su equipo, si tiene uno asignado\.$/, '$1 will be removed from the list and their computer released, if assigned.');}
+const root=document.querySelector('.aa-page');
+function aplicar(){
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+ while(n=walker.nextNode()){
+ const el=n.parentElement;if(!el||el.closest('script,style,textarea,[data-aa-lang],[data-aa-localized]')||!n.nodeValue.trim())continue;
+ let r=originales.get(n);if(!r||n.nodeValue!==r.ultimo)r={base:n.nodeValue,ultimo:n.nodeValue};
+ const base=r.base.trim().replace(/\s+/g,' '), tr=idioma==='es'?base:traducir(base);
+ if(tr!==base||r.ultimo!==r.base){const nuevo=r.base.replace(/\S[\s\S]*\S|\S/,tr);if(n.nodeValue!==nuevo)n.nodeValue=nuevo;r.ultimo=nuevo;originales.set(n,r);}
+ }
+ root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(el=>{for(const a of ['placeholder','title','aria-label']){if(!el.hasAttribute(a))continue;const k='aaOriginal'+a.replace('-','');if(!(k in el.dataset))el.dataset[k]=el.getAttribute(a);const v=idioma==='es'?el.dataset[k]:traducir(el.dataset[k]);if(el.getAttribute(a)!==v)el.setAttribute(a,v);}});
+ root.querySelectorAll('[data-aa-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.aaLang===idioma)));
+}
+root.querySelectorAll('[data-aa-lang]').forEach(b=>b.addEventListener('click',()=>{idioma=b.dataset.aaLang;try{sessionStorage.setItem('aaIdioma',idioma);}catch(e){}aplicar();}));
+// Conservar valores de opciones que no tengan value explícito.
+function preparar(){root.querySelectorAll('option:not([value])').forEach(o=>o.value=o.textContent);}
+preparar();aplicar();new MutationObserver(()=>{preparar();aplicar();}).observe(root,{subtree:true,childList:true,characterData:true});
+})();
+</script>
+<script>
+(function(){
+function iniciar(){
+ document.querySelectorAll('#aaEntrada select.sala-form-control, #aaClase select.sala-form-control').forEach(aaInicializarSelectorPersonalizado);
+ const lang=()=>document.querySelector('[data-aa-lang="en"]')?.getAttribute('aria-pressed')==='true'?'en':'es';
+ document.querySelectorAll('#aaEntrada input[type=date], #aaClase input[type=date]').forEach(input=>{
+ if(input.classList.contains('aa-fecha-original'))return; const wrap=document.createElement('div');wrap.className='aa-calendario';input.after(wrap);
+ const trigger=document.createElement('button');trigger.type='button';trigger.className='aa-fecha-boton';trigger.setAttribute('aria-expanded','false');
+ const label=document.createElement('span');label.setAttribute('data-aa-localized',''); const icon=document.createElement('i');icon.className='fa-regular fa-calendar';icon.setAttribute('aria-hidden','true');trigger.append(label,icon);
+ const panel=document.createElement('div');panel.className='aa-calendar-popover';panel.hidden=true;panel.setAttribute('data-aa-localized','');wrap.append(trigger,panel);input.classList.add('aa-fecha-original');input.tabIndex=-1;
+ let month=new Date();month.setDate(1);
+ const parse=v=>v?new Date(v+'T00:00:00'):null;
+ const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+ function sync(){const d=parse(input.value);label.textContent=d?d.toLocaleDateString(lang()==='en'?'en-US':'es-MX',{day:'numeric',month:'long',year:'numeric'}):(lang()==='en'?'Select a date':'Selecciona una fecha');trigger.disabled=input.disabled||input.readOnly;}
+ function close(){panel.hidden=true;trigger.setAttribute('aria-expanded','false');}
+ function position(){const r=trigger.getBoundingClientRect();panel.style.left=Math.max(8,Math.min(r.left,innerWidth-panel.offsetWidth-8))+'px';panel.style.top=Math.max(8,Math.min(r.bottom+8,innerHeight-panel.offsetHeight-8))+'px';}
+ function render(){panel.replaceChildren();const heading=document.createElement('div');heading.className='aa-calendar-heading';const title=document.createElement('strong');title.textContent=month.toLocaleDateString(lang()==='en'?'en-US':'es-MX',{month:'long',year:'numeric'});
+ for(const delta of [-1,1]){const b=document.createElement('button');b.type='button';b.className='aa-calendar-nav';b.textContent=delta<0?'‹':'›';b.setAttribute('aria-label',delta<0?(lang()==='en'?'Previous month':'Mes anterior'):(lang()==='en'?'Next month':'Mes siguiente'));b.onclick=()=>{month.setMonth(month.getMonth()+delta);render();position();panel.querySelectorAll('.aa-calendar-nav')[delta<0?0:1].focus();};heading.append(b);if(delta<0)heading.append(title);}
+ const weekdays=document.createElement('div');weekdays.className='aa-calendar-weekdays';(lang()==='en'?['M','T','W','T','F','S','S']:['L','M','M','J','V','S','D']).forEach(t=>{const x=document.createElement('span');x.textContent=t;weekdays.append(x);});
+ const days=document.createElement('div');days.className='aa-calendar-days';const start=new Date(month);start.setDate(1-(month.getDay()+6)%7);
+ for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const v=iso(d);const b=document.createElement('button');b.type='button';b.className='aa-calendar-day';b.textContent=d.getDate();b.setAttribute('aria-label',d.toLocaleDateString(lang()==='en'?'en-US':'es-MX',{dateStyle:'full'}));b.classList.toggle('is-outside-month',d.getMonth()!==month.getMonth());b.classList.toggle('is-today',v===iso(new Date()));b.classList.toggle('is-selected',v===input.value);b.disabled=!!((input.min&&v<input.min)||(input.max&&v>input.max));b.onclick=()=>{input.value=v;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));sync();close();trigger.focus();};days.append(b);}
+ panel.append(heading,weekdays,days);}
+ trigger.onclick=()=>{if(!panel.hidden){close();return;}month=parse(input.value)||new Date();month.setDate(1);render();panel.hidden=false;trigger.setAttribute('aria-expanded','true');position();};
+ input.addEventListener('change',sync);input.addEventListener('input',sync);input.addEventListener('invalid',()=>trigger.focus());input.form?.addEventListener('reset',()=>requestAnimationFrame(sync));
+ document.addEventListener('click',e=>{if(!wrap.contains(e.target))close();});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){close();trigger.focus();}});window.addEventListener('resize',close);window.addEventListener('scroll',close,true);
+ document.querySelectorAll('button[data-aa-lang]').forEach(b=>b.addEventListener('click',()=>{sync();close();}));sync();
+ });
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar);else iniciar();
+})();
+</script>
+<script>
+(()=>{const d=document.getElementById('aaSalidaKioscoModal'), k=document.getElementById('aaSalidaKioscoClave'), b=document.getElementById('aaClaveVer'); b.onclick=()=>{const show=k.type==='password';k.type=show?'text':'password';b.setAttribute('aria-pressed',String(show));b.setAttribute('aria-label',show?'Ocultar contraseña':'Mostrar contraseña');b.firstElementChild.className='fa-solid '+(show?'fa-eye-slash':'fa-eye');};d.addEventListener('close',()=>{k.type='password';b.setAttribute('aria-pressed','false');b.setAttribute('aria-label','Mostrar contraseña');b.firstElementChild.className='fa-solid fa-eye';});})();
+</script>
 {% endblock %}

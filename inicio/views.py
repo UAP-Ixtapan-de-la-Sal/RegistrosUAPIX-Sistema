@@ -949,6 +949,16 @@ def alumnos_clase_manual_sala_view(request):
     return JsonResponse({'alumnos': _alumnos_grupo_sala(grupo.pk)})
 
 
+def alumnos_grupo_agenda_view(request):
+    if request.method != 'GET':
+        return JsonResponse({'error': 'Método no permitido.'}, status=405)
+    try:
+        grupo_id = _id_formulario(request.GET, 'grupo')
+    except ValidationError:
+        return JsonResponse({'error': 'Selecciona un grupo válido.'}, status=400)
+    return JsonResponse({'alumnos': _alumnos_grupo_sala(grupo_id)})
+
+
 def eventos_registro_view(request):
     if request.method != 'GET':
         return JsonResponse({'error': 'Método no permitido.'}, status=405)

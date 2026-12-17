@@ -1,0 +1,18 @@
+<div class="sala-form-field{% if field.errors %} has-error{% endif %}"{% if selector %} data-evento-selector{% endif %}{% if interno %} data-nombre-ponente-interno-field hidden{% endif %}>
+    {% if titulo %}
+    <label for="{{ field.id_for_label }}">{{ titulo }}{% if field.name == 'institucion_ponente_externo' and not field.field.required %} <small class="sala-campo-opcional">(opcional)</small>{% endif %}</label>
+    {% else %}
+    {{ field.label_tag }}
+    {% endif %}
+    {{ field }}
+    {% if selector %}
+    <div class="sala-search-select sala-selector-clase" hidden>
+        <input id="{{ field.id_for_label }}-busqueda" class="sala-form-control" type="text"
+               inputmode="search" autocomplete="off" placeholder="Selecciona una opción"
+               role="combobox" aria-autocomplete="list" aria-expanded="false"
+               aria-controls="{{ field.id_for_label }}-opciones">
+        <div id="{{ field.id_for_label }}-opciones" class="sala-search-select-options" role="listbox" hidden></div>
+    </div>
+    {% endif %}
+    {% for error in field.errors %}<span class="sala-field-error">{{ error }}</span>{% endfor %}
+</div>
