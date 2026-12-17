@@ -16,8 +16,9 @@ urlpatterns = [
     path('exportar-auditoria/', views.exportar_auditoria_excel, name='exportar_auditoria'),
 
     
-
-    # Rutas de la sala de computo
+    #===============================
+    # SALA DE COMPUTO
+    #===============================
     path('sala_computo/', views.sala_computo_view, name='sala_computo'),
     path('sala-computo/registros/confirmar-salida/', views.confirmar_salida_registros_view, name='confirmar_salida_registros'),
     path('sala-computo/agenda/', views.agenda_programada_sala_view, name='agenda_programada_sala'),
@@ -53,7 +54,7 @@ urlpatterns = [
     path('exportar-auditoria/', views.exportar_auditoria_excel, name='exportar_auditoria'),
     path('logout/', views.logout_view, name='logout'),
 
-   # ==================================================
+    # ==================================================
     # MÓDULO AUTOACCESO
     # ==================================================
 
@@ -73,12 +74,12 @@ urlpatterns = [
         name='alumnos_autoacceso_grupo',
     ),
 
-    #Ruta para la vista de agregar usuario y logout
-    path('agregar-usuario/', views.agregar_usuario_view, name='agregar_usuario'),
-    # Ruta obligatoria para que el botón de cerrar sesión funcione
-    path('auditoria-reportes/', views.auditoria_reportes_view, name='auditoria_reportes'),
-    path('exportar-auditoria/', views.exportar_auditoria_excel, name='exportar_auditoria'),
-    path('logout/', views.logout_view, name='logout'),
+   
+    # ==================================================
+    # MODULO IMPLEMENTOS TECNOLOGICOS
+    # ==================================================
+
+    path('implementos_tecnologicos/', views.implementos_tecnologicos_view, name='implementos_tecnologicos'),
 
    
 ]

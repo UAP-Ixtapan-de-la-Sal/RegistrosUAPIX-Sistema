@@ -21,7 +21,7 @@ from openpyxl.cell import WriteOnlyCell
 from django.core.paginator import Paginator
 from .models import (
     Asistencia, Carrera, Clase, Equipo, EventoTallerConferencia, Externo, Grupo, BitacoraFalla,
-    Materia, Persona, ProgramacionClase, Registro, UsuarioSistema,
+    ImplementoTecnologico, Materia, Persona, ProgramacionClase, Registro, UsuarioSistema,
 )
 from openpyxl.drawing.image import Image  # Para insertar imágenes en Excel
 from .forms import AutoAccesoForm, RegistroUsuarioForm  # Importamos tu nuevo escudo de seguridad
@@ -1675,3 +1675,28 @@ def alumnos_autoacceso_grupo_view(request):
         'carrera': carrera.nombre_carrera,
         'materia': materia.nombre_materia,
     })
+
+
+# ==================================================
+# MÓDULO IMPLEMENTOS_TECNOLOGICOS
+# ==================================================
+
+@login_required
+def implementos_tecnologicos_view(request):
+    if not (request.user.is_superuser or request.user.mod_tecnologicos):
+        messages.error(request, 'No tienes permisos para acceder a Implementos Tecnológicos.')
+        return redirect('homePage')
+
+    busqueda = request.GET.get('q', '').strip()
+    implementos = ImplementoTecnologico.objects.order_by('tipo_implemento', 'codigo_interno')
+    if busqueda:
+        implementos = implementos.filter(
+            Q(codigo_interno__icontains=busqueda) | Q(tipo_implemento__icontains=busqueda)
+            | Q(marca__icontains=busqueda) | Q(serie__icontains=busqueda)
+        )
+
+    return render(request, 'inicio/ImplementosTecnologicos/inventario.html', {
+        'pagina': Paginator(implementos, 25).get_page(request.GET.get('page')),
+        'busqueda': busqueda,
+    })
+
