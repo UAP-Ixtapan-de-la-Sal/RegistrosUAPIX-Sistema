@@ -2,9 +2,9 @@
 {% load static %}
 
 {% block title %}Agenda programada | Sala de Cómputo{% endblock %}
-{% block body_class %}sala-computo-body{% endblock %}
+{% block body_class %}sala-computo-body sala-agenda-body{% endblock %}
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261124-controles-agenda">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261203-agenda-tipo-clase-texto">
 {% include 'inicio/Sala_Computo/toast_assets.html' %}
 {% endblock %}
 
@@ -26,9 +26,9 @@
         <span class="sala-agenda-sidebar-label">FILTRAR POR TIPO</span>
         <nav class="sala-agenda-filters" aria-label="Filtrar agenda">
             <button type="button" class="is-active" data-agenda-filter="all" aria-pressed="true"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> Todo</button>
-            <button type="button" data-agenda-filter="clases" aria-pressed="false" aria-expanded="false" aria-controls="agendaClassSubfilters"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Clases</button>
-            <div id="agendaClassSubfilters" class="sala-agenda-class-filters" data-agenda-class-filters role="group" aria-label="Filtrar clases por tipo" hidden>
-                <span class="sala-agenda-sidebar-label">TIPO DE CLASE</span>
+            <button type="button" data-agenda-filter="clases" aria-pressed="false" aria-expanded="false" aria-controls="agendaClassSubfilters"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Clases <span class="sala-agenda-class-chevron fa-solid fa-chevron-right" aria-hidden="true"></span></button>
+            <div id="agendaClassSubfilters" class="sala-agenda-class-filters" data-agenda-class-filters role="group" aria-labelledby="agendaClassSubfiltersLabel" popover="manual" inert>
+                <span class="sala-agenda-sidebar-label" id="agendaClassSubfiltersLabel">TIPO DE CLASE</span>
                 <button type="button" class="is-active" data-agenda-class-filter="all" aria-pressed="true">Todas las clases</button>
                 <button type="button" data-agenda-class-filter="single" aria-pressed="false">Una sesión</button>
                 <button type="button" data-agenda-class-filter="recurring" aria-pressed="false">Recurrentes</button>
@@ -40,9 +40,30 @@
             <button type="button" class="is-active" data-agenda-view="list" aria-pressed="true"><i class="fa-solid fa-list" aria-hidden="true"></i> Lista</button>
             <button type="button" data-agenda-view="calendar" aria-pressed="false"><i class="fa-regular fa-calendar" aria-hidden="true"></i> Calendario</button>
         </div>
-        <div class="sala-agenda-help" aria-label="Información de la agenda">
-            <p class="sala-computo-subtitle">Consulta tus clases y eventos próximos.</p>
-            <p class="sala-agenda-note">Una clase recurrente es una misma clase que se repite cada semana en los días elegidos. Editar o eliminar la serie afecta todas sus fechas; en «Ver fechas» puedes cambiar o quitar una sola sesión.</p>
+        <div class="sala-agenda-help">
+            <button type="button" class="sala-agenda-help-toggle" data-agenda-help-toggle aria-expanded="false" aria-controls="agendaHelpContent">
+                <i class="fa-solid fa-info sala-agenda-help-icon" aria-hidden="true"></i>
+                <span>
+                    <strong>Guía de la agenda</strong>
+                    <small>¿Cómo funciona?</small>
+                </span>
+                <i class="fa-solid fa-chevron-down sala-agenda-help-chevron" aria-hidden="true"></i>
+            </button>
+            <div class="sala-agenda-help-content" id="agendaHelpContent" inert>
+                <div class="sala-agenda-help-clip">
+                    <div class="sala-agenda-help-copy">
+                        <p class="sala-computo-subtitle">Consulta tus clases y eventos próximos.</p>
+                        <div>
+                            <h3>Clases recurrentes</h3>
+                            <p class="sala-agenda-note">Se repiten cada semana en los días elegidos. Editar o eliminar la serie afecta todas sus fechas.</p>
+                        </div>
+                        <div>
+                            <h3>Sesiones individuales</h3>
+                            <p class="sala-agenda-note">En «Ver fechas» puedes cambiar o quitar una sola sesión.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </aside>
     <main class="sala-agenda-main">
@@ -88,13 +109,16 @@
             <h2 data-agenda-month-label></h2>
             <button type="button" data-agenda-month-next aria-label="Mes siguiente"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
             <button type="button" class="sala-agenda-return-list" data-agenda-return-list><i class="fa-solid fa-list" aria-hidden="true"></i> Volver a lista</button>
+            <button type="button" class="sala-agenda-day-toggle" data-agenda-day-toggle aria-expanded="true" aria-controls="agendaDayDetails">Ocultar reservaciones</button>
         </div>
-        <div class="sala-agenda-calendar-content">
-            <div class="sala-agenda-month-grid" data-agenda-month-grid role="grid" aria-label="Calendario de clases y eventos"></div>
-            <section class="sala-agenda-day-details" data-agenda-day-details aria-live="polite" aria-label="Reservaciones del día" hidden>
-                <h3 data-agenda-day-title></h3>
-                <div data-agenda-day-records></div>
-            </section>
+        <div class="sala-agenda-calendar-content is-day-open">
+            <div class="sala-agenda-month-grid" data-agenda-month-grid role="grid" tabindex="0" aria-label="Calendario de clases y eventos"></div>
+            <div class="sala-agenda-day-slot">
+                <section class="sala-agenda-day-details" id="agendaDayDetails" aria-live="polite" aria-labelledby="agendaDayTitle">
+                    <h3 id="agendaDayTitle" data-agenda-day-title></h3>
+                    <div data-agenda-day-records tabindex="0" role="region" aria-labelledby="agendaDayTitle"></div>
+                </section>
+            </div>
         </div>
     </div>
     <div class="sala-agenda-list-view" data-agenda-list-view>
@@ -110,7 +134,7 @@
         {% if clases_agendadas %}
         <div class="sala-agenda-list">
             {% for clase in clases_agendadas %}
-            <article class="sala-agenda-item" data-class-schedule-item data-class-id="{{ clase.id_clase }}" data-series-key="{{ clase.materia_id }}-{{ clase.grupo_id }}-{{ clase.docente_id }}-{{ clase.hora_inicio|time:'H:i' }}-{{ clase.hora_fin|time:'H:i' }}" data-session-date="{{ clase.fecha|date:'Y-m-d' }}">
+            <article class="sala-agenda-item" data-class-schedule-item data-class-id="{{ clase.id_clase }}" data-series-key="{{ clase.materia_id }}-{{ clase.grupo_id }}-{{ clase.docente_id }}-{{ clase.hora_inicio|time:'H:i' }}-{{ clase.hora_fin|time:'H:i' }}" data-session-date="{{ clase.fecha|date:'Y-m-d' }}" data-start-time="{{ clase.hora_inicio|time:'H:i:s' }}">
                 <div class="sala-agenda-item-main">
                     <span class="sala-agenda-type sala-agenda-type-single"><i class="fa-solid fa-book-open" aria-hidden="true"></i><span>Clase regular<small>Una sesión</small></span></span>
                     <h3>{{ clase.materia }}</h3>
@@ -127,11 +151,6 @@
             </article>
             {% endfor %}
         </div>
-        <div class="sala-agenda-pagination" data-agenda-pagination="clases" aria-label="Paginación de clases">
-            <button type="button" data-page-previous disabled><i class="fa-solid fa-chevron-left" aria-hidden="true"></i><span class="sala-sr-only">Anterior</span></button>
-            <span data-page-status aria-live="polite"></span>
-            <button type="button" data-page-next aria-label="Avanzar" title="Avanzar" disabled><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
-        </div>
         {% else %}
         <p class="sala-agenda-empty">No hay fechas de clase próximas.</p>
         {% endif %}
@@ -146,11 +165,6 @@
             <span class="sala-agenda-heading-meta"><span class="sala-agenda-count" data-series-count>0</span><i class="fa-solid fa-chevron-down" data-section-chevron aria-hidden="true"></i></span>
         </button>
         <div class="sala-agenda-list" data-agenda-list="recurrentes"></div>
-        <div class="sala-agenda-pagination" data-agenda-pagination="recurrentes" aria-label="Paginación de clases recurrentes">
-            <button type="button" data-page-previous disabled><i class="fa-solid fa-chevron-left" aria-hidden="true"></i><span class="sala-sr-only">Anterior</span></button>
-            <span data-page-status aria-live="polite"></span>
-            <button type="button" data-page-next aria-label="Avanzar" title="Avanzar" disabled><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
-        </div>
     </section>
 
     <section class="sala-agenda-section" data-agenda-section="eventos" data-agenda-kind="eventos" aria-labelledby="eventosAgendadosTitle">
@@ -164,7 +178,7 @@
         {% if eventos_agendados %}
         <div class="sala-agenda-list">
             {% for evento in eventos_agendados %}
-            <article class="sala-agenda-item" data-agenda-event-item data-session-date="{{ evento.fecha|date:'Y-m-d' }}">
+            <article class="sala-agenda-item" data-agenda-event-item data-session-date="{{ evento.fecha|date:'Y-m-d' }}" data-start-time="{{ evento.hora_inicio|time:'H:i:s' }}">
                 <div class="sala-agenda-item-main">
                     <span class="sala-agenda-type"><i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i> {{ evento.tipo_evento }}</span>
                     <h3>{{ evento.nombre_evento }}</h3>
@@ -181,11 +195,6 @@
             </article>
             {% endfor %}
         </div>
-        <div class="sala-agenda-pagination" data-agenda-pagination="eventos" aria-label="Paginación de eventos">
-            <button type="button" data-page-previous disabled><i class="fa-solid fa-chevron-left" aria-hidden="true"></i><span class="sala-sr-only">Anterior</span></button>
-            <span data-page-status aria-live="polite"></span>
-            <button type="button" data-page-next aria-label="Avanzar" title="Avanzar" disabled><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
-        </div>
         {% else %}
         <p class="sala-agenda-empty">No hay eventos próximos.</p>
         {% endif %}
@@ -197,7 +206,6 @@
 </section>
 <script>
     (function() {
-        const PAGE_SIZE = 2;
         const SESSION_PAGE_SIZE = 2;
         const sections = Array.from(document.querySelectorAll('[data-agenda-section]'));
         const rangeFilter = document.querySelector('[data-agenda-range]');
@@ -206,14 +214,31 @@
         const dateFilterElements = document.querySelectorAll('[data-agenda-date-filter]');
         const calendarGrid = document.querySelector('[data-agenda-month-grid]');
         const calendarView = document.querySelector('[data-agenda-calendar-view]');
+        const dayToggle = calendarView.querySelector('[data-agenda-day-toggle]');
+        const dayPanel = document.getElementById(dayToggle.getAttribute('aria-controls'));
+        const dayRecordsList = dayPanel.querySelector('[data-agenda-day-records]');
+        const calendarContent = dayPanel.closest('.sala-agenda-calendar-content');
         const listView = document.querySelector('[data-agenda-list-view]');
         let calendarMonth = dateFromIso(anchorInput.value);
         let selectedCalendarDate = anchorInput.value;
         let activeFilter = 'all';
-        const pageIndexes = { clases: 0, recurrentes: 0, eventos: 0 };
+        const listObservers = new Map();
         const recurringList = document.querySelector('[data-agenda-list="recurrentes"]');
         const agendaPage = document.querySelector('.sala-agenda-page');
+        const helpToggle = agendaPage.querySelector('[data-agenda-help-toggle]');
+        const helpContent = document.getElementById(helpToggle.getAttribute('aria-controls'));
+        helpToggle.addEventListener('click', function() {
+            const open = helpToggle.getAttribute('aria-expanded') === 'false';
+            helpToggle.setAttribute('aria-expanded', String(open));
+            helpContent.inert = !open;
+        });
         const classSubfilters = document.querySelector('[data-agenda-class-filters]');
+        const classButton = document.querySelector('[data-agenda-filter="clases"]');
+        const classOptions = classSubfilters.querySelectorAll('[data-agenda-class-filter]');
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        let classMenuPinned = false;
+        let classMenuLeaveTimer;
+        let classMenuHideTimer;
         let activeClassFilter = 'all';
         let compactOverviewState = null;
 
@@ -267,14 +292,12 @@
         function activateCategory(selected) {
             activeFilter = selected === 'clases' ? 'class' : (selected === 'eventos' ? 'event' : 'all');
             activeClassFilter = 'all';
-            classSubfilters.hidden = selected !== 'clases';
             document.querySelectorAll('[data-agenda-filter]').forEach(function(option) {
                 const active = option.dataset.agendaFilter === selected;
                 option.classList.toggle('is-active', active);
                 option.setAttribute('aria-pressed', String(active));
-                if (option.dataset.agendaFilter === 'clases') option.setAttribute('aria-expanded', String(selected === 'clases'));
             });
-            document.querySelectorAll('[data-agenda-class-filter]').forEach(function(option) {
+            classOptions.forEach(function(option) {
                 const active = option.dataset.agendaClassFilter === 'all';
                 option.classList.toggle('is-active', active);
                 option.setAttribute('aria-pressed', String(active));
@@ -284,18 +307,92 @@
             if (!calendarView.hidden) renderMonthCalendar();
         }
 
-        document.querySelectorAll('[data-agenda-filter]').forEach(function(button) {
-            button.addEventListener('click', function() {
-                if (button.dataset.agendaFilter === 'clases' && activeFilter === 'class') {
-                    classSubfilters.hidden = !classSubfilters.hidden;
-                    button.setAttribute('aria-expanded', String(!classSubfilters.hidden));
-                    return;
-                }
-                activateCategory(button.dataset.agendaFilter);
+        function positionClassMenu() {
+            if (!classSubfilters.matches(':popover-open')) return;
+            const anchor = classButton.getBoundingClientRect();
+            const width = classSubfilters.offsetWidth;
+            const height = classSubfilters.offsetHeight;
+            const gap = 10;
+            const viewportWidth = document.documentElement.clientWidth;
+            const viewportHeight = document.documentElement.clientHeight;
+            const fitsRight = anchor.right + gap + width <= viewportWidth - gap;
+            const fitsLeft = anchor.left - gap - width >= gap;
+            const side = fitsRight ? 'right' : fitsLeft ? 'left' : 'below';
+            const left = fitsRight ? anchor.right + gap : fitsLeft ? anchor.left - gap - width : anchor.left;
+            const top = side === 'below' ? anchor.bottom + gap : anchor.top;
+            classSubfilters.dataset.side = side;
+            classSubfilters.style.left = Math.max(gap, Math.min(left, viewportWidth - width - gap)) + 'px';
+            classSubfilters.style.top = Math.max(gap, Math.min(top, viewportHeight - height - gap)) + 'px';
+        }
+
+        function openClassMenu() {
+            clearTimeout(classMenuLeaveTimer);
+            clearTimeout(classMenuHideTimer);
+            if (!classSubfilters.matches(':popover-open')) {
+                classSubfilters.showPopover();
+                positionClassMenu();
+                // Commit the starting styles before transitioning into view.
+                classSubfilters.getBoundingClientRect();
+            }
+            classSubfilters.inert = false;
+            classButton.setAttribute('aria-expanded', 'true');
+            classSubfilters.classList.add('is-open');
+        }
+
+        function closeClassMenu() {
+            clearTimeout(classMenuLeaveTimer);
+            if (classButton.getAttribute('aria-expanded') === 'false') return;
+            classMenuPinned = false;
+            if (classSubfilters.contains(document.activeElement)) classButton.focus({ preventScroll: true });
+            classSubfilters.inert = true;
+            classButton.setAttribute('aria-expanded', 'false');
+            classSubfilters.classList.remove('is-open');
+            if (reducedMotion.matches) classSubfilters.hidePopover();
+            else classMenuHideTimer = setTimeout(function() { classSubfilters.hidePopover(); }, 280);
+        }
+
+        classButton.addEventListener('pointerenter', function(event) {
+            if (event.pointerType === 'mouse') openClassMenu();
+        });
+        classSubfilters.addEventListener('pointerenter', function() { clearTimeout(classMenuLeaveTimer); });
+        [classButton, classSubfilters].forEach(function(element) {
+            element.addEventListener('pointerleave', function(event) {
+                if (event.pointerType !== 'mouse' || classMenuPinned || classSubfilters.contains(document.activeElement)) return;
+                clearTimeout(classMenuLeaveTimer);
+                classMenuLeaveTimer = setTimeout(closeClassMenu, 220);
             });
         });
+        classButton.addEventListener('click', function() {
+            if (classMenuPinned) closeClassMenu();
+            else {
+                classMenuPinned = true;
+                openClassMenu();
+            }
+        });
+        classButton.addEventListener('keydown', function(event) {
+            if (event.key !== 'ArrowDown') return;
+            event.preventDefault();
+            classMenuPinned = true;
+            openClassMenu();
+            classOptions[0].focus({ preventScroll: true });
+        });
+        document.addEventListener('click', function(event) {
+            if (!classButton.contains(event.target) && !classSubfilters.contains(event.target)) closeClassMenu();
+        });
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape' && classButton.getAttribute('aria-expanded') === 'true') {
+                event.preventDefault();
+                closeClassMenu();
+            }
+        });
+        window.addEventListener('resize', positionClassMenu);
+        document.addEventListener('scroll', positionClassMenu, true);
 
-        document.querySelectorAll('[data-agenda-class-filter]').forEach(function(button) {
+        document.querySelectorAll('[data-agenda-filter]:not([data-agenda-filter="clases"])').forEach(function(button) {
+            button.addEventListener('click', function() { activateCategory(button.dataset.agendaFilter); });
+        });
+
+        classOptions.forEach(function(button) {
             button.addEventListener('click', function() {
                 activeFilter = 'class';
                 activeClassFilter = button.dataset.agendaClassFilter;
@@ -304,7 +401,7 @@
                     option.classList.toggle('is-active', active);
                     option.setAttribute('aria-pressed', String(active));
                 });
-                document.querySelectorAll('[data-agenda-class-filter]').forEach(function(option) {
+                classOptions.forEach(function(option) {
                     const active = option === button;
                     option.classList.toggle('is-active', active);
                     option.setAttribute('aria-pressed', String(active));
@@ -312,6 +409,7 @@
                 updateSectionFilters();
                 actualizarAgenda(true);
                 if (!calendarView.hidden) renderMonthCalendar();
+                closeClassMenu();
             });
         });
 
@@ -361,6 +459,20 @@
             listButton.focus();
         });
 
+        function setDayPanelOpen(open) {
+            if (!open && dayPanel.contains(document.activeElement)) dayToggle.focus();
+            dayPanel.inert = !open;
+            calendarContent.classList.toggle('is-day-open', open);
+            dayToggle.setAttribute('aria-expanded', String(open));
+            dayToggle.textContent = open ? 'Ocultar reservaciones' : 'Mostrar reservaciones';
+        }
+
+        dayToggle.addEventListener('click', function() { setDayPanelOpen(dayPanel.inert); });
+        if (window.matchMedia('(max-width: 900px)').matches) setDayPanelOpen(false);
+        dayPanel.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') setDayPanelOpen(false);
+        });
+
         function renderMonthCalendar() {
             const year = calendarMonth.getFullYear();
             const month = calendarMonth.getMonth();
@@ -385,10 +497,12 @@
             });
             classRecords.forEach(function(record, index) {
                 record.editUrl = classItems[index]?.querySelector('.sala-agenda-edit')?.href || '';
+                record.startTime = classItems[index].dataset.startTime || '';
             });
             eventRecords.forEach(function(record, index) {
                 const item = document.querySelectorAll('[data-agenda-event-item]')[index];
                 record.editUrl = item?.querySelector('.sala-agenda-edit')?.href || '';
+                record.startTime = item?.dataset.startTime || '';
             });
             const records = classRecords.concat(eventRecords).filter(function(record) {
                 const recordDate = dateFromIso(record.date);
@@ -430,18 +544,22 @@
         }
 
         function selectCalendarDate(isoDate) {
+            const monthScrollTop = calendarGrid.scrollTop;
             selectedCalendarDate = isoDate;
             renderMonthCalendar();
+            setDayPanelOpen(true);
+            calendarGrid.scrollTop = monthScrollTop;
             calendarGrid.querySelector('.is-selected-day .sala-agenda-calendar-date')?.focus({ preventScroll: true });
         }
 
         function renderCalendarDayDetails(records) {
-            const panel = document.querySelector('[data-agenda-day-details]');
-            const dayRecords = records.filter(function(record) { return record.date === selectedCalendarDate; });
+            const dayRecords = records.filter(function(record) { return record.date === selectedCalendarDate; })
+                .sort(function(first, second) { return first.startTime.localeCompare(second.startTime); });
             const format = new Intl.DateTimeFormat('es-MX', { dateStyle: 'full' });
             document.querySelector('[data-agenda-day-title]').textContent = 'Reservaciones del ' + format.format(dateFromIso(selectedCalendarDate));
-            const list = document.querySelector('[data-agenda-day-records]');
+            const list = dayRecordsList;
             list.replaceChildren();
+            list.scrollTop = 0;
             if (!dayRecords.length) {
                 list.appendChild(makeText('p', 'sala-agenda-day-empty', 'No hay clases ni eventos para este día.'));
             } else {
@@ -463,18 +581,19 @@
                     list.appendChild(entry);
                 });
             }
-            panel.hidden = false;
         }
 
         document.querySelector('[data-agenda-month-prev]').addEventListener('click', function() {
             calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1);
             selectedCalendarDate = [calendarMonth.getFullYear(), String(calendarMonth.getMonth() + 1).padStart(2, '0'), '01'].join('-');
             renderMonthCalendar();
+            calendarGrid.scrollTop = 0;
         });
         document.querySelector('[data-agenda-month-next]').addEventListener('click', function() {
             calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1);
             selectedCalendarDate = [calendarMonth.getFullYear(), String(calendarMonth.getMonth() + 1).padStart(2, '0'), '01'].join('-');
             renderMonthCalendar();
+            calendarGrid.scrollTop = 0;
         });
 
         function makeText(tag, className, text) {
@@ -642,9 +761,9 @@
             });
             if (!pager) return safePage;
             pager.hidden = items.length <= pageSize;
-            const status = pager.querySelector('[data-page-status], [data-session-status]');
-            const previous = pager.querySelector('[data-page-previous], [data-session-previous]');
-            const next = pager.querySelector('[data-page-next], [data-session-next]');
+            const status = pager.querySelector('[data-session-status]');
+            const previous = pager.querySelector('[data-session-previous]');
+            const next = pager.querySelector('[data-session-next]');
             if (status) status.textContent = items.length ? 'Página ' + (safePage + 1) + ' de ' + pageCount : 'Sin resultados';
             if (previous) previous.disabled = safePage === 0;
             if (next) next.disabled = safePage >= pageCount - 1;
@@ -654,12 +773,13 @@
             return safePage;
         }
 
+        function visibleListLimit(section) {
+            return section.dataset.agendaSection === 'eventos' ? 3 : 2;
+        }
+
         function actualizarAgenda(resetPages) {
             syncCompactOverview();
             if (resetPages) {
-                pageIndexes.clases = 0;
-                pageIndexes.recurrentes = 0;
-                pageIndexes.eventos = 0;
                 document.querySelectorAll('.sala-agenda-series').forEach(function(series) { series.dataset.sessionPage = '0'; });
             }
             classItems.forEach(function(item) {
@@ -695,9 +815,7 @@
             });
 
             sections.forEach(function(section) {
-                const category = section.dataset.agendaSection;
                 const list = section.querySelector('.sala-agenda-list');
-                const pager = section.querySelector('[data-agenda-pagination]');
                 const noResults = section.querySelector('[data-agenda-no-results]');
                 const entries = list ? Array.from(list.children) : [];
                 const matching = entries.filter(function(item) {
@@ -707,29 +825,24 @@
                     return true;
                 });
                 entries.forEach(function(item) { item.hidden = !matching.includes(item); });
-                const showThreeSingleSessions = category === 'clases'
-                    && activeFilter === 'class'
-                    && activeClassFilter === 'single'
-                    && (rangeFilter.value === 'day' || rangeFilter.value === 'all');
-                const pageSize = showThreeSingleSessions ? 3 : PAGE_SIZE;
-                pageIndexes[category] = actualizarPaginador(pager, matching, pageIndexes[category], pageSize);
+                if (list) {
+                    const observer = listObservers.get(list);
+                    observer.disconnect();
+                    const limit = visibleListLimit(section);
+                    if (matching.length > limit) {
+                        list.tabIndex = 0;
+                        matching.slice(0, limit).forEach(function(item) { observer.observe(item); });
+                    } else {
+                        list.removeAttribute('tabindex');
+                        list.style.removeProperty('--sala-agenda-list-height');
+                    }
+                    if (resetPages) list.scrollTop = 0;
+                }
                 const count = section.querySelector('.sala-agenda-count');
                 if (count) count.textContent = String(matching.length);
                 if (noResults) noResults.hidden = matching.length > 0;
             });
         }
-
-        document.querySelectorAll('[data-agenda-pagination]').forEach(function(pager) {
-            const category = pager.dataset.agendaPagination;
-            pager.querySelector('[data-page-previous]').addEventListener('click', function() {
-                pageIndexes[category] = Math.max(0, pageIndexes[category] - 1);
-                actualizarAgenda(false);
-            });
-            pager.querySelector('[data-page-next]').addEventListener('click', function() {
-                pageIndexes[category] += 1;
-                actualizarAgenda(false);
-            });
-        });
 
         rangeFilter.addEventListener('change', function() {
             const hideDate = rangeFilter.value === 'all';
@@ -754,13 +867,27 @@
             if (!calendarView.hidden) renderMonthCalendar();
         });
         sections.forEach(function(section) {
-            if (section.querySelector('.sala-agenda-list')) {
+            const list = section.querySelector('.sala-agenda-list');
+            if (list) {
+                list.setAttribute('role', 'region');
+                list.setAttribute('aria-labelledby', section.getAttribute('aria-labelledby'));
+                listObservers.set(list, new ResizeObserver(function() {
+                    if (list.getClientRects().length === 0) return;
+                    const visibleItems = Array.from(list.children).filter(function(item) {
+                        return !item.hidden;
+                    });
+                    const last = visibleItems[visibleListLimit(section) - 1];
+                    if (last) {
+                        const height = last.getBoundingClientRect().bottom - visibleItems[0].getBoundingClientRect().top;
+                        list.style.setProperty('--sala-agenda-list-height', Math.ceil(height) + 'px');
+                    }
+                }));
                 const empty = document.createElement('p');
                 empty.className = 'sala-agenda-empty';
                 empty.dataset.agendaNoResults = 'true';
                 empty.textContent = 'No hay reservaciones para este periodo.';
                 empty.hidden = true;
-                section.insertBefore(empty, section.querySelector('[data-agenda-pagination]'));
+                section.appendChild(empty);
             }
         });
         rangeFilter.dispatchEvent(new Event('change'));

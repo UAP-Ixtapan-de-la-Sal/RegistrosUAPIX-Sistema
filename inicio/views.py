@@ -18,15 +18,22 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.utils import timezone #Owen
+from django.utils.dateparse import parse_date
 from django.conf import settings #Owen
 from django.http import HttpResponse, JsonResponse #Owen
 from openpyxl import load_workbook #Owen
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+from openpyxl import Workbook, load_workbook #Owen
+from openpyxl.cell import WriteOnlyCell
+from django.core.paginator import Paginator
 from .models import (
     Asistencia, Carrera, Clase, Equipo, EventoTallerConferencia, Externo, Grupo, BitacoraFalla,
     Materia, Persona, Registro, UsuarioSistema,
 )
 from openpyxl.drawing.image import Image  # Para insertar imágenes en Excel
+from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, OneCellAnchor
+from openpyxl.drawing.xdr import XDRPositiveSize2D
+from openpyxl.utils.units import pixels_to_EMU, points_to_pixels
 from .forms import AutoAccesoForm, RegistroUsuarioForm  # Importamos tu nuevo escudo de seguridad
 from .forms import (
     EditarClaseAgendadaForm, EditarEventoAgendadoForm, EditarSerieClaseForm,
@@ -243,6 +250,7 @@ def exportar_historial_sala_excel(request):
             plantilla = fuente.read()
         workbook = load_workbook(BytesIO(plantilla))
         hoja = workbook['Hoja1']
+        hoja['B3'] = 'Historial de uso'
         for nombre, ancla, ancho_maximo in (
             ('logo_izq.png', 'A1', 140), ('logo_der.png', 'F1', 240),
         ):
@@ -250,6 +258,25 @@ def exportar_historial_sala_excel(request):
             escala = min(ancho_maximo / imagen.width, 90 / imagen.height, 1)
             imagen.width *= escala
             imagen.height *= escala
+            if nombre == 'logo_izq.png':
+                # Centra el logotipo dentro de la cabecera combinada A1:A3.
+                ancho_cabecera = int(hoja.column_dimensions['A'].width * 7 + 5)
+                alto_cabecera = sum(
+                    points_to_pixels(
+                        hoja.row_dimensions[fila].height or hoja.sheet_format.defaultRowHeight,
+                    )
+                    for fila in range(1, 4)
+                )
+                ancla = OneCellAnchor(
+                    _from=AnchorMarker(
+                        col=0, row=0,
+                        colOff=pixels_to_EMU(max(0, (ancho_cabecera - imagen.width) / 2)),
+                        rowOff=pixels_to_EMU(max(0, (alto_cabecera - imagen.height) / 2)),
+                    ),
+                    ext=XDRPositiveSize2D(
+                        cx=pixels_to_EMU(imagen.width), cy=pixels_to_EMU(imagen.height),
+                    ),
+                )
             hoja.add_image(imagen, ancla)
 
         estilos = [
@@ -1166,6 +1193,7 @@ def registrar_entrada_view(request):
         return JsonResponse({'error': 'Método no permitido.'}, status=405)
 
     tipo = request.POST.get('tipo', '')
+    folios_evento = []
     try:
         equipo_id = _id_formulario(request.POST, 'equipo_id', requerido=False)
         with transaction.atomic():
@@ -1198,14 +1226,22 @@ def registrar_entrada_view(request):
                     tipo_registro='Visita', motivo_uso='Visita',
                 )
             elif tipo == 'evento':
-                evento_id = _id_formulario(request.POST, 'evento_id')
+                try:
+                    evento_ids = {int(valor) for valor in request.POST.getlist('evento_id')}
+                except ValueError:
+                    raise ValidationError('Selecciona talleres o eventos válidos.')
+                if not evento_ids:
+                    raise ValidationError('Selecciona al menos un taller o evento.')
                 momento = timezone.localtime()
-                evento = EventoTallerConferencia.objects.select_for_update().filter(
-                    pk=evento_id, fecha=momento.date(),
-                ).first()
-                if evento is None:
+                # Serializa las entradas del día incluso si las selecciones no se cruzan.
+                eventos = [
+                    evento for evento in EventoTallerConferencia.objects.select_for_update()
+                    .filter(fecha=momento.date()).order_by('pk')
+                    if evento.pk in evento_ids
+                ]
+                if len(eventos) != len(evento_ids):
                     return JsonResponse({'error': 'No se encontró un evento vigente para hoy.'}, status=404)
-                if not _actividad_en_horario_sala(evento, momento):
+                if any(not _actividad_en_horario_sala(evento, momento) for evento in eventos):
                     return JsonResponse({
                         'error': 'El evento no puede registrarse fuera de su horario.',
                     }, status=409)
@@ -1218,7 +1254,7 @@ def registrar_entrada_view(request):
                     nombre,
                     apellidos,
                     institucion,
-                ).filter(evento=evento)
+                ).filter(evento_id__in=evento_ids)
                 if asistentes_previos.exists():
                     return JsonResponse({
                         'error': 'Esta persona ya está registrada para el evento.',
@@ -1243,10 +1279,15 @@ def registrar_entrada_view(request):
                 externo = Externo(nombre=nombre, apellidos=apellidos, institucion=institucion or None)
                 externo.full_clean()
                 externo.save()
-                registro = _crear_registro(
-                    request, momento=momento, externo=externo, equipo=equipo,
-                    evento=evento, tipo_registro='Evento', motivo_uso='Visita',
-                )
+                # El equipo se conserva hasta que cierre el evento que termina al último.
+                evento_equipo = max(eventos, key=lambda evento: evento.hora_fin)
+                for evento in eventos:
+                    registro = _crear_registro(
+                        request, momento=momento, externo=externo,
+                        equipo=equipo if evento == evento_equipo else None,
+                        evento=evento, tipo_registro='Evento', motivo_uso='Visita',
+                    )
+                    folios_evento.append(registro.pk)
             else:
                 return JsonResponse({'error': 'El tipo de entrada no es válido.'}, status=400)
     except ValidationError as error:
@@ -1254,6 +1295,10 @@ def registrar_entrada_view(request):
     except IntegrityError:
         return JsonResponse({'error': 'No se pudo guardar la entrada por un conflicto de datos.'}, status=409)
 
+    if folios_evento:
+        return JsonResponse({
+            'guardado': True, 'registro_id': folios_evento[0], 'registro_ids': folios_evento,
+        })
     return JsonResponse({'guardado': True, 'registro_id': registro.pk})
 
 
@@ -1497,6 +1542,145 @@ def registrar_incidencia_view(request):
     except ValidationError as error:
         return JsonResponse({'error': '; '.join(error.messages)}, status=400)
     return JsonResponse({'guardado': True, 'incidencia_id': falla.pk})
+
+
+def historial_incidencias_sala_view(request):
+    if request.method not in ('GET', 'POST'):
+        return JsonResponse({'error': 'Método no permitido.'}, status=405)
+    if not puede_operar_sala(request.user):
+        return JsonResponse({'error': 'Inicia sesión con una cuenta autorizada de Sala de Cómputo.'}, status=403)
+
+    if request.method == 'POST':
+        try:
+            datos_exportacion = json.loads(request.body)
+        except (ValueError, UnicodeDecodeError):
+            return JsonResponse({'error': 'No se pudieron leer los reportes enviados.'}, status=400)
+        filas = datos_exportacion.get('filas') if isinstance(datos_exportacion, dict) else None
+        if (not isinstance(filas, list) or len(filas) > 1048572
+                or any(not isinstance(fila, list) or len(fila) != 5 for fila in filas)):
+            return JsonResponse({'error': 'Cada reporte debe contener cinco columnas.'}, status=400)
+        if any(
+            not isinstance(valor, str) or len(valor) > 32767 or ILLEGAL_CHARACTERS_RE.search(valor)
+            for fila in filas for valor in fila
+        ):
+            return JsonResponse({'error': 'Hay un valor que no se puede conservar en Excel.'}, status=400)
+
+        carpeta = os.path.join(settings.BASE_DIR, 'inicio', 'plantillas')
+        try:
+            with open(os.path.join(carpeta, 'plantilla_incidencias.xlsx'), 'rb') as fuente:
+                plantilla = fuente.read()
+            libro = load_workbook(BytesIO(plantilla))
+            try:
+                hoja = libro['Hoja1']
+                hoja['B3'] = 'Historial de fallas'
+                alto_cabecera = sum(
+                    points_to_pixels(
+                        hoja.row_dimensions[fila].height or hoja.sheet_format.defaultRowHeight,
+                    )
+                    for fila in range(1, 4)
+                )
+                for nombre, columna, indice in (
+                    ('logo_izq.png', 'A', 0), ('logo_der.png', 'E', 4),
+                ):
+                    imagen = Image(os.path.join(carpeta, nombre))
+                    ancho_cabecera = int(hoja.column_dimensions[columna].width * 7 + 5)
+                    escala = min(ancho_cabecera / imagen.width, alto_cabecera / imagen.height, 1)
+                    imagen.width *= escala
+                    imagen.height *= escala
+                    ancla = OneCellAnchor(
+                        _from=AnchorMarker(
+                            col=indice, row=0,
+                            colOff=pixels_to_EMU(max(0, (ancho_cabecera - imagen.width) / 2)),
+                            rowOff=pixels_to_EMU(max(0, (alto_cabecera - imagen.height) / 2)),
+                        ),
+                        ext=XDRPositiveSize2D(
+                            cx=pixels_to_EMU(imagen.width), cy=pixels_to_EMU(imagen.height),
+                        ),
+                    )
+                    hoja.add_image(imagen, ancla)
+
+                estilos = [
+                    copy(celda._style if celda.has_style else hoja.column_dimensions[celda.column_letter]._style)
+                    for celda in hoja[5][:5]
+                ]
+                altura = hoja.row_dimensions[5].height or hoja.sheet_format.defaultRowHeight
+                for numero, fila in enumerate(filas, start=5):
+                    hoja.row_dimensions[numero].height = altura
+                    for columna, valor in enumerate(fila, start=1):
+                        celda = hoja.cell(row=numero, column=columna, value=valor)
+                        celda.data_type = 's'
+                        celda._style = copy(estilos[columna - 1])
+                archivo = BytesIO()
+                libro.save(archivo)
+            finally:
+                libro.close()
+            archivo.seek(0)
+            archivo = _conservar_impresora_historial_sala(plantilla, archivo)
+        except FileNotFoundError:
+            return JsonResponse({'error': 'No se encuentra la plantilla de incidencias o uno de sus logotipos.'}, status=500)
+
+        response = HttpResponse(
+            archivo.getvalue(),
+            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        )
+        response['Content-Disposition'] = 'attachment; filename="incidencias-sala.xlsx"'
+        return response
+
+    fallas = BitacoraFalla.objects.filter(equipo__lugar='Sala').select_related(
+        'equipo', 'usuario_sistema',
+    ).order_by('-fecha_reporte', '-pk')
+
+    def datos(falla):
+        return (
+            timezone.localtime(falla.fecha_reporte).strftime('%d/%m/%Y %H:%M'),
+            falla.equipo.no_equipo,
+            falla.descripcion_falla,
+            falla.usuario_sistema.get_username() if falla.usuario_sistema_id else '—',
+        )
+
+    pagina = Paginator(fallas, 25).get_page(request.GET.get('pagina', 1))
+    return JsonResponse({
+        'incidencias': [datos(falla) for falla in pagina],
+        'edicion': [
+            {
+                'id': falla.pk,
+                'url': reverse('editar_incidencia_sala', kwargs={'falla_id': falla.pk}),
+            }
+            for falla in pagina
+        ],
+        'pagina': pagina.number,
+        'paginas': pagina.paginator.num_pages,
+    })
+
+
+@require_POST
+def editar_incidencia_sala_view(request, falla_id):
+    if not puede_operar_sala(request.user):
+        return JsonResponse({'error': 'Inicia sesión con una cuenta autorizada de Sala de Cómputo.'}, status=403)
+    try:
+        datos = json.loads(request.body)
+    except (ValueError, UnicodeDecodeError):
+        return JsonResponse({'error': 'No se pudieron leer los cambios enviados.'}, status=400)
+    descripcion = datos.get('descripcion') if isinstance(datos, dict) else None
+    if not isinstance(descripcion, str) or not descripcion.strip():
+        return JsonResponse({'error': 'Escribe la descripción de la falla.'}, status=400)
+    descripcion = descripcion.strip()
+
+    try:
+        with transaction.atomic():
+            falla = BitacoraFalla.objects.select_for_update().filter(
+                pk=falla_id, equipo__lugar='Sala',
+            ).first()
+            if falla is None:
+                return JsonResponse({'error': 'No se encontró el reporte en la Sala de Cómputo.'}, status=404)
+            if falla.descripcion_falla != descripcion:
+                falla.descripcion_falla = descripcion
+                falla._history_user = request.user
+                falla._change_reason = 'Edición de la descripción desde Sala de Cómputo.'
+                falla.save(update_fields=['descripcion_falla'])
+    except ValidationError as error:
+        return JsonResponse({'error': '; '.join(error.messages)}, status=400)
+    return JsonResponse({'guardado': True, 'incidencia_id': falla.pk, 'descripcion': falla.descripcion_falla})
 
 
 def buscar_ponente_sala_view(request):
