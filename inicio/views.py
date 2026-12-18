@@ -1577,8 +1577,8 @@ def historial_incidencias_sala_view(request):
             return JsonResponse({'error': 'No se pudieron leer los reportes enviados.'}, status=400)
         filas = datos_exportacion.get('filas') if isinstance(datos_exportacion, dict) else None
         if (not isinstance(filas, list) or len(filas) > 1048572
-                or any(not isinstance(fila, list) or len(fila) != 5 for fila in filas)):
-            return JsonResponse({'error': 'Cada reporte debe contener cinco columnas.'}, status=400)
+                or any(not isinstance(fila, list) or len(fila) != 4 for fila in filas)):
+            return JsonResponse({'error': 'Cada reporte debe contener cuatro columnas.'}, status=400)
         if any(
             not isinstance(valor, str) or len(valor) > 32767 or ILLEGAL_CHARACTERS_RE.search(valor)
             for fila in filas for valor in fila
@@ -1593,6 +1593,12 @@ def historial_incidencias_sala_view(request):
             try:
                 hoja = libro['Hoja1']
                 hoja['B3'] = 'Historial de fallas'
+                # La descripción ocupa D:E; son cuatro campos, no cinco.
+                hoja.merge_cells('D4:E4')
+                for columna, titulo in enumerate((
+                    'Fecha y hora', 'Equipo afectado', 'Bien patrimonial', 'Descripción de la falla',
+                ), start=1):
+                    hoja.cell(row=4, column=columna, value=titulo)
                 alto_cabecera = sum(
                     points_to_pixels(
                         hoja.row_dimensions[fila].height or hoja.sheet_format.defaultRowHeight,
@@ -1621,15 +1627,21 @@ def historial_incidencias_sala_view(request):
 
                 estilos = [
                     copy(celda._style if celda.has_style else hoja.column_dimensions[celda.column_letter]._style)
-                    for celda in hoja[5][:5]
+                    for celda in hoja[5][:4]
                 ]
                 altura = hoja.row_dimensions[5].height or hoja.sheet_format.defaultRowHeight
                 for numero, fila in enumerate(filas, start=5):
                     hoja.row_dimensions[numero].height = altura
+                    # Conserva el ancho de la descripción y lo extiende a las
+                    # filas que excedan las combinaciones de la plantilla.
+                    hoja.merge_cells(start_row=numero, start_column=4, end_row=numero, end_column=5)
                     for columna, valor in enumerate(fila, start=1):
                         celda = hoja.cell(row=numero, column=columna, value=valor)
                         celda.data_type = 's'
                         celda._style = copy(estilos[columna - 1])
+                    alineacion = copy(hoja.cell(row=numero, column=4).alignment)
+                    alineacion.wrap_text = True
+                    hoja.cell(row=numero, column=4).alignment = alineacion
                 archivo = BytesIO()
                 libro.save(archivo)
             finally:

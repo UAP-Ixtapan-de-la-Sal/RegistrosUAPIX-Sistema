@@ -274,11 +274,11 @@
 
     function renderRow(report) {
         const row = document.createElement('tr');
-        const values = [report.folio, report.date, report.equipment, assetFor(report), report.description];
+        const values = [report.date, report.equipment, assetFor(report), report.description];
         values.forEach((value, index) => {
             const cell = row.insertCell();
             cell.textContent = value || '—';
-            if (index === 4) cell.className = 'sala-incident-description';
+            if (index === 3) cell.className = 'sala-incident-description';
         });
         const button = document.createElement('button');
         button.type = 'button';
@@ -382,7 +382,7 @@
                 return;
             }
             const filas = rows.map(report => [
-                report.date, report.equipment, assetFor(report), report.description, report.moment,
+                report.date, report.equipment, assetFor(report), report.description,
             ].map(value => value || '—'));
             const response = await request(endpoint(new URLSearchParams()), {
                 method: 'POST',
