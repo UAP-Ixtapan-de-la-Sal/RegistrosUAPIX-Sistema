@@ -19,6 +19,7 @@ urlpatterns = [
 
     # Rutas de la sala de computo
     path('sala_computo/', views.sala_computo_view, name='sala_computo'),
+    path('sala-computo/exportar-historial/', views.exportar_historial_sala_excel, name='exportar_historial_sala'),
     path('sala-computo/registros/confirmar-salida/', views.confirmar_salida_registros_view, name='confirmar_salida_registros'),
     path('sala-computo/agenda/', views.agenda_programada_sala_view, name='agenda_programada_sala'),
     path('sala-computo/listas/autorizar/', views_listas.autorizar_lista_view, name='autorizar_lista_clase'),
@@ -53,6 +54,7 @@ urlpatterns = [
     path('sala-computo/historial-equipo/', views.historial_equipo_view, name='historial_equipo_sala'),
     path('sala-computo/registrar-incidencia/', views.registrar_incidencia_view, name='registrar_incidencia_sala'),
     path('sala-computo/historial-incidencias/', views.historial_incidencias_sala_view, name='historial_incidencias_sala'),
+    path('sala-computo/incidencias/<int:falla_id>/editar/', views.editar_incidencia_sala_view, name='editar_incidencia_sala'),
 
     #Ruta para la vista de agregar usuario y logout
     path('agregar-usuario/', views.agregar_usuario_view, name='agregar_usuario'),

@@ -1,9 +1,15 @@
 import os #Owen
 import json
 import re
-from hashlib import sha256
-from uuid import UUID
+import posixpath
+from copy import copy
 from datetime import datetime, timedelta
+from hashlib import sha256
+from io import BytesIO
+from uuid import UUID
+from xml.etree import ElementTree
+from zipfile import ZIP_DEFLATED, ZipFile
+from zoneinfo import ZoneInfo
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, OperationalError, transaction
 from django.contrib.sessions.models import Session
@@ -18,6 +24,7 @@ from django.utils import timezone #Owen
 from django.utils.dateparse import parse_date
 from django.conf import settings #Owen
 from django.http import HttpResponse, JsonResponse #Owen
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl import Workbook, load_workbook #Owen
 from openpyxl.cell import WriteOnlyCell
 from django.core.paginator import Paginator
@@ -26,6 +33,9 @@ from .models import (
     Materia, Persona, ProgramacionClase, Registro, UsuarioSistema,
 )
 from openpyxl.drawing.image import Image  # Para insertar imágenes en Excel
+from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, OneCellAnchor
+from openpyxl.drawing.xdr import XDRPositiveSize2D
+from openpyxl.utils.units import pixels_to_EMU, points_to_pixels
 from .forms import AutoAccesoForm, RegistroUsuarioForm  # Importamos tu nuevo escudo de seguridad
 from .forms import (
     EditarClaseAgendadaForm, EditarEventoAgendadoForm, EditarSerieClaseForm,
@@ -153,6 +163,158 @@ def exportar_auditoria_excel(request):
     
     return response
 # Hasta aqui modifico Owen
+
+
+def _conservar_impresora_historial_sala(plantilla, archivo):
+    """Restaura en la copia los ajustes binarios que openpyxl no conserva."""
+    ns_relaciones = 'http://schemas.openxmlformats.org/package/2006/relationships'
+    ns_documento = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+    ns_hoja = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+    ruta_hoja = 'xl/worksheets/sheet1.xml'
+    ruta_relaciones = 'xl/worksheets/_rels/sheet1.xml.rels'
+    resultado = BytesIO()
+
+    with ZipFile(BytesIO(plantilla)) as original, ZipFile(archivo) as generado:
+        relaciones_originales = ElementTree.fromstring(original.read(ruta_relaciones))
+        impresoras = [
+            relacion for relacion in relaciones_originales
+            if relacion.get('Type') == f'{ns_documento}/printerSettings'
+        ]
+        if not impresoras:
+            archivo.seek(0)
+            return archivo
+
+        relaciones = ElementTree.fromstring(generado.read(ruta_relaciones))
+        hoja = ElementTree.fromstring(generado.read(ruta_hoja))
+        tipos = ElementTree.fromstring(generado.read('[Content_Types].xml'))
+        tipos_originales = ElementTree.fromstring(original.read('[Content_Types].xml'))
+        reemplazos = {}
+        ids = {relacion.get('Id') for relacion in relaciones}
+
+        for impresora in impresoras:
+            numero = 1
+            while f'rId{numero}' in ids:
+                numero += 1
+            identificador = f'rId{numero}'
+            ids.add(identificador)
+            relacion = ElementTree.SubElement(
+                relaciones, f'{{{ns_relaciones}}}Relationship', dict(impresora.attrib),
+            )
+            relacion.set('Id', identificador)
+            hoja.find(f'{{{ns_hoja}}}pageSetup').set(
+                f'{{{ns_documento}}}id', identificador,
+            )
+            ruta_binario = posixpath.normpath(posixpath.join(
+                'xl/worksheets', impresora.get('Target'),
+            ))
+            reemplazos[ruta_binario] = original.read(ruta_binario)
+            for tipo in tipos_originales:
+                if (tipo.get('Extension') == 'bin'
+                        or tipo.get('PartName') == f'/{ruta_binario}'):
+                    if not any(dict(actual.attrib) == dict(tipo.attrib) for actual in tipos):
+                        tipos.append(copy(tipo))
+
+        for ruta, arbol in (
+            (ruta_hoja, hoja), (ruta_relaciones, relaciones), ('[Content_Types].xml', tipos),
+        ):
+            reemplazos[ruta] = ElementTree.tostring(
+                arbol, encoding='utf-8', xml_declaration=True,
+            )
+        with ZipFile(resultado, 'w', ZIP_DEFLATED) as destino:
+            for entrada in generado.infolist():
+                contenido = reemplazos.pop(entrada.filename, None)
+                destino.writestr(
+                    entrada, generado.read(entrada.filename) if contenido is None else contenido,
+                )
+            for ruta, contenido in reemplazos.items():
+                destino.writestr(ruta, contenido)
+
+    resultado.seek(0)
+    return resultado
+
+
+@require_POST
+def exportar_historial_sala_excel(request):
+    """Exporta los textos ya filtrados en el navegador, sin consultar la BD."""
+    try:
+        datos = json.loads(request.body)
+    except (ValueError, UnicodeDecodeError):
+        return JsonResponse({'error': 'No se pudo leer el historial enviado.'}, status=400)
+    filas = datos.get('filas') if isinstance(datos, dict) else None
+    if (not isinstance(filas, list) or len(filas) > 1048572
+            or any(not isinstance(fila, list) or len(fila) != 6 for fila in filas)):
+        return JsonResponse({'error': 'El historial debe contener seis columnas por registro.'}, status=400)
+    if any(
+        not isinstance(valor, str) or len(valor) > 32767 or ILLEGAL_CHARACTERS_RE.search(valor)
+        for fila in filas for valor in fila
+    ):
+        return JsonResponse({'error': 'Hay un valor que no se puede conservar en Excel.'}, status=400)
+
+    carpeta = os.path.join(settings.BASE_DIR, 'inicio', 'plantillas')
+    try:
+        with open(os.path.join(carpeta, 'plantilla_historialsalacomputo.xlsx'), 'rb') as fuente:
+            plantilla = fuente.read()
+        workbook = load_workbook(BytesIO(plantilla))
+        hoja = workbook['Hoja1']
+        hoja['B3'] = 'Historial de uso'
+        for nombre, ancla, ancho_maximo in (
+            ('logo_izq.png', 'A1', 140), ('logo_der.png', 'F1', 240),
+        ):
+            imagen = Image(os.path.join(carpeta, nombre))
+            escala = min(ancho_maximo / imagen.width, 90 / imagen.height, 1)
+            imagen.width *= escala
+            imagen.height *= escala
+            if nombre == 'logo_izq.png':
+                # Centra el logotipo dentro de la cabecera combinada A1:A3.
+                ancho_cabecera = int(hoja.column_dimensions['A'].width * 7 + 5)
+                alto_cabecera = sum(
+                    points_to_pixels(
+                        hoja.row_dimensions[fila].height or hoja.sheet_format.defaultRowHeight,
+                    )
+                    for fila in range(1, 4)
+                )
+                ancla = OneCellAnchor(
+                    _from=AnchorMarker(
+                        col=0, row=0,
+                        colOff=pixels_to_EMU(max(0, (ancho_cabecera - imagen.width) / 2)),
+                        rowOff=pixels_to_EMU(max(0, (alto_cabecera - imagen.height) / 2)),
+                    ),
+                    ext=XDRPositiveSize2D(
+                        cx=pixels_to_EMU(imagen.width), cy=pixels_to_EMU(imagen.height),
+                    ),
+                )
+            hoja.add_image(imagen, ancla)
+
+        estilos = [
+            copy(celda._style if celda.has_style else hoja.column_dimensions[celda.column_letter]._style)
+            for celda in hoja[5][:6]
+        ]
+        altura = hoja.row_dimensions[5].height or hoja.sheet_format.defaultRowHeight
+        for numero, fila in enumerate(filas, start=5):
+            hoja.row_dimensions[numero].height = altura
+            for columna, valor in enumerate(fila, start=1):
+                celda = hoja.cell(row=numero, column=columna, value=valor)
+                # Conserva texto literal, incluso cuentas con ceros o valores que empiezan con '='.
+                celda.data_type = 's'
+                celda._style = copy(estilos[columna - 1])
+
+        archivo = BytesIO()
+        try:
+            workbook.save(archivo)
+        finally:
+            workbook.close()
+        archivo.seek(0)
+        archivo = _conservar_impresora_historial_sala(plantilla, archivo)
+    except FileNotFoundError:
+        return JsonResponse({'error': 'No se encuentra la plantilla del historial o uno de sus logotipos.'}, status=500)
+
+    response = HttpResponse(
+        archivo.getvalue(),
+        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    )
+    response['Content-Disposition'] = 'attachment; filename="historial-sala-computo.xlsx"'
+    return response
+
 
 # 1. VISTA DE LOGIN
 def login_view(request):
@@ -1551,10 +1713,98 @@ def registrar_incidencia_view(request):
 
 
 def historial_incidencias_sala_view(request):
-    if request.method != 'GET':
+    if request.method not in ('GET', 'POST'):
         return JsonResponse({'error': 'Método no permitido.'}, status=405)
     if not puede_operar_sala(request.user):
         return JsonResponse({'error': 'Inicia sesión con una cuenta autorizada de Sala de Cómputo.'}, status=403)
+
+    if request.method == 'POST':
+        try:
+            datos_exportacion = json.loads(request.body)
+        except (ValueError, UnicodeDecodeError):
+            return JsonResponse({'error': 'No se pudieron leer los reportes enviados.'}, status=400)
+        filas = datos_exportacion.get('filas') if isinstance(datos_exportacion, dict) else None
+        if (not isinstance(filas, list) or len(filas) > 1048572
+                or any(not isinstance(fila, list) or len(fila) != 4 for fila in filas)):
+            return JsonResponse({'error': 'Cada reporte debe contener cuatro columnas.'}, status=400)
+        if any(
+            not isinstance(valor, str) or len(valor) > 32767 or ILLEGAL_CHARACTERS_RE.search(valor)
+            for fila in filas for valor in fila
+        ):
+            return JsonResponse({'error': 'Hay un valor que no se puede conservar en Excel.'}, status=400)
+
+        carpeta = os.path.join(settings.BASE_DIR, 'inicio', 'plantillas')
+        try:
+            with open(os.path.join(carpeta, 'plantilla_incidencias.xlsx'), 'rb') as fuente:
+                plantilla = fuente.read()
+            libro = load_workbook(BytesIO(plantilla))
+            try:
+                hoja = libro['Hoja1']
+                hoja['B3'] = 'Historial de fallas'
+                # La descripción ocupa D:E; son cuatro campos, no cinco.
+                hoja.merge_cells('D4:E4')
+                for columna, titulo in enumerate((
+                    'Fecha y hora', 'Equipo afectado', 'Bien patrimonial', 'Descripción de la falla',
+                ), start=1):
+                    hoja.cell(row=4, column=columna, value=titulo)
+                alto_cabecera = sum(
+                    points_to_pixels(
+                        hoja.row_dimensions[fila].height or hoja.sheet_format.defaultRowHeight,
+                    )
+                    for fila in range(1, 4)
+                )
+                for nombre, columna, indice in (
+                    ('logo_izq.png', 'A', 0), ('logo_der.png', 'E', 4),
+                ):
+                    imagen = Image(os.path.join(carpeta, nombre))
+                    ancho_cabecera = int(hoja.column_dimensions[columna].width * 7 + 5)
+                    escala = min(ancho_cabecera / imagen.width, alto_cabecera / imagen.height, 1)
+                    imagen.width *= escala
+                    imagen.height *= escala
+                    ancla = OneCellAnchor(
+                        _from=AnchorMarker(
+                            col=indice, row=0,
+                            colOff=pixels_to_EMU(max(0, (ancho_cabecera - imagen.width) / 2)),
+                            rowOff=pixels_to_EMU(max(0, (alto_cabecera - imagen.height) / 2)),
+                        ),
+                        ext=XDRPositiveSize2D(
+                            cx=pixels_to_EMU(imagen.width), cy=pixels_to_EMU(imagen.height),
+                        ),
+                    )
+                    hoja.add_image(imagen, ancla)
+
+                estilos = [
+                    copy(celda._style if celda.has_style else hoja.column_dimensions[celda.column_letter]._style)
+                    for celda in hoja[5][:4]
+                ]
+                altura = hoja.row_dimensions[5].height or hoja.sheet_format.defaultRowHeight
+                for numero, fila in enumerate(filas, start=5):
+                    hoja.row_dimensions[numero].height = altura
+                    # Conserva el ancho de la descripción y lo extiende a las
+                    # filas que excedan las combinaciones de la plantilla.
+                    hoja.merge_cells(start_row=numero, start_column=4, end_row=numero, end_column=5)
+                    for columna, valor in enumerate(fila, start=1):
+                        celda = hoja.cell(row=numero, column=columna, value=valor)
+                        celda.data_type = 's'
+                        celda._style = copy(estilos[columna - 1])
+                    alineacion = copy(hoja.cell(row=numero, column=4).alignment)
+                    alineacion.wrap_text = True
+                    hoja.cell(row=numero, column=4).alignment = alineacion
+                archivo = BytesIO()
+                libro.save(archivo)
+            finally:
+                libro.close()
+            archivo.seek(0)
+            archivo = _conservar_impresora_historial_sala(plantilla, archivo)
+        except FileNotFoundError:
+            return JsonResponse({'error': 'No se encuentra la plantilla de incidencias o uno de sus logotipos.'}, status=500)
+
+        response = HttpResponse(
+            archivo.getvalue(),
+            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        )
+        response['Content-Disposition'] = 'attachment; filename="incidencias-sala.xlsx"'
+        return response
 
     fallas = BitacoraFalla.objects.filter(equipo__lugar='Sala').select_related(
         'equipo', 'usuario_sistema',
@@ -1568,32 +1818,49 @@ def historial_incidencias_sala_view(request):
             falla.usuario_sistema.get_username() if falla.usuario_sistema_id else '—',
         )
 
-    if request.GET.get('formato') == 'xlsx':
-        try:
-            desde, hasta = [parse_date(request.GET.get(campo, '')) for campo in ('desde', 'hasta')]
-        except ValueError:
-            desde = hasta = None
-        if not desde or not hasta or desde > hasta:
-            return HttpResponse('Selecciona un periodo de fechas válido.', status=400)
-        libro = Workbook(write_only=True)
-        hoja = libro.create_sheet('Incidencias de Sala')
-        hoja.append(['Fecha de reporte', 'PC', 'Descripción', 'Responsable'])
-        for falla in fallas.filter(fecha_reporte__date__range=(desde, hasta)).iterator():
-            fila = [WriteOnlyCell(hoja, value=valor) for valor in datos(falla)]
-            for celda in fila:
-                celda.data_type = 's'
-            hoja.append(fila)
-        response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-        response['Content-Disposition'] = 'attachment; filename="incidencias-sala.xlsx"'
-        libro.save(response)
-        return response
-
     pagina = Paginator(fallas, 25).get_page(request.GET.get('pagina', 1))
     return JsonResponse({
         'incidencias': [datos(falla) for falla in pagina],
+        'edicion': [
+            {
+                'id': falla.pk,
+                'url': reverse('editar_incidencia_sala', kwargs={'falla_id': falla.pk}),
+            }
+            for falla in pagina
+        ],
         'pagina': pagina.number,
         'paginas': pagina.paginator.num_pages,
     })
+
+
+@require_POST
+def editar_incidencia_sala_view(request, falla_id):
+    if not puede_operar_sala(request.user):
+        return JsonResponse({'error': 'Inicia sesión con una cuenta autorizada de Sala de Cómputo.'}, status=403)
+    try:
+        datos = json.loads(request.body)
+    except (ValueError, UnicodeDecodeError):
+        return JsonResponse({'error': 'No se pudieron leer los cambios enviados.'}, status=400)
+    descripcion = datos.get('descripcion') if isinstance(datos, dict) else None
+    if not isinstance(descripcion, str) or not descripcion.strip():
+        return JsonResponse({'error': 'Escribe la descripción de la falla.'}, status=400)
+    descripcion = descripcion.strip()
+
+    try:
+        with transaction.atomic():
+            falla = BitacoraFalla.objects.select_for_update().filter(
+                pk=falla_id, equipo__lugar='Sala',
+            ).first()
+            if falla is None:
+                return JsonResponse({'error': 'No se encontró el reporte en la Sala de Cómputo.'}, status=404)
+            if falla.descripcion_falla != descripcion:
+                falla.descripcion_falla = descripcion
+                falla._history_user = request.user
+                falla._change_reason = 'Edición de la descripción desde Sala de Cómputo.'
+                falla.save(update_fields=['descripcion_falla'])
+    except ValidationError as error:
+        return JsonResponse({'error': '; '.join(error.messages)}, status=400)
+    return JsonResponse({'guardado': True, 'incidencia_id': falla.pk, 'descripcion': falla.descripcion_falla})
 
 
 def buscar_ponente_sala_view(request):

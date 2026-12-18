@@ -18,7 +18,7 @@
 <script src="{% static 'inicio/vendor/flatpickr/flatpickr.min.js' %}" defer></script>
 <script src="{% static 'inicio/vendor/flatpickr/es.js' %}" defer></script>
 <script src="{% static 'inicio/js/date_range_picker.js' %}" defer></script>
-<script src="{% static 'inicio/js/sala_bitacora.js' %}?v=20261216-bitacora" defer></script>
+<script src="{% static 'inicio/js/sala_bitacora.js' %}?v=20261217-bitacora-excel-cuatro-campos" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -744,24 +744,34 @@
     });
     filtrarHistorial();
 
-    document.getElementById('exportHistoryButton').addEventListener('click', () => {
-        const visibleRows = filteredHistoryRows;
-        const headers = Array.from(document.querySelectorAll('#historyTable thead th'), (cell) => cell.textContent.trim());
-        const csvRows = [headers, ...visibleRows.map((row) =>
+    document.getElementById('exportHistoryButton').addEventListener('click', async () => {
+        const filas = filteredHistoryRows.map((row) =>
             Array.from(row.cells, (cell) => cell.textContent.trim())
-        )];
-        const csv = '\uFEFF' + csvRows.map((row) =>
-            row.map((value) => `"${value.replace(/"/g, '""')}"`).join(';')
-        ).join('\r\n');
-        const downloadUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-        const downloadLink = document.createElement('a');
-
-        downloadLink.href = downloadUrl;
-        downloadLink.download = 'historial-sala-computo.csv';
-        document.body.appendChild(downloadLink);
-        downloadLink.click();
-        downloadLink.remove();
-        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+        );
+        try {
+            const response = await fetch("{% url 'exportar_historial_sala' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('input[name="csrfmiddlewaretoken"]').value,
+                },
+                body: JSON.stringify({ filas }),
+            });
+            if (!response.ok) {
+                const resultado = await response.json().catch(() => ({}));
+                throw new Error(resultado.error || 'No fue posible exportar el historial. Intenta nuevamente.');
+            }
+            const downloadUrl = URL.createObjectURL(await response.blob());
+            const downloadLink = document.createElement('a');
+            downloadLink.href = downloadUrl;
+            downloadLink.download = 'historial-sala-computo.xlsx';
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            downloadLink.remove();
+            window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+        } catch (error) {
+            window.salaToast('error', error.message || 'No fue posible exportar el historial. Intenta nuevamente.');
+        }
     });
 
     const incidentForm = document.getElementById('incidentDemoForm');

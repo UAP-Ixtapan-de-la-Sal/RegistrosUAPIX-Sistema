@@ -7,7 +7,7 @@
     <header class="sala-incident-dialog-header">
         <i class="fa-solid fa-eye" data-dialog-icon aria-hidden="true"></i>
         <h2 id="incidentDialogTitle">Detalle del reporte</h2>
-        <button class="sala-incident-detail-close" form="incidentExportForm" type="submit" value="cancel" aria-label="Cerrar detalle">
+        <button class="sala-incident-detail-close" form="incidentExportForm" type="submit" value="cancel" formnovalidate aria-label="Cerrar detalle">
             <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
     </header>
@@ -21,7 +21,7 @@
         </div>
         <div class="sala-incident-toolbar">
             <span class="sala-incident-detail-readonly">Solo lectura</span>
-            <button class="sala-back-btn" type="submit" value="cancel" autofocus>Cerrar</button>
+            <button class="sala-back-btn" type="submit" value="cancel" formnovalidate autofocus>Cerrar</button>
             <button class="sala-incident-gold" type="submit" value="preview" hidden></button>
         </div>
     </form>
