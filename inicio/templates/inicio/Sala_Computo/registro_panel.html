@@ -493,6 +493,7 @@
 
 <script>
     (function () {
+        const exitPendingKey = 'sala.autoservicio.salida-pendiente';
         const exitDialog = document.querySelector('[data-kiosk-exit]');
         const exitForm = exitDialog.querySelector('form');
         const exitPassword = exitForm.elements.password;
@@ -510,9 +511,13 @@
 
         exitPasswordToggle.addEventListener('click', () => setExitPasswordVisible(exitPassword.type === 'password'));
 
-        navigateFromEntry(document.querySelector('[data-open-kiosk-exit]'), () => exitDialog.showModal());
+        navigateFromEntry(document.querySelector('[data-open-kiosk-exit]'), () => {
+            sessionStorage.setItem(exitPendingKey, '1');
+            exitDialog.showModal();
+        });
         exitForm.querySelector('[data-close-kiosk-exit]').addEventListener('click', () => exitDialog.close());
         exitDialog.addEventListener('close', () => {
+            sessionStorage.removeItem(exitPendingKey);
             exitRequest?.abort();
             exitForm.reset();
             setExitPasswordVisible(false);
@@ -534,6 +539,7 @@
                 const result = await response.json();
                 if (signal.aborted || !exitDialog.open) return;
                 if (response.ok && result.autorizado) {
+                    sessionStorage.removeItem(exitPendingKey);
                     exitDialog.close();
                     sessionStorage.removeItem('sala.autoservicio');
                     showOperationMenu(); regresarDeRegistros();
@@ -1252,6 +1258,7 @@
         function resetEntry() {
             resetManualDraft();
             entryVersion += 1;
+            clearTimeout(visitEquipmentTimer);
             selectedType = null;
             entryTypePicker.hidden = false;
             entryHeading.hidden = false;
@@ -1376,6 +1383,11 @@
                 section.hidden = section.dataset.registroFields !== type;
             });
             if (type === 'Clase') updateAgendaMode();
+            if (type === 'Visita') {
+                visitEquipment.replaceChildren(new Option('Sin equipo', ''));
+                visitEquipment.disabled = true;
+                refreshVisitEquipment();
+            }
             rememberOperation();
             const heading = entryHeadings.find((element) => element.dataset.entryHeading === type);
             if (heading) {
@@ -1638,15 +1650,9 @@
             }
             try {
                 const result = await requestJson('{% url "equipos_sala" %}');
-                [
-                    document.querySelector('[data-event-equipment]'),
-                    document.querySelector('[data-visit-equipment]'),
-                ].forEach(function (select) {
-                    fillSelect(select, result.equipos, 'Sin equipo', 'id', 'nombre');
-                });
+                fillSelect(document.querySelector('[data-event-equipment]'), result.equipos, 'Sin equipo', 'id', 'nombre');
             } catch (error) {
                 setMessage(eventFeedback, error.message, true);
-                setMessage(visitFeedback, error.message, true);
             }
         }
 
@@ -1656,7 +1662,12 @@
 
         const visitSearch = document.querySelector('[data-search-student]');
         const visitStatus = document.getElementById('avisoCuentaVisita');
+        const visitEquipment = document.querySelector('[data-visit-equipment]');
+        const visitRegister = document.querySelector('[data-register-visit]');
         let visitRequest = 0;
+        let visitEquipmentRequest = 0;
+        let visitEquipmentTimer;
+        let visitSubmitting = false;
         const visitIndicator = document.querySelector('[data-registro-fields="Visita"] .registros-visit-status');
         const validateVisitAccount = prepararBusquedaCuentaClase(
             visitAccount, document.querySelector('[data-clear-visit-account]'), visitSearch, resetVisitStudent, mensaje => {
@@ -1665,19 +1676,78 @@
             }, visitStatus
         );
 
+        function updateVisitRegistration() {
+            visitRegister.disabled = visitSubmitting || !selectedStudentId || visitEquipment.disabled || visitEquipment.selectedIndex < 0;
+            if (selectedStudentId) visitIndicator.dataset.state = visitRegister.disabled ? 'identified' : 'ready';
+        }
+
+        function clearVisitEquipmentMessage() {
+            visitFeedback.textContent = '';
+            visitFeedback.classList.remove('is-error');
+            visitFeedback.hidden = true;
+        }
+
+        async function refreshVisitEquipment() {
+            if (selectedType !== 'Visita' || document.hidden || visitSubmitting) return;
+            clearTimeout(visitEquipmentTimer);
+            const version = entryVersion;
+            const request = ++visitEquipmentRequest;
+            const isCurrent = () => version === entryVersion && request === visitEquipmentRequest && !visitSubmitting;
+            try {
+                const { equipos } = await requestJson('{% url "equipos_sala" %}', { cache: 'no-store' });
+                if (!isCurrent()) return;
+                const selection = visitEquipment.selectedIndex < 0 ? null : visitEquipment.value;
+                const options = [...visitEquipment.options].slice(1);
+                if (options.length !== equipos.length || equipos.some((equipo, index) =>
+                    options[index]?.value !== String(equipo.id) || options[index]?.text !== equipo.nombre)) {
+                    fillSelect(visitEquipment, equipos, 'Sin equipo', 'id', 'nombre');
+                }
+                if (selection === null || (selection && !equipos.some(equipo => String(equipo.id) === selection))) {
+                    visitEquipment.selectedIndex = -1;
+                    setMessage(visitFeedback, 'El equipo seleccionado ya no está disponible. Selecciona otro equipo o Sin equipo.', true);
+                } else {
+                    visitEquipment.value = selection;
+                    if (visitEquipment.disabled) clearVisitEquipmentMessage();
+                }
+                visitEquipment.disabled = false;
+            } catch (error) {
+                if (!isCurrent()) return;
+                visitEquipment.disabled = true;
+                setMessage(visitFeedback, error.message, true);
+            } finally {
+                if (isCurrent()) {
+                    updateVisitRegistration();
+                    visitEquipmentTimer = setTimeout(refreshVisitEquipment, 5000);
+                }
+            }
+        }
+
+        visitEquipment.addEventListener('focus', refreshVisitEquipment);
+        visitEquipment.addEventListener('pointerdown', () => {
+            if (document.activeElement === visitEquipment) refreshVisitEquipment();
+        });
+        visitEquipment.addEventListener('change', () => {
+            clearVisitEquipmentMessage();
+            updateVisitRegistration();
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) refreshVisitEquipment();
+        });
+
         function resetVisitStudent() {
             ++visitRequest;
             selectedStudentId = '';
+            const wasSubmitting = visitSubmitting;
+            visitSubmitting = false;
             document.querySelector('[data-visit-name]').value = '';
-            document.querySelector('[data-register-visit]').disabled = true;
+            visitRegister.disabled = true;
             visitIndicator.dataset.state = 'pending';
             mostrarAvisoListaClase(visitStatus, '');
             if (!visitAccount.value) {
-                document.querySelector('[data-visit-equipment]').value = '';
-                visitFeedback.textContent = '';
-                visitFeedback.classList.remove('is-error');
-                visitFeedback.hidden = true;
+                visitEquipment.value = '';
+                clearVisitEquipmentMessage();
             }
+            if (wasSubmitting) refreshVisitEquipment();
             return validateVisitAccount(true);
         }
 
@@ -1694,15 +1764,16 @@
             const version = entryVersion;
             const request = visitRequest;
             visitIndicator.dataset.state = 'searching';
-            visitFeedback.textContent = '';
+            refreshVisitEquipment();
             try {
-                const result = await requestJson(apiUrl('{% url "buscar_alumno_sala" %}', { cuenta: account }));
+                const result = await requestJson(apiUrl('{% url "buscar_alumno_sala" %}', { cuenta: account, tipo: 'visita' }), { cache: 'no-store' });
                 if (version !== entryVersion || request !== visitRequest) return;
                 selectedStudentId = result.persona_id;
                 document.querySelector('[data-visit-name]').value = result.nombre;
-                document.querySelector('[data-register-visit]').disabled = false;
-                visitIndicator.dataset.state = 'ready';
-                window.salaToast('info', 'Ya puedes registrar la entrada de la visita.', 'Alumno encontrado');
+                updateVisitRegistration();
+                window.salaToast('info', visitRegister.disabled
+                    ? 'Revisa la disponibilidad del equipo para registrar la entrada.'
+                    : 'Ya puedes registrar la entrada de la visita.', 'Alumno encontrado');
             } catch (error) {
                 if (version !== entryVersion || request !== visitRequest) return;
                 visitIndicator.dataset.state = error.status === 404 ? 'missing' : 'pending';
@@ -1711,15 +1782,16 @@
             }
         });
 
-        document.querySelector('[data-register-visit]').addEventListener('click', async function () {
+        visitRegister.addEventListener('click', async function () {
             const version = entryVersion;
             const request = visitRequest;
-            if (!selectedStudentId) {
-                window.salaToast('warning', 'Busca primero al alumno por su número de cuenta.');
-                return;
-            }
-            this.disabled = true;
-            visitIndicator.dataset.state = 'identified';
+            if (visitRegister.disabled) return;
+            const personaId = selectedStudentId;
+            const equipoId = visitEquipment.value;
+            visitSubmitting = true;
+            ++visitEquipmentRequest;
+            clearTimeout(visitEquipmentTimer);
+            updateVisitRegistration();
             try {
                 if (!await window.confirmarAccion('¿Confirmas que deseas registrar la entrada de esta visita?', {
                     title: 'Confirmar entrada', acceptText: 'Registrar entrada',
@@ -1727,48 +1799,37 @@
                 if (version !== entryVersion || request !== visitRequest) return;
                 await saveRegistration('{% url "registrar_entrada_sala" %}', {
                     tipo: 'visita',
-                    persona_id: selectedStudentId,
-                    equipo_id: equipmentValue('[data-visit-equipment]'),
+                    persona_id: personaId,
+                    equipo_id: equipoId,
                 });
-                completeRegistration('Tu entrada de visita quedó registrada.', version === entryVersion);
+                completeRegistration('Tu entrada de visita quedó registrada.', version === entryVersion && request === visitRequest);
             } catch (error) {
-                if (version === entryVersion) window.salaToast('error', error.message);
+                if (version !== entryVersion || request !== visitRequest) return;
+                if (error.codigo === 'sesion_activa') {
+                    selectedStudentId = '';
+                    document.querySelector('[data-visit-name]').value = '';
+                    visitIndicator.dataset.state = 'pending';
+                    mostrarAvisoListaClase(visitStatus, error.message, 'error');
+                }
+                if (error.codigo === 'equipo_no_disponible') {
+                    [...visitEquipment.options].find(option => option.value === equipoId)?.remove();
+                    visitEquipment.selectedIndex = -1;
+                    setMessage(visitFeedback, error.message, true);
+                }
+                window.salaToast('error', error.message);
             } finally {
-                this.disabled = !selectedStudentId;
-                if (selectedStudentId) visitIndicator.dataset.state = 'ready';
+                if (version === entryVersion && request === visitRequest) {
+                    visitSubmitting = false;
+                    updateVisitRegistration();
+                    refreshVisitEquipment();
+                }
             }
-        });
-
-        function mayusculasSinAcentos(texto) {
-            return texto.toLocaleUpperCase('es-MX').normalize('NFD')
-                .replace(/N\u0303/g, 'Ñ').replace(/\p{M}/gu, '').normalize('NFC');
-        }
-
-        function normalizarNombreAsistente(texto) {
-            return mayusculasSinAcentos(texto).replace(/[^\p{L} ]/gu, '');
-        }
-
-        function filtrarNombreAsistente(evento) {
-            if (evento.isComposing) return;
-            const campo = evento.currentTarget;
-            const original = campo.value;
-            const nombre = normalizarNombreAsistente(original);
-            if (nombre === original) return;
-
-            const cursor = normalizarNombreAsistente(original.slice(0, campo.selectionStart)).length;
-            campo.value = nombre;
-            campo.setSelectionRange(cursor, cursor);
-        }
-
-        document.querySelectorAll('[data-event-first-name], [data-event-last-name]').forEach(campo => {
-            campo.addEventListener('input', filtrarNombreAsistente);
-            campo.addEventListener('compositionend', filtrarNombreAsistente);
         });
 
         document.querySelector('[data-register-event]').addEventListener('click', async function () {
             const version = entryVersion;
-            const nombre = normalizarNombreAsistente(document.querySelector('[data-event-first-name]').value).trim();
-            const apellidos = normalizarNombreAsistente(document.querySelector('[data-event-last-name]').value).trim();
+            const nombre = window.salaNombres.normalizarNombre(document.querySelector('[data-event-first-name]').value).trim();
+            const apellidos = window.salaNombres.normalizarNombre(document.querySelector('[data-event-last-name]').value).trim();
             const eventos = Array.from(eventOptions.querySelectorAll(':checked'), (input) => input.value);
             if (!nombre || !apellidos || !eventos.length) {
                 window.salaToast('warning', 'Completa nombre, apellidos y selecciona al menos un evento.');
@@ -1836,9 +1897,9 @@
                 return;
             }
             const field = event.currentTarget;
-            const name = mayusculasSinAcentos(field.value);
+            const name = window.salaNombres.mayusculasSinAcentos(field.value);
             if (name !== field.value) {
-                const cursor = mayusculasSinAcentos(field.value.slice(0, field.selectionStart)).length;
+                const cursor = window.salaNombres.mayusculasSinAcentos(field.value.slice(0, field.selectionStart)).length;
                 field.value = name;
                 field.setSelectionRange(cursor, cursor);
             }
@@ -2052,6 +2113,9 @@
                 if (typeButtons.some(button => button.dataset.registroType === saved.type)) setType(saved.type);
             } else {
                 rememberOperation();
+            }
+            if (sessionStorage.getItem(exitPendingKey) === '1' && !exitDialog.open) {
+                exitDialog.showModal();
             }
         });
 

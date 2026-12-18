@@ -3,7 +3,8 @@ from datetime import timedelta
 from django import forms
 from django.core.validators import RegexValidator
 from django.utils import timezone
-from .models import Carrera, Grupo, Materia, Persona, UsuarioSistema, normalizar_hora
+from .models import Carrera, Externo, Grupo, Materia, Persona, UsuarioSistema, normalizar_hora
+from .services.nombres_sala import normalizar_nombre_sala, validar_nombre_sala
 
 VALIDAR_NUMERO_CUENTA = RegexValidator(
     regex=r'\A[0-9]+\Z',
@@ -296,8 +297,6 @@ class RegistroEventoForm(forms.Form):
         es_interno = cleaned_data.get('pertenece_al_plantel')
         cuenta = (cleaned_data.get('numero_cuenta_ponente') or '').strip()
         persona_id = cleaned_data.get('persona_id')
-        nombre_externo = (cleaned_data.get('nombre_ponente_externo') or '').strip()
-        apellidos_externo = (cleaned_data.get('apellidos_ponente_externo') or '').strip()
 
         if es_interno == 'si':
             if not cuenta:
@@ -318,10 +317,18 @@ class RegistroEventoForm(forms.Form):
                         self.add_error('persona_id', 'Vuelve a buscar el número de cuenta del ponente.')
                     cleaned_data['persona'] = persona
         elif es_interno == 'no':
-            if not nombre_externo:
-                self.add_error('nombre_ponente_externo', 'Captura el nombre del ponente externo.')
-            if not apellidos_externo:
-                self.add_error('apellidos_ponente_externo', 'Captura los apellidos del ponente externo.')
+            for campo, etiqueta in (('nombre', 'el nombre'), ('apellidos', 'los apellidos')):
+                campo_formulario = f'{campo}_ponente_externo'
+                if campo_formulario not in cleaned_data:
+                    continue
+                valor = normalizar_nombre_sala(cleaned_data[campo_formulario])
+                try:
+                    validar_nombre_sala(valor, f'{etiqueta} del ponente externo')
+                    Externo._meta.get_field(campo).run_validators(valor)
+                except forms.ValidationError as error:
+                    self.add_error(campo_formulario, error)
+                else:
+                    cleaned_data[campo_formulario] = valor
             cleaned_data['persona'] = None
         else:
             self.add_error('pertenece_al_plantel', 'Indica si el ponente pertenece al plantel.')

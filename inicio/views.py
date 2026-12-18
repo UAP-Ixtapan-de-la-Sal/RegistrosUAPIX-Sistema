@@ -48,6 +48,7 @@ from .services.listas_clase import (
 )
 from .views_listas import (datos_alumno, puede_operar_sala, cuenta_institucional, obtener_clase,
     exigir_autorizacion, autorizacion_vigente, datos_lista, error_lista, carrera_preparacion)
+from .services.nombres_sala import normalizar_nombre_sala, validar_nombre_sala
 
 
 def _ordenar_equipos_por_numero(equipos):
@@ -1231,6 +1232,15 @@ def eventos_registro_view(request):
     })
 
 
+def _persona_tiene_sesion_activa_sala(persona, fecha):
+    return Registro.objects.filter(
+        modulo='Sala_Computo',
+        persona=persona,
+        fecha=fecha,
+        hora_salida__isnull=True,
+    ).exists()
+
+
 def alumnos_busqueda_view(request):
     if request.method != 'GET':
         return JsonResponse({'encontrado': False, 'error': 'Método no permitido.'}, status=405)
@@ -1246,6 +1256,12 @@ def alumnos_busqueda_view(request):
     alumno = Persona.objects.con_perfiles('Alumno').filter(matricula=cuenta).first()
     if alumno is None:
         return JsonResponse({'encontrado': False, 'error': 'No se encontró un alumno con ese número de cuenta.'}, status=404)
+    if request.GET.get('tipo') == 'visita' and _persona_tiene_sesion_activa_sala(alumno, timezone.localdate()):
+        return JsonResponse({
+            'encontrado': False,
+            'error': 'La persona ya tiene una sesión activa en Sala de Cómputo.',
+            'codigo': 'sesion_activa',
+        }, status=409)
     return JsonResponse({
         'encontrado': True,
         'persona_id': alumno.pk,
@@ -1301,17 +1317,25 @@ def _crear_registro(request, *, momento, persona=None, externo=None, equipo=None
     return registro
 
 
-def _registros_sala_por_externo(nombre, apellidos, institucion):
+def _registros_sala_por_institucion(institucion):
     registros = Registro.objects.filter(
         modulo='Sala_Computo',
-        externo__nombre__iexact=nombre,
-        externo__apellidos__iexact=apellidos,
+        externo__isnull=False,
     )
     if institucion:
         return registros.filter(externo__institucion__iexact=institucion)
     return registros.filter(
         Q(externo__institucion__isnull=True)
         | Q(externo__institucion=''),
+    )
+
+
+def _existe_externo_en_registros(registros, nombre, apellidos):
+    externos = registros.values_list('externo__nombre', 'externo__apellidos')
+    return any(
+        normalizar_nombre_sala(nombre_guardado) == nombre
+        and normalizar_nombre_sala(apellidos_guardados) == apellidos
+        for nombre_guardado, apellidos_guardados in externos.iterator()
     )
 
 
@@ -1331,14 +1355,10 @@ def registrar_entrada_view(request):
                 persona = Persona.objects.select_for_update().con_perfiles('Alumno').filter(pk=persona_id).first()
                 if persona is None:
                     return JsonResponse({'error': 'No se encontró al alumno seleccionado.'}, status=404)
-                if Registro.objects.filter(
-                    modulo='Sala_Computo',
-                    persona=persona,
-                    fecha=timezone.localdate(),
-                    hora_salida__isnull=True,
-                ).exists():
+                if _persona_tiene_sesion_activa_sala(persona, timezone.localdate()):
                     return JsonResponse({
                         'error': 'La persona ya tiene una sesión activa en Sala de Cómputo.',
+                        'codigo': 'sesion_activa',
                     }, status=409)
                 if equipo_id is not None:
                     equipo = _equipos_disponibles('Sala').select_for_update().filter(
@@ -1347,6 +1367,7 @@ def registrar_entrada_view(request):
                     if equipo is None:
                         return JsonResponse({
                             'error': 'El equipo seleccionado ya no está disponible.',
+                            'codigo': 'equipo_no_disponible',
                         }, status=409)
                 registro = _crear_registro(
                     request, momento=timezone.localtime(), persona=persona, equipo=equipo,
@@ -1372,26 +1393,21 @@ def registrar_entrada_view(request):
                     return JsonResponse({
                         'error': 'El evento no puede registrarse fuera de su horario.',
                     }, status=409)
-                nombre = request.POST.get('nombre', '').strip()
-                apellidos = request.POST.get('apellidos', '').strip()
+                nombre = normalizar_nombre_sala(request.POST.get('nombre', ''))
+                apellidos = normalizar_nombre_sala(request.POST.get('apellidos', ''))
                 institucion = request.POST.get('institucion', '').strip()
                 if not nombre or not apellidos:
                     return JsonResponse({'error': 'Captura nombre y apellidos del asistente.'}, status=400)
-                asistentes_previos = _registros_sala_por_externo(
-                    nombre,
-                    apellidos,
-                    institucion,
-                ).filter(evento_id__in=evento_ids)
-                if asistentes_previos.exists():
+                validar_nombre_sala(nombre, 'el nombre del asistente')
+                validar_nombre_sala(apellidos, 'los apellidos del asistente')
+                registros_externos = _registros_sala_por_institucion(institucion)
+                asistentes_previos = registros_externos.filter(evento_id__in=evento_ids)
+                if _existe_externo_en_registros(asistentes_previos, nombre, apellidos):
                     return JsonResponse({
                         'error': 'Esta persona ya está registrada para el evento.',
                     }, status=409)
-                sesiones_activas = _registros_sala_por_externo(
-                    nombre,
-                    apellidos,
-                    institucion,
-                ).filter(fecha=momento.date(), hora_salida__isnull=True)
-                if sesiones_activas.exists():
+                sesiones_activas = registros_externos.filter(fecha=momento.date(), hora_salida__isnull=True)
+                if _existe_externo_en_registros(sesiones_activas, nombre, apellidos):
                     return JsonResponse({
                         'error': 'La persona ya tiene una sesión activa en Sala de Cómputo.',
                     }, status=409)

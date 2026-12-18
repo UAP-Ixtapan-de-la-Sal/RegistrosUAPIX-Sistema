@@ -797,6 +797,42 @@ class SalaComputoViewTests(TestCase):
         self.assertContains(response, 'La fecha del evento no puede ser anterior a hoy.')
         self.assertEqual(response.context['active_schedule_view'], 'evento')
 
+    def test_scheduling_and_editing_an_event_normalizes_external_speaker_names(self):
+        data = {
+            'categoria': 'evento',
+            'tipo_evento': 'Taller',
+            'nombre_evento': 'Introducción a Python 3',
+            'pertenece_al_plantel': 'no',
+            'nombre_ponente_externo': 'María José',
+            'apellidos_ponente_externo': 'Núñez del Río',
+            'institucion_ponente_externo': 'Institución 2-A',
+            'fecha': (timezone.localdate() + timedelta(days=1)).isoformat(),
+            'hora_inicio': '09:00',
+            'hora_fin': '10:00',
+        }
+
+        response = self.client.post(reverse('sala_computo'), data)
+
+        self.assertRedirects(response, reverse('sala_computo'), fetch_redirect_response=False)
+        event = EventoTallerConferencia.objects.get()
+        self.assertEqual(event.nombre_evento, 'Introducción a Python 3')
+        self.assertEqual(event.ponente_externo.nombre, 'MARIA JOSE')
+        self.assertEqual(event.ponente_externo.apellidos, 'NUÑEZ DEL RIO')
+        self.assertEqual(event.ponente_externo.institucion, 'Institución 2-A')
+
+        edit_url = reverse('editar_evento_agendado', args=[event.pk])
+        response = self.client.post(edit_url, {
+            **data,
+            'nombre_ponente_externo': 'Ángela Lucía',
+            'apellidos_ponente_externo': 'Peña López',
+        })
+
+        self.assertRedirects(response, edit_url, fetch_redirect_response=False)
+        event.refresh_from_db()
+        self.assertEqual(event.ponente_externo.nombre, 'ANGELA LUCIA')
+        self.assertEqual(event.ponente_externo.apellidos, 'PEÑA LOPEZ')
+        self.assertEqual(event.ponente_externo.institucion, 'Institución 2-A')
+
     def test_internal_speaker_lookup_returns_administrator_or_teacher(self):
         for perfil, matricula in (('Administrativo', '101'), ('Docente', '102')):
             with self.subTest(perfil=perfil):
@@ -846,6 +882,32 @@ class SalaComputoViewTests(TestCase):
 
         self.assertEqual(response.status_code, 400)
         self.assertIn('únicamente números', response.json()['error'])
+
+    def test_visit_lookup_rejects_an_active_session_without_affecting_default_lookup(self):
+        student = Persona.objects.create(
+            perfil='Alumno', matricula='301', nombre='Ana', apellidos='Pérez',
+        )
+        Registro.objects.create(
+            persona=student,
+            modulo='Sala_Computo',
+            tipo_registro='Visita',
+            fecha=timezone.localdate(),
+            hora_entrada=time(9, 0),
+        )
+        url = reverse('buscar_alumno_sala')
+
+        visit_response = self.client.get(url, {'cuenta': student.matricula, 'tipo': 'visita'})
+        self.assertEqual(visit_response.status_code, 409)
+        self.assertEqual(visit_response.json()['codigo'], 'sesion_activa')
+        self.assertFalse(visit_response.json()['encontrado'])
+
+        default_response = self.client.get(url, {'cuenta': student.matricula})
+        self.assertEqual(default_response.status_code, 200)
+        self.assertEqual(default_response.json(), {
+            'encontrado': True,
+            'persona_id': student.pk,
+            'nombre': 'Ana Pérez',
+        })
 
     def test_exit_lookup_rejects_non_numeric_account_without_a_folio(self):
         response = self.client.get(
@@ -1172,6 +1234,41 @@ class SalaComputoViewTests(TestCase):
             [available.pk, occupied.pk],
         )
 
+    def test_visit_equipment_disappears_during_use_and_returns_after_exit(self):
+        student = Persona.objects.create(perfil='Alumno', matricula='301', nombre='Ana')
+        other_student = Persona.objects.create(perfil='Alumno', matricula='302', nombre='Luis')
+        equipment = Equipo.objects.create(no_equipo='PC-01', lugar='Sala', estado='Disponible')
+        available = Equipo.objects.create(no_equipo='PC-02', lugar='Sala', estado='Disponible')
+        equipment_url = reverse('equipos_sala')
+        entry_url = reverse('registrar_entrada_sala')
+        day = timezone.localdate()
+
+        response = self.client.get(equipment_url)
+        self.assertEqual([item['id'] for item in response.json()['equipos']], [equipment.pk, available.pk])
+        with patch('inicio.views.timezone.localtime', return_value=datetime.combine(day, time(9, 0))):
+            entry = self.client.post(entry_url, {
+                'tipo': 'visita', 'persona_id': student.pk, 'equipo_id': equipment.pk,
+            })
+            self.assertEqual(entry.status_code, 200, entry.json())
+            conflict = self.client.post(entry_url, {
+                'tipo': 'visita', 'persona_id': other_student.pk, 'equipo_id': equipment.pk,
+            })
+
+        self.assertEqual(conflict.status_code, 409)
+        self.assertEqual(conflict.json()['codigo'], 'equipo_no_disponible')
+        self.assertEqual(Registro.objects.filter(equipo=equipment).count(), 1)
+        response = self.client.get(equipment_url)
+        self.assertEqual([item['id'] for item in response.json()['equipos']], [available.pk])
+
+        with patch('inicio.views.timezone.localtime', return_value=datetime.combine(day, time(9, 30))):
+            closed = self.client.post(reverse('registrar_salida_sala'), {
+                'registro_id': entry.json()['registro_id'],
+            })
+
+        self.assertEqual(closed.status_code, 200, closed.json())
+        response = self.client.get(equipment_url)
+        self.assertEqual([item['id'] for item in response.json()['equipos']], [equipment.pk, available.pk])
+
     def test_equipment_lookup_releases_a_device_with_an_open_record_from_a_prior_day(self):
         equipment = Equipo.objects.create(
             no_equipo='PC-OLD',
@@ -1394,10 +1491,13 @@ class SalaComputoViewTests(TestCase):
         first, second = records
         self.assertEqual([first.evento_id, second.evento_id], data['evento_id'])
         self.assertEqual(first.externo_id, second.externo_id)
+        self.assertEqual(first.externo.nombre, 'MARIA')
+        self.assertEqual(first.externo.apellidos, 'GOMEZ')
         self.assertIsNone(first.equipo_id)
         self.assertEqual(second.equipo_id, equipment.pk)
 
-    def test_external_event_attendee_can_register_find_and_close_entry_by_folio(self):
+    def _create_morning_event(self, name='Taller de prueba'):
+        day = timezone.localdate()
         speaker = Externo.objects.create(
             nombre='Ponente',
             apellidos='Externo',
@@ -1405,37 +1505,43 @@ class SalaComputoViewTests(TestCase):
         )
         with patch(
             'inicio.models.timezone.localtime',
-            return_value=datetime.combine(timezone.localdate(), time(8, 0)),
+            return_value=datetime.combine(day, time(8, 0)),
         ):
-            event = EventoTallerConferencia.objects.create(
+            return EventoTallerConferencia.objects.create(
                 tipo_evento='Taller',
-                nombre_evento='Taller de prueba',
+                nombre_evento=name,
                 tipo_ponente='Externo',
                 ponente_externo=speaker,
-                fecha=timezone.localdate(),
+                fecha=day,
                 hora_inicio=time(9, 0),
                 hora_fin=time(10, 0),
             )
+
+    def test_external_event_attendee_can_register_find_and_close_entry_by_folio(self):
+        event = self._create_morning_event()
         equipment = Equipo.objects.create(no_equipo='PC-31', lugar='Sala')
         with patch(
             'inicio.views.timezone.localtime',
-            return_value=datetime.combine(timezone.localdate(), time(9, 30)),
+            return_value=datetime.combine(event.fecha, time(9, 30)),
         ):
             entry = self.client.post(reverse('registrar_entrada_sala'), {
                 'tipo': 'evento',
                 'evento_id': event.pk,
-                'nombre': 'María',
-                'apellidos': 'Gómez',
-                'institucion': 'Institución visitante',
+                'nombre': 'Mari\u0301a José',
+                'apellidos': 'Mun\u0303oz de la Peña',
+                'institucion': 'Institución 2-A & B',
                 'equipo_id': equipment.pk,
             })
         self.assertEqual(entry.status_code, 200, entry.json())
         record = Registro.objects.get(pk=entry.json()['registro_id'])
+        self.assertEqual(record.externo.nombre, 'MARIA JOSE')
+        self.assertEqual(record.externo.apellidos, 'MUÑOZ DE LA PEÑA')
+        self.assertEqual(record.externo.institucion, 'Institución 2-A & B')
 
         lookup = self.client.get(reverse('buscar_salida_sala'), {'folio': f'R-{record.pk}'})
 
         self.assertEqual(lookup.status_code, 200)
-        self.assertEqual(lookup.json()['nombre'], 'María Gómez')
+        self.assertEqual(lookup.json()['nombre'], 'MARIA JOSE MUÑOZ DE LA PEÑA')
         self.assertEqual(lookup.json()['cuenta'], '')
 
         close = self.client.post(reverse('registrar_salida_sala'), {'registro_id': record.pk})
@@ -1468,6 +1574,7 @@ class SalaComputoViewTests(TestCase):
 
         self.assertEqual(response.status_code, 409)
         self.assertIn('sesión activa', response.json()['error'])
+        self.assertEqual(response.json()['codigo'], 'sesion_activa')
         self.assertEqual(Registro.objects.filter(persona=student).count(), 1)
 
     def test_visit_allows_a_new_session_after_the_previous_one_closed(self):
@@ -1486,6 +1593,12 @@ class SalaComputoViewTests(TestCase):
             hora_salida=time(8, 30),
         )
 
+        lookup = self.client.get(reverse('buscar_alumno_sala'), {
+            'cuenta': student.matricula, 'tipo': 'visita',
+        })
+        self.assertEqual(lookup.status_code, 200)
+        self.assertEqual(lookup.json()['persona_id'], student.pk)
+
         response = self.client.post(reverse('registrar_entrada_sala'), {
             'tipo': 'visita',
             'persona_id': student.pk,
@@ -1495,24 +1608,8 @@ class SalaComputoViewTests(TestCase):
         self.assertEqual(Registro.objects.filter(persona=student).count(), 2)
 
     def test_event_rejects_the_same_attendee_twice(self):
-        speaker = Externo.objects.create(
-            nombre='Ponente',
-            apellidos='Externo',
-            institucion='Universidad de prueba',
-        )
-        with patch(
-            'inicio.models.timezone.localtime',
-            return_value=datetime.combine(timezone.localdate(), time(8, 0)),
-        ):
-            event = EventoTallerConferencia.objects.create(
-                tipo_evento='Taller',
-                nombre_evento='Taller de prueba',
-                tipo_ponente='Externo',
-                ponente_externo=speaker,
-                fecha=timezone.localdate(),
-                hora_inicio=time(9, 0),
-                hora_fin=time(10, 0),
-            )
+        event = self._create_morning_event()
+        other_event = self._create_morning_event('Otro taller')
         attendee = Externo.objects.create(
             nombre='María',
             apellidos='Gómez',
@@ -1523,26 +1620,44 @@ class SalaComputoViewTests(TestCase):
             evento=event,
             modulo='Sala_Computo',
             tipo_registro='Evento',
-            fecha=timezone.localdate(),
+            fecha=event.fecha,
             hora_entrada=time(9, 0),
             hora_salida=time(9, 15),
         )
 
         with patch(
             'inicio.views.timezone.localtime',
-            return_value=datetime.combine(timezone.localdate(), time(9, 30)),
+            return_value=datetime.combine(event.fecha, time(9, 30)),
         ):
             response = self.client.post(reverse('registrar_entrada_sala'), {
                 'tipo': 'evento',
-                'evento_id': event.pk,
-                'nombre': 'maría',
-                'apellidos': 'GÓMEZ',
+                'evento_id': [event.pk, other_event.pk],
+                'nombre': 'MARIA',
+                'apellidos': 'GOMEZ',
                 'institucion': 'institución visitante',
             })
 
         self.assertEqual(response.status_code, 409)
         self.assertIn('ya está registrada', response.json()['error'])
         self.assertEqual(Registro.objects.filter(evento=event).count(), 1)
+        self.assertFalse(Registro.objects.filter(evento=other_event).exists())
+
+    def test_event_rejects_numbers_and_symbols_in_attendee_names(self):
+        event = self._create_morning_event()
+        data = {'tipo': 'evento', 'evento_id': event.pk, 'nombre': 'Ana', 'apellidos': 'Pérez'}
+        url = reverse('registrar_entrada_sala')
+
+        with patch(
+            'inicio.views.timezone.localtime',
+            return_value=datetime.combine(event.fecha, time(9, 30)),
+        ):
+            for field, invalid_value in (('nombre', 'Ana2'), ('apellidos', 'Pérez@')):
+                with self.subTest(field=field):
+                    response = self.client.post(url, {**data, field: invalid_value})
+                    self.assertEqual(response.status_code, 400)
+
+        self.assertFalse(Registro.objects.filter(evento=event).exists())
+        self.assertEqual(Externo.objects.count(), 1)
 
     def test_class_individual_entry_preserves_pending_students_and_equipment(self):
         from .services.listas_clase import guardar_listas_iniciales
@@ -1793,6 +1908,16 @@ class RegistroEventoFormValidationTests(TestCase):
         self.assertTrue(form.errors['fecha'])
         self.assertTrue(form.errors['hora_inicio'])
         self.assertTrue(form.errors['hora_fin'])
+
+    def test_rejects_numbers_and_symbols_in_external_speaker_names(self):
+        form = self.form(
+            nombre_ponente_externo='Ana2',
+            apellidos_ponente_externo='Pérez@',
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('nombre_ponente_externo', form.errors)
+        self.assertIn('apellidos_ponente_externo', form.errors)
 
     def test_accepts_administrator_or_teacher_as_internal_speaker(self):
         for perfil, matricula in (('Administrativo', '201'), ('Docente', '202')):
