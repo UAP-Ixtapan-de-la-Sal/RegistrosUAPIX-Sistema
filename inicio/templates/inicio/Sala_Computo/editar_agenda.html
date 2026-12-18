@@ -10,6 +10,9 @@
 <script src="{% static 'inicio/js/sala_time_picker.js' %}?v=20261127-reloj-estilo" defer></script>
 {% if tipo_edicion != 'evento' %}<script src="{% static 'inicio/js/sala_class_picker.js' %}?v=20261215-catalogos"></script>
 <script src="{% static 'inicio/js/sala_class_validation.js' %}?v=20261215-cuenta7"></script>{% endif %}
+{% if tipo_edicion == 'evento' %}
+<script src="{% static 'inicio/js/sala_nombres.js' %}" defer></script>
+{% endif %}
 {% endblock %}
 
 {% block content %}
