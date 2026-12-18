@@ -4,11 +4,14 @@
 {% block title %}Agenda programada | Sala de Cómputo{% endblock %}
 {% block body_class %}sala-computo-body sala-agenda-body{% endblock %}
 {% block extra_css %}
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros.css' %}?v=20261216-navegacion">
+<script src="{% static 'inicio/js/sala_class_validation.js' %}?v=20261215-cuenta7"></script>
 <link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261216-fechas">
 {% include 'inicio/Sala_Computo/toast_assets.html' %}
 {% endblock %}
 
 {% block content %}
+{% include 'inicio/Sala_Computo/autorizacion_lista.html' %}
 <section class="sala-computo-page sala-agenda-page is-list-view" data-series-edit-url="{% url 'editar_serie_clase_agendada' %}" data-series-delete-url="{% url 'eliminar_serie_clase_agendada' %}">
     <header class="sala-computo-heading sala-view-heading">
         <div class="sala-agenda-title">
@@ -134,7 +137,7 @@
         {% if clases_agendadas %}
         <div class="sala-agenda-list">
             {% for clase in clases_agendadas %}
-            <article class="sala-agenda-item" data-class-schedule-item data-class-id="{{ clase.id_clase }}" data-series-key="{% if clase.programacion_id %}programacion-{{ clase.programacion_id }}-{{ clase.materia_id }}-{{ clase.grupo_id }}-{{ clase.docente_id }}-{{ clase.hora_inicio|time:'H:i' }}-{{ clase.hora_fin|time:'H:i' }}{% else %}sesion-{{ clase.pk }}{% endif %}" data-session-date="{{ clase.fecha|date:'Y-m-d' }}" data-start-time="{{ clase.hora_inicio|time:'H:i:s' }}">
+            <article class="sala-agenda-item" data-class-schedule-item data-class-id="{{ clase.id_clase }}" data-programacion-id="{{ clase.programacion_id|default_if_none:'' }}" data-series-key="{% if clase.programacion_id %}programacion-{{ clase.programacion_id }}-{{ clase.materia_id }}-{{ clase.grupo_id }}-{{ clase.docente_id }}-{{ clase.hora_inicio|time:'H:i' }}-{{ clase.hora_fin|time:'H:i' }}{% else %}sesion-{{ clase.pk }}{% endif %}" data-session-date="{{ clase.fecha|date:'Y-m-d' }}" data-start-time="{{ clase.hora_inicio|time:'H:i:s' }}">
                 <div class="sala-agenda-item-main">
                     <span class="sala-agenda-type sala-agenda-type-single"><i class="fa-solid fa-book-open" aria-hidden="true"></i><span>Clase regular<small>Una sesión</small></span></span>
                     <h3>{{ clase.materia }}</h3>
@@ -208,7 +211,8 @@
 </section>
 {% if listas_alumnos_agenda %}{{ listas_alumnos_agenda|json_script:"listasAlumnosAgenda" }}{% endif %}
 {% include 'inicio/Sala_Computo/dialogo_lista_clase.html' with solo_consulta=True %}
-<script src="{% static 'inicio/js/sala_class_roster.js' %}?v=20261210-consulta-alumnos"></script>
+<template id="editorListaAutoservicio">{% include 'inicio/Sala_Computo/dialogo_lista_clase.html' with prefijo='agendaEditor' %}</template>
+<script src="{% static 'inicio/js/sala_class_roster.js' %}?v=20261218-integracion"></script>
 <script>
     (function() {
         const sections = Array.from(document.querySelectorAll('[data-agenda-section]'));
@@ -623,7 +627,7 @@
             });
 
             clusters.forEach(function(cluster) {
-                if (cluster.length < 2) return;
+                if (cluster.length < 2 && !cluster[0].dataset.programacionId) return;
                 cluster.forEach(function(item) { item.dataset.classRecurrence = 'recurring'; });
                 const first = cluster[0];
                 const dates = cluster.map(function(item) { return dateFromIso(item.dataset.sessionDate); });

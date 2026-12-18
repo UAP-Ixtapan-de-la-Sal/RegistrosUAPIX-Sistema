@@ -1,3 +1,5 @@
+> Estado al 18/12/2026: los adaptadores de cuenta, entrada individual, recuperación desde la base y administración de listas están conectados al backend. La preparación de integrantes no registra asistencias. Las incorporaciones activas se guardan solo en esa sesión, con autorización del responsable u operador, protegiendo personas registradas. La descripción anterior que sigue abajo es el antecedente de diseño; los contratos vigentes se detallan en [listas y recicladores](db_recicladores.md). Aplicación de 0018/0019 y comprobación funcional pendientes.
+
 # Integración pendiente de Autoservicio para Registro de clase
 
 ## Navegación y conservación de entradas

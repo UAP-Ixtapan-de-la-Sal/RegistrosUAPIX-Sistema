@@ -1,169 +1,97 @@
-(function () {
+/* Transporte y autorización comunes para los componentes diseñados de listas. */
+(() => {
     'use strict';
-    const root = document.querySelector('[data-lista-editor]');
-    if (!root) return;
-    const find = (name) => root.querySelector('[data-lista-' + name + ']');
-    const csrf = root.querySelector('[name=csrfmiddlewaretoken]').value;
-    let roster = new Map(), results = new Map(), revision = '';
-    let personal = false, canEdit = false, authorized = false, allowed = true;
-    let loaded = false, loading = false, authBusy = false, dirty = false;
-    let recurrent = false, searchVersion = 0;
-
-    function editable() {
-        return allowed && loaded && canEdit && authorized && !loading && !authBusy;
-    }
-    function message(text, error = false) {
-        find('mensaje').textContent = text;
-        find('mensaje').classList.toggle('is-error', error);
-    }
-    async function json(url, options = {}) {
-        const response = await fetch(url, {
-            credentials: 'same-origin', cache: 'no-store', ...options
-        });
-        const data = await response.json().catch(() => null);
-        if (data?.codigo === 'autorizacion_requerida') authorized = false;
-        if (data?.codigo === 'sin_permiso') { allowed = false; authorized = false; }
-        if (!response.ok || !data) {
-            render();
-            throw new Error(data?.error || 'No se pudo confirmar la operación. Comprueba tu sesión y recarga cuando corresponda.');
+    const dialogo = document.querySelector('[data-lista-acceso]');
+    if (!dialogo) return;
+    const formulario = dialogo.querySelector('form');
+    const entrada = formulario.querySelector('input:not([type=hidden])');
+    const mensaje = dialogo.querySelector('[data-lista-error]');
+    const aceptar = formulario.querySelector('[type=submit]');
+    const csrf = formulario.querySelector('[name=csrfmiddlewaretoken]').value;
+    const ruta = (plantilla, id) => plantilla.replace('/0/', '/' + encodeURIComponent(id) + '/');
+    let resolver, clase, administrativo = false, peticion;
+    async function json(url, opciones = {}) {
+        const respuesta = await fetch(url, {credentials: 'same-origin', cache: 'no-store', ...opciones});
+        const datos = await respuesta.json().catch(() => null);
+        if (!respuesta.ok || !datos) {
+            const error = new Error(datos?.error || 'No se pudo confirmar la operación. Se conserva el borrador.');
+            error.codigo = datos?.codigo; throw error;
         }
-        return data;
+        return datos;
     }
-    function table(body, values, search) {
-        body.replaceChildren();
-        values.forEach((alumno) => {
-            const row = document.createElement('tr');
-            const cell = document.createElement('td');
-            const check = document.createElement('input');
-            check.type = 'checkbox'; check.value = alumno.id;
-            check.setAttribute('aria-label', 'Seleccionar ' + alumno.nombre);
-            check.disabled = !editable() || (search && roster.has(alumno.id));
-            cell.append(check); row.append(cell);
-            [alumno.matricula || '—', alumno.nombre, alumno.grupo].forEach((text) => {
-                const td = document.createElement('td');
-                td.textContent = text; row.append(td);
-            });
-            body.append(row);
-        });
+    const post = valores => ({method: 'POST', headers: {'X-CSRFToken': csrf}, body: new URLSearchParams(valores)});
+    function modo(valor) {
+        administrativo = valor; entrada.value = '';
+        entrada.type = valor ? 'password' : 'text';
+        entrada.inputMode = valor ? 'text' : 'numeric';
+        entrada.toggleAttribute('data-cuenta-oculta', !valor);
+        entrada.maxLength = valor ? 150 : 20;
+        dialogo.querySelector('[data-lista-etiqueta]').textContent = valor ? 'Contraseña del operador actual' : 'Número de cuenta del docente';
+        dialogo.querySelector('[data-lista-identidad]').textContent = valor ? 'Operador autorizado de Sala' : 'Docente responsable';
+        const cambiar = dialogo.querySelector('[data-lista-modo]');
+        if (cambiar) cambiar.textContent = valor ? 'Confirmar como docente' : 'Usar autorización del operador';
+        mensaje.textContent = ''; entrada.focus();
     }
-    function render() {
-        table(find('actual'), [...roster.values()], false);
-        table(find('resultados'), [...results.values()], true);
-        find('estado').textContent = loaded
-            ? roster.size + ' alumnos · ' + (personal ? 'Lista guardada' : 'Lista inicial del grupo, sin guardar')
-                + (dirty ? ' · Cambios pendientes de guardar' : '')
-            : 'Cargando lista…';
-        find('form').querySelectorAll('button, select, input[type=search]').forEach((control) => {
-            control.disabled = !editable();
-        });
-        find('guardar').disabled = !editable() || roster.size === 0;
-        find('validacion').hidden = !loaded || roster.size > 0;
-        find('alcance').querySelector('[value=siguientes]').hidden = !recurrent;
-        find('alcance').querySelector('[value=siguientes]').disabled = !recurrent;
-        if (!recurrent) find('alcance').value = 'sesion';
-        find('autorizacion').hidden = !allowed || !loaded || !canEdit || authorized;
-        find('autorizacion').querySelectorAll('button, input[type=password]').forEach((control) => {
-            control.disabled = loading || authBusy || !allowed;
-        });
-    }
-    function apply(data) {
-        roster = new Map(data.alumnos.map((alumno) => [alumno.id, alumno]));
-        revision = data.revision;
-        personal = data.personalizada;
-        canEdit = data.puede_editar;
-        recurrent = data.recurrente;
-        authorized = data.autorizada;
-        loaded = true;
-        dirty = false;
-    }
-    async function load() {
-        loading = true; render();
+    dialogo.querySelector('[data-lista-cerrar]').addEventListener('click', () => dialogo.close());
+    dialogo.querySelector('[data-lista-modo]')?.addEventListener('click', () => modo(!administrativo));
+    dialogo.addEventListener('close', () => {
+        peticion?.abort(); entrada.value = ''; aceptar.disabled = false;
+        const terminar = resolver; resolver = null; terminar?.(null);
+    });
+    formulario.addEventListener('submit', async evento => {
+        evento.preventDefault();
+        if (aceptar.disabled || !entrada.value.trim()) return;
+        aceptar.disabled = true; mensaje.textContent = '';
+        const valores = {clase_id: clase};
+        valores[administrativo ? 'password' : 'cuenta'] = entrada.value;
+        entrada.value = '';
+        peticion = new AbortController();
         try {
-            apply(await json(root.dataset.datosUrl));
-            if (!canEdit) message('Sesión realizada o con registros: su lista se conserva para consulta.');
-            else message('Confirma la contraseña del operador para habilitar los cambios.');
+            const datos = await json(dialogo.dataset.autorizarUrl, {...post(valores), signal: peticion.signal});
+            if (!dialogo.open) return;
+            const terminar = resolver; resolver = null;
+            dialogo.close(); terminar?.(datos);
         } catch (error) {
-            canEdit = false; message(error.message, true);
-        } finally { loading = false; render(); }
+            if (dialogo.open) mensaje.textContent = error.message;
+        } finally { aceptar.disabled = false; }
+    });
+    async function autorizar(id) {
+        if (dialogo.open) throw new Error('Cierra la confirmación abierta antes de continuar.');
+        clase = id; modo(false);
+        const respuesta = new Promise(resolve => {resolver = resolve;});
+        dialogo.showModal(); entrada.focus();
+        const datos = await respuesta;
+        if (!datos) throw new Error('Autorización cancelada. Se conserva la selección.');
+        return datos;
     }
-    async function search() {
-        if (!editable()) return;
-        const currentVersion = ++searchVersion;
-        const url = new URL(root.dataset.buscarUrl, location.origin);
-        url.searchParams.set('q', find('busqueda').value.trim());
-        try {
-            const data = await json(url);
-            if (currentVersion !== searchVersion || !editable()) return;
-            results = new Map(data.alumnos.map((alumno) => [alumno.id, alumno]));
-            render();
-            message(data.hay_mas ? 'Se muestran los primeros 30 resultados. Precisa la búsqueda.'
-                : data.alumnos.length + ' alumnos encontrados.');
-        } catch (error) { message(error.message, true); }
+    async function datos(id) { return json(ruta(dialogo.dataset.datosUrl, id)); }
+    async function guardar(id, alumnos, revision, alcance = 'sesion') {
+        const enviar = () => json(ruta(dialogo.dataset.guardarUrl, id), post({
+            alumnos: JSON.stringify(alumnos), revision, alcance,
+        }));
+        try { return await enviar(); }
+        catch (error) {
+            if (error.codigo !== 'autorizacion_requerida') throw error;
+            await autorizar(id);
+            return enviar();
+        }
     }
-    find('buscar').addEventListener('click', search);
-    find('busqueda').addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') { event.preventDefault(); search(); }
-    });
-    find('autorizacion').addEventListener('submit', async (event) => {
-        event.preventDefault();
-        if (loading || authBusy || !loaded || !canEdit || !allowed) return;
-        authBusy = true; render();
-        try {
-            await json(root.dataset.autorizarUrl, {
-                method: 'POST',
-                body: new URLSearchParams({password: find('password').value}),
-                headers: {'X-CSRFToken': csrf}
-            });
-            authorized = true;
-            find('autorizacion-mensaje').textContent = '';
-            message('Edición autorizada durante 10 minutos. Se conserva la selección actual.');
-        } catch (error) {
-            authorized = false;
-            find('autorizacion-mensaje').textContent = error.message;
-        } finally {
-            find('password').value = '';
-            authBusy = false; render();
-        }
-    });
-    find('agregar').addEventListener('click', () => {
-        if (!editable()) return;
-        find('resultados').querySelectorAll('input:checked').forEach((check) => {
-            const id = Number(check.value);
-            roster.set(id, results.get(id));
-        });
-        dirty = true; render();
-    });
-    find('quitar').addEventListener('click', () => {
-        if (!editable()) return;
-        find('actual').querySelectorAll('input:checked').forEach((check) => {
-            roster.delete(Number(check.value));
-        });
-        dirty = true; render();
-    });
-    find('form').addEventListener('submit', async (event) => {
-        event.preventDefault();
-        if (!editable()) return;
-        if (roster.size === 0) {
-            message('Agrega al menos un alumno con perfil Alumno para guardar la lista.', true);
-            return;
-        }
-        const values = new URLSearchParams({
-            alumnos: JSON.stringify([...roster.keys()]),
-            revision, alcance: find('alcance').value
-        });
-        ++searchVersion;
-        loading = true; render();
-        try {
-            const data = await json(root.dataset.guardarUrl, {
-                method: 'POST', body: values, headers: {'X-CSRFToken': csrf}
-            });
-            apply(data);
-            message('Lista guardada en ' + data.sesiones_actualizadas + ' sesión(es).');
-        } catch (error) { message(error.message, true); }
-        finally { loading = false; render(); }
-    });
-    window.addEventListener('beforeunload', (event) => {
-        if (dirty) { event.preventDefault(); event.returnValue = ''; }
-    });
-    load();
+    async function buscar(parametros) {
+        const url = new URL(dialogo.dataset.buscarUrl, location.origin);
+        Object.entries(parametros).forEach(([clave, valor]) => {if (valor != null) url.searchParams.set(clave, valor);});
+        const datos = await json(url);
+        const alumno = datos.alumnos[0];
+        if (!alumno) throw new Error('No se encontró un alumno de carrera compatible.');
+        return alumno;
+    }
+    async function acceso(id, alGuardar) {
+        const estado = await autorizar(id);
+        return {
+            ...estado,
+            buscarAlumno: cuenta => buscar({clase_id: id, cuenta}),
+            guardar: (ids, revision, alcance) => guardar(id, ids, revision, alcance),
+            alGuardar,
+        };
+    }
+    window.ListasClase = {json, post, datos, guardar, buscar, autorizar, acceso, ruta};
 })();

@@ -410,8 +410,8 @@ function prepararRegistroIndividual(panel, buscarAlumno, servicios = {}) {
             }, 1400);
             filtro.focus({ preventScroll: true });
             window.salaToast('success', 'Entrada registrada correctamente.');
-        } catch {
-            if (intento === activa) aviso('No se pudo conectar con el servidor. Verifica el estado de tu entrada con el personal.');
+        } catch (error) {
+            if (intento === activa) aviso(error.message || 'No se pudo confirmar la entrada. Intenta de nuevo.');
         } finally {
             if (intento === activa) {
                 aceptar.disabled = false;

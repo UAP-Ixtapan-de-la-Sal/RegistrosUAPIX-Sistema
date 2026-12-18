@@ -3,6 +3,7 @@
 import os
 from datetime import time, timedelta
 from io import StringIO
+from unittest import SkipTest
 from unittest.mock import patch
 
 from django.apps import apps
@@ -32,7 +33,7 @@ class LimpiarDatosPruebaTests(TestCase):
         if connection.vendor != 'sqlite' or not (
             nombre == ':memory:' or (nombre.startswith('file:memorydb_') and 'mode=memory' in nombre)
         ):
-            raise RuntimeError('Estas pruebas requieren SQLite en memoria: --settings=config.settings_test')
+            raise SkipTest('Estas pruebas específicas requieren SQLite en memoria: --settings=config.settings_test')
         super().setUpClass()
 
     def setUp(self):

@@ -1,6 +1,5 @@
-"""Consulta y edición de integrantes de clases de Sala de Cómputo."""
+"""Consulta, autorización y edición de listas de clases de Sala."""
 import json
-from functools import wraps
 from datetime import timedelta
 
 from django.contrib.auth import authenticate
@@ -8,17 +7,21 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, OperationalError, transaction
 from django.db.models import Q
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from .models import Clase, Persona
-from .services.listas_clase import estado_lista, guardar_lista, sesion_realizada
+from .services.listas_clase import (
+    alumnos_compatibles, carrera_clase, estado_lista, guardar_lista,
+    sesion_activa, sesion_finalizada, sesion_realizada,
+)
 
 
 def puede_operar_sala(user):
-    return user.is_authenticated and (
+    return user.is_authenticated and user.is_active and (
         user.is_superuser or (
             getattr(user, 'rol', None) == 'operador'
             and getattr(user, 'mod_sala_computo', False)
@@ -26,56 +29,57 @@ def puede_operar_sala(user):
     )
 
 
-def operador_sala(view):
-    @wraps(view)
-    @never_cache
-    def protegida(request, *args, **kwargs):
-        if not request.user.is_active or not puede_operar_sala(request.user):
-            return JsonResponse({
-                'error': 'Se requiere un operador activo autorizado para Sala.',
-                'codigo': 'sin_permiso',
-            }, status=403)
-        return view(request, *args, **kwargs)
-    return protegida
-
-
-def autorizacion_vigente(request):
-    return (
-        request.session.get('listas_sala_operador_id') == request.user.pk
-        and request.session.get('listas_sala_autorizado_hasta', 0)
-        > timezone.now().timestamp()
-    )
-
-
-def revocar_autorizacion(request):
-    request.session.pop('listas_sala_operador_id', None)
-    request.session.pop('listas_sala_autorizado_hasta', None)
-
-
-def edicion_lista_autorizada(view):
-    @wraps(view)
-    @operador_sala
-    def protegida(request, *args, **kwargs):
-        if not autorizacion_vigente(request):
-            return JsonResponse({
-                'error': 'Confirma la contraseña del operador para editar.',
-                'codigo': 'autorizacion_requerida',
-            }, status=403)
-        return view(request, *args, **kwargs)
-    return protegida
+def cuenta_institucional(valor):
+    cuenta = str(valor or '').strip()
+    if not cuenta or len(cuenta) > 20 or not cuenta.isascii() or not cuenta.isdigit():
+        raise ValidationError('Ingresa un número de cuenta institucional válido.')
+    return cuenta
 
 
 def obtener_clase(clase_id):
     return get_object_or_404(
-        Clase.objects.select_related('materia', 'grupo', 'docente'),
-        pk=clase_id,
+        Clase.objects.select_related('materia', 'grupo', 'docente'), pk=clase_id,
     )
 
 
-def datos_alumno(alumno):
+def autorizacion_vigente(request, clase=None):
+    if request.user.is_authenticated and not request.user.is_superuser and request.user.rol == 'visualizador':
+        return False
+    ahora = timezone.now().timestamp()
+    if (
+        puede_operar_sala(request.user)
+        and request.session.get('listas_sala_operador_id') == request.user.pk
+        and request.session.get('listas_sala_autorizado_hasta', 0) > ahora
+    ):
+        return True
+    if clase is None:
+        return False
+    permiso = request.session.get('listas_sala_docente', {})
+    return (
+        permiso.get('hasta', 0) > ahora
+        and permiso.get('docente') == clase.docente_id
+        and clase.docente.tiene_perfil('Docente')
+        and (
+            permiso.get('clase') == clase.pk
+            or (clase.programacion_id and permiso.get('programacion') == str(clase.programacion_id))
+        )
+    )
+
+
+def exigir_autorizacion(request, clase):
+    if not autorizacion_vigente(request, clase):
+        raise ValidationError('Confirma la cuenta del docente responsable o la autorización administrativa.', code='autorizacion_requerida')
+
+
+def revocar_autorizacion(request):
+    for nombre in ('listas_sala_operador_id', 'listas_sala_autorizado_hasta', 'listas_sala_docente'):
+        request.session.pop(nombre, None)
+
+
+def datos_alumno(alumno, *, privado=True):
     return {
-        'id': alumno.pk,
-        'matricula': alumno.matricula or '',
+        'id': alumno.pk, 'persona_id': alumno.pk,
+        'matricula': (alumno.matricula or '') if privado else '',
         'nombre': f'{alumno.nombre} {alumno.apellidos}'.strip(),
         'grupo': str(alumno.grupo) if alumno.grupo_id else 'Sin grupo',
         'carrera': str(alumno.carrera) if alumno.carrera_id else 'Sin carrera',
@@ -84,111 +88,138 @@ def datos_alumno(alumno):
 
 def datos_lista(clase, request):
     estado = estado_lista(clase)
+    autorizada = autorizacion_vigente(request, clase)
+    alumnos = [dict(datos_alumno(p, privado=autorizada), protegido=p.pk in estado['protegidos']) for p in estado['alumnos']]
+    grupo = alumnos_compatibles(carrera_clase(clase)).filter(grupo_id=clase.grupo_id).order_by('apellidos', 'nombre', 'pk')
     return {
-        'alumnos': [datos_alumno(alumno) for alumno in estado['alumnos']],
-        'personalizada': estado['personalizada'],
-        'revision': estado['revision'],
-        'puede_editar': not sesion_realizada(clase),
-        'recurrente': bool(clase.programacion_id),
-        'autorizada': autorizacion_vigente(request),
+        'claseId': clase.pk, 'clase_id': clase.pk, 'alumnos': alumnos, 'incluidos': alumnos,
+        'grupoOriginal': [datos_alumno(p, privado=autorizada) for p in grupo],
+        'grupo_id': clase.grupo_id, 'carrera_id': carrera_clase(clase), 'grupo': str(clase.grupo), 'materia': str(clase.materia),
+        'personalizada': estado['personalizada'], 'revision': estado['revision'],
+        'puede_editar': not sesion_finalizada(clase) and (sesion_activa(clase) or not sesion_realizada(clase)),
+        'activa': sesion_activa(clase), 'recurrente': bool(clase.programacion_id),
+        'autorizada': autorizada, 'autorizado': autorizada,
+        'protegidos': sorted(estado['protegidos']),
     }
 
 
-@operador_sala
+def error_lista(error):
+    if isinstance(error, ValidationError):
+        codigo = getattr(error, 'code', None)
+        return JsonResponse({'error': '; '.join(error.messages), 'codigo': codigo}, status=403 if codigo == 'autorizacion_requerida' else 409 if codigo == 'conflicto' else 400)
+    return JsonResponse({'error': 'No se pudo confirmar el guardado; se conserva el borrador.'}, status=409)
+
+
 @require_GET
 def lista_alumnos_view(request, clase_id):
-    clase = obtener_clase(clase_id)
-    revocar_autorizacion(request)
-    return render(request, 'inicio/Sala_Computo/lista_alumnos.html', {
-        'sesion': clase,
-    })
+    obtener_clase(clase_id)
+    # Un único editor diseñado: conservar los enlaces antiguos sin otra pantalla.
+    return redirect(reverse('agenda_programada_sala') + '?lista=' + str(clase_id))
 
 
-@operador_sala
+@never_cache
 @require_POST
-def autorizar_lista_view(request):
-    password = request.POST.get('password', '')
-    usuario = authenticate(
-        request, username=request.user.get_username(), password=password,
-    ) if password else None
-    if (
-        usuario is None
-        or usuario.pk != request.user.pk
-        or not usuario.is_active
-        or not puede_operar_sala(usuario)
-    ):
-        revocar_autorizacion(request)
-        return JsonResponse({
-            'error': 'Verifica la contraseña del operador actual.',
-            'codigo': 'credenciales_invalidas',
-        }, status=403)
-    request.session['listas_sala_operador_id'] = request.user.pk
-    request.session['listas_sala_autorizado_hasta'] = (
-        timezone.now() + timedelta(minutes=10)
-    ).timestamp()
-    return JsonResponse({'autorizado': True})
+def autorizar_lista_view(request, clase_id=None):
+    try:
+        if request.user.is_authenticated and not request.user.is_superuser and request.user.rol == 'visualizador':
+            raise ValidationError('La cuenta de visualización sólo tiene permisos de consulta.', code='autorizacion_requerida')
+        password = request.POST.get('password')
+        if password is not None:
+            usuario = authenticate(request, username=request.user.get_username(), password=password) if puede_operar_sala(request.user) else None
+            if usuario is None or usuario.pk != request.user.pk or not puede_operar_sala(usuario):
+                revocar_autorizacion(request)
+                raise ValidationError('Verifica la contraseña del operador actual.')
+            request.session['listas_sala_operador_id'] = request.user.pk
+            request.session['listas_sala_autorizado_hasta'] = (timezone.now() + timedelta(minutes=10)).timestamp()
+        else:
+            clase = obtener_clase(clase_id or request.POST.get('clase_id'))
+            cuenta = cuenta_institucional(request.POST.get('cuenta'))
+            if clase.docente.matricula != cuenta or not clase.docente.tiene_perfil('Docente'):
+                raise ValidationError('La cuenta no corresponde al docente responsable de esta clase.')
+            request.session['listas_sala_docente'] = {
+                'clase': clase.pk, 'programacion': str(clase.programacion_id) if clase.programacion_id else None,
+                'docente': clase.docente_id, 'hasta': (timezone.now() + timedelta(minutes=10)).timestamp(),
+            }
+        respuesta = {'autorizado': True}
+        if clase_id or request.POST.get('clase_id'):
+            respuesta.update(datos_lista(obtener_clase(clase_id or request.POST['clase_id']), request))
+        return JsonResponse(respuesta)
+    except (ValidationError, ValueError, TypeError) as error:
+        return error_lista(error if isinstance(error, ValidationError) else ValidationError('Selecciona una clase válida.'))
 
 
-@operador_sala
+@never_cache
 @require_GET
 def lista_datos_view(request, clase_id):
-    return JsonResponse(datos_lista(obtener_clase(clase_id), request))
+    try:
+        return JsonResponse(datos_lista(obtener_clase(clase_id), request))
+    except ValidationError as error:
+        return error_lista(error)
 
 
-@edicion_lista_autorizada
+def carrera_preparacion(request):
+    """Confirmación por cuenta ya capturada en el formulario de preparación."""
+    cuenta = cuenta_institucional(request.GET.get('cuenta_docente') or request.POST.get('numero_cuenta_docente'))
+    docente = Persona.objects.con_perfiles('Docente').filter(matricula=cuenta).first()
+    if docente is None:
+        raise ValidationError('Confirma un docente válido antes de preparar integrantes.')
+    valor = request.GET.get('carrera') or request.POST.get('carrera')
+    try:
+        carrera = int(valor)
+    except (TypeError, ValueError):
+        raise ValidationError('Selecciona una carrera válida.')
+    if docente.carrera_id and docente.carrera_id != carrera:
+        raise ValidationError('La carrera no corresponde al docente seleccionado.')
+    return carrera
+
+
+@never_cache
 @require_GET
 def buscar_alumnos_view(request):
-    cuenta = request.GET.get('cuenta')
-    if cuenta is not None:
-        cuenta = cuenta.strip()
-        if not cuenta or not cuenta.isascii() or not cuenta.isdigit():
-            return JsonResponse({'error': 'Ingresa un número de cuenta válido.'}, status=400)
-        alumnos = Persona.objects.con_perfiles('Alumno').select_related('grupo', 'carrera')
-        return JsonResponse({
-            'alumnos': [datos_alumno(alumno) for alumno in alumnos.filter(matricula=cuenta)],
-            'hay_mas': False,
-        })
-    consulta = request.GET.get('q', '').strip()
-    if len(consulta) < 2:
-        return JsonResponse({'alumnos': [], 'hay_mas': False})
-    alumnos = Persona.objects.con_perfiles('Alumno').select_related('grupo', 'carrera')
-    for termino in consulta.split():
-        alumnos = alumnos.filter(
-            Q(matricula__icontains=termino)
-            | Q(nombre__icontains=termino)
-            | Q(apellidos__icontains=termino)
-        )
-    encontrados = list(alumnos.order_by('apellidos', 'nombre')[:31])
-    return JsonResponse({
-        'alumnos': [datos_alumno(alumno) for alumno in encontrados[:30]],
-        'hay_mas': len(encontrados) > 30,
-    })
+    try:
+        clase_id = request.GET.get('clase_id')
+        if clase_id:
+            clase = obtener_clase(clase_id)
+            carrera = carrera_clase(clase)
+            privada = autorizacion_vigente(request, clase)
+        else:
+            carrera = carrera_preparacion(request)
+            privada = True
+        alumnos = alumnos_compatibles(carrera)
+        cuenta = request.GET.get('cuenta')
+        if cuenta is not None:
+            cuenta = cuenta_institucional(cuenta)
+            alumnos = alumnos.filter(matricula=cuenta)
+        else:
+            if not privada:
+                raise ValidationError('Autoriza la edición para buscar por nombre.', code='autorizacion_requerida')
+            consulta = request.GET.get('q', '').strip()
+            if len(consulta) < 2:
+                return JsonResponse({'alumnos': [], 'hay_mas': False})
+            for termino in consulta.split():
+                alumnos = alumnos.filter(Q(matricula__icontains=termino) | Q(nombre__icontains=termino) | Q(apellidos__icontains=termino))
+        encontrados = list(alumnos.order_by('apellidos', 'nombre', 'pk')[:31])
+        return JsonResponse({'alumnos': [datos_alumno(p, privado=privada or cuenta is not None) for p in encontrados[:30]], 'hay_mas': len(encontrados) > 30})
+    except (ValidationError, ValueError, TypeError) as error:
+        return error_lista(error if isinstance(error, ValidationError) else ValidationError('Los datos de búsqueda no son válidos.'))
 
 
-@edicion_lista_autorizada
+@never_cache
 @require_POST
 def guardar_lista_view(request, clase_id):
     try:
         with transaction.atomic():
             clase = obtener_clase(clase_id)
+            exigir_autorizacion(request, clase)
             total = guardar_lista(
-                clase,
-                json.loads(request.POST.get('alumnos', '')),
-                alcance=request.POST.get('alcance', 'sesion'),
-                revision=request.POST.get('revision'),
+                clase, json.loads(request.POST.get('alumnos', '')),
+                alcance=request.POST.get('alcance', 'sesion'), revision=request.POST.get('revision'),
+                autorizar=lambda destino: autorizacion_vigente(request, destino),
             )
-            clase.refresh_from_db()
-            respuesta = datos_lista(clase, request)
+            respuesta = datos_lista(obtener_clase(clase_id), request)
             respuesta.update(guardado=True, sesiones_actualizadas=total)
         return JsonResponse(respuesta)
     except (ValidationError, ValueError, TypeError) as error:
-        mensaje = (
-            '; '.join(error.messages)
-            if isinstance(error, ValidationError)
-            else 'Los datos enviados no son válidos.'
-        )
-        return JsonResponse({'error': mensaje}, status=400)
-    except (IntegrityError, OperationalError):
-        return JsonResponse({
-            'error': 'No se pudo confirmar el guardado. Recarga y comprueba la lista.',
-        }, status=409)
+        return error_lista(error if isinstance(error, ValidationError) else ValidationError('Los integrantes enviados no son válidos.'))
+    except (IntegrityError, OperationalError) as error:
+        return error_lista(error)

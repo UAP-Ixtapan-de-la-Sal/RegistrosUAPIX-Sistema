@@ -12,7 +12,7 @@ from .db_constraints import PrecisionMinuto
 
 
 PERFILES_PERSONA = (
-    ('Administrador', 'Administrador'),
+    ('Administrativo', 'Administrativo'),
     ('Docente', 'Docente'),
     ('Alumno', 'Alumno'),
 )
@@ -280,6 +280,10 @@ class Clase(models.Model):
     fecha = models.DateField()
     hora_inicio = models.TimeField()
     hora_fin = models.TimeField()
+
+    # False para todas las clases anteriores: evita faltas retroactivas.
+    cierre_asistencia_habilitado = models.BooleanField(default=False, editable=False)
+    origen_manual = models.BooleanField(default=False, editable=False)
 
     class Meta:
         constraints = [

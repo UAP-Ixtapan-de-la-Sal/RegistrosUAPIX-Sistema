@@ -25,6 +25,7 @@ urlpatterns = [
     path('sala-computo/listas/buscar/', views_listas.buscar_alumnos_view, name='buscar_alumnos_lista_clase'),
     path('sala-computo/listas/clase/<int:clase_id>/', views_listas.lista_alumnos_view, name='lista_alumnos_clase'),
     path('sala-computo/listas/clase/<int:clase_id>/datos/', views_listas.lista_datos_view, name='lista_alumnos_clase_datos'),
+    path('sala-computo/listas/clase/<int:clase_id>/autorizar/', views_listas.autorizar_lista_view, name='autorizar_lista_clase_sesion'),
     path('sala-computo/listas/clase/<int:clase_id>/guardar/', views_listas.guardar_lista_view, name='guardar_lista_clase'),
     path('sala-computo/agenda/clase/<int:clase_id>/editar/', views.editar_clase_agendada_view, name='editar_clase_agendada'),
     path('sala-computo/agenda/clase/<int:clase_id>/eliminar/', views.eliminar_clase_agendada_view, name='eliminar_clase_agendada'),
@@ -45,6 +46,7 @@ urlpatterns = [
     path('sala-computo/equipos-disponibles/', views.equipos_sala_view, name='equipos_sala'),
     path('sala-computo/registrar-entrada/', views.registrar_entrada_view, name='registrar_entrada_sala'),
     path('sala-computo/registrar-asistencia/', views.registrar_asistencia_view, name='registrar_asistencia_sala'),
+    path('sala-computo/validar-entrada-clase/', views.validar_entrada_clase_view, name='validar_entrada_clase_sala'),
     path('sala-computo/registrar-clase-manual/', views.registrar_clase_manual_view, name='registrar_clase_manual_sala'),
     path('sala-computo/buscar-salida/', views.buscar_salida_view, name='buscar_salida_sala'),
     path('sala-computo/registrar-salida/', views.registrar_salida_view, name='registrar_salida_sala'),
@@ -55,8 +57,6 @@ urlpatterns = [
     #Ruta para la vista de agregar usuario y logout
     path('agregar-usuario/', views.agregar_usuario_view, name='agregar_usuario'),
     # Ruta obligatoria para que el botón de cerrar sesión funcione
-    path('auditoria-reportes/', views.auditoria_reportes_view, name='auditoria_reportes'),
-    path('exportar-auditoria/', views.exportar_auditoria_excel, name='exportar_auditoria'),
     path('logout/', views.logout_view, name='logout'),
 
    # ==================================================
@@ -80,11 +80,7 @@ urlpatterns = [
     ),
 
     #Ruta para la vista de agregar usuario y logout
-    path('agregar-usuario/', views.agregar_usuario_view, name='agregar_usuario'),
     # Ruta obligatoria para que el botón de cerrar sesión funcione
-    path('auditoria-reportes/', views.auditoria_reportes_view, name='auditoria_reportes'),
-    path('exportar-auditoria/', views.exportar_auditoria_excel, name='exportar_auditoria'),
-    path('logout/', views.logout_view, name='logout'),
 
    
 ]

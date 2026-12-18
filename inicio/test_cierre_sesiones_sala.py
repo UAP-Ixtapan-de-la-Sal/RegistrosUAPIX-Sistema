@@ -23,7 +23,7 @@ class CierreSesionesSalaTests(TestCase):
         grupo = Grupo.objects.create(nombre_grupo='101', carrera=carrera)
         docente = Persona.objects.create(perfil='Docente', nombre='Elena', apellidos='Ramos')
         cls.alumno = Persona.objects.create(
-            perfil='Alumno', nombre='Ana', apellidos='García', carrera=carrera, grupo=grupo,
+            perfil='Alumno', matricula='1234567', nombre='Ana', apellidos='García', carrera=carrera, grupo=grupo,
         )
         cls.asistente = Externo.objects.create(nombre='Luis', apellidos='Pérez')
         with patch('django.utils.timezone.now', return_value=cls.momento(time(8))):
@@ -140,7 +140,7 @@ class CierreSesionesSalaTests(TestCase):
     def test_la_clase_deja_de_admitir_entradas_en_el_instante_de_fin(self):
         datos = {
             'clase_id': self.clase.pk,
-            'asistencias': json.dumps([{'alumno_id': self.alumno.pk, 'estado': 'Asistió'}]),
+            'alumno_id': self.alumno.pk, 'cuenta': self.alumno.matricula,
         }
         fin = self.momento(self.clase.hora_fin)
         with patch('django.utils.timezone.now', return_value=fin):

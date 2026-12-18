@@ -37,7 +37,7 @@ class MultipleProfilesTests(TestCase):
         confirm(data, self.user)
         person = Persona.objects.get(matricula='0001')
         self.assertEqual(person.perfil, 'Docente')
-        self.assertEqual(person.perfiles_actuales, {'Docente', 'Administrador'})
+        self.assertEqual(person.perfiles_actuales, {'Docente', 'Administrativo'})
         self.assertEqual(Persona.objects.count(), 1)
         self.assertEqual(PersonaPerfil.history.count(), 2)
         for record in PersonaPerfil.history.all():
@@ -48,7 +48,7 @@ class MultipleProfilesTests(TestCase):
         self.assertEqual(UsuarioSistema.objects.count(), 1)
 
     def test_new_profile_on_existing_person_preserves_identity_and_primary_profile(self):
-        person = Persona.objects.create(matricula='0001', nombre='Ana', apellidos='Pérez', perfil='Administrador')
+        person = Persona.objects.create(matricula='0001', nombre='Ana', apellidos='Pérez', perfil='Administrativo')
         data = workbook({'Docentes': [COLUMNAS['Docentes'], ['0001', 'Ana', 'Pérez', '']]})
         before = PersonaPerfil.history.count()
         plan = preview(data)
@@ -58,8 +58,8 @@ class MultipleProfilesTests(TestCase):
         self.assertEqual(PersonaPerfil.history.count(), before)
         confirm(data, self.user)
         person.refresh_from_db()
-        self.assertEqual(person.perfil, 'Administrador')
-        self.assertEqual(person.perfiles_actuales, {'Administrador', 'Docente'})
+        self.assertEqual(person.perfil, 'Administrativo')
+        self.assertEqual(person.perfiles_actuales, {'Administrativo', 'Docente'})
         self.assertEqual(Persona.objects.get().pk, person.pk)
         record = person.perfiles.get(perfil='Docente').history.get()
         self.assertEqual(record.history_user, self.user)
@@ -75,10 +75,10 @@ class MultipleProfilesTests(TestCase):
         })
         confirm(data, self.user)
         person = Persona.objects.get()
-        self.assertEqual(person.perfiles_actuales, {'Alumno', 'Docente', 'Administrador'})
+        self.assertEqual(person.perfiles_actuales, {'Alumno', 'Docente', 'Administrativo'})
         self.assertEqual(person.grupo.carrera, person.carrera)
         self.assertEqual(person.perfil, 'Alumno')
-        self.assertEqual(Persona.objects.con_perfiles('Administrador', 'Docente').count(), 1)
+        self.assertEqual(Persona.objects.con_perfiles('Administrativo', 'Docente').count(), 1)
 
     def test_existing_teacher_can_gain_student_profile_and_missing_academic_relations(self):
         career = Carrera.objects.create(nombre_carrera='Informática')
@@ -119,7 +119,7 @@ class MultipleProfilesTests(TestCase):
 
         def fail_second_profile(obj, *args, **kwargs):
             original_save(obj, *args, **kwargs)
-            if obj.perfil == 'Administrador':
+            if obj.perfil == 'Administrativo':
                 raise IntegrityError('Fallo simulado al agregar segundo perfil')
 
         with patch.object(PersonaPerfil, 'save', fail_second_profile):
@@ -131,10 +131,10 @@ class MultipleProfilesTests(TestCase):
 
     def test_editing_person_keeps_additional_profiles_and_does_not_duplicate_primary(self):
         person = Persona.objects.create(matricula='0001', nombre='Ana', apellidos='Pérez', perfil='Docente')
-        PersonaPerfil.objects.create(persona=person, perfil='Administrador')
+        PersonaPerfil.objects.create(persona=person, perfil='Administrativo')
         person.nombre = 'Ana María'
         person.save()
-        self.assertEqual(person.perfiles_actuales, {'Docente', 'Administrador'})
+        self.assertEqual(person.perfiles_actuales, {'Docente', 'Administrativo'})
         self.assertEqual(person.perfiles.count(), 2)
         self.assertEqual(PersonaPerfil.history.count(), 2)
 
@@ -162,34 +162,34 @@ class MultipleProfilesAdminTests(TestCase):
     def test_admin_can_create_one_person_with_two_profiles(self):
         response = self.client.post(reverse('admin:inicio_persona_add'), {
             'matricula': '0001', 'nombre': 'Ana', 'apellidos': 'Pérez',
-            'perfil': 'Administrador', 'perfiles_institucionales': ['Administrador', 'Docente'],
+            'perfil': 'Administrativo', 'perfiles_institucionales': ['Administrativo', 'Docente'],
             'grupo': '', 'carrera': '', '_save': 'Guardar',
         })
         self.assertEqual(response.status_code, 302)
         person = Persona.objects.get()
-        self.assertEqual(person.perfiles_actuales, {'Administrador', 'Docente'})
+        self.assertEqual(person.perfiles_actuales, {'Administrativo', 'Docente'})
         self.assertEqual(PersonaPerfil.history.count(), 2)
         self.assertTrue(all(h.history_user == self.user for h in PersonaPerfil.history.all()))
 
     def test_admin_filters_find_additional_profile_and_display_all_profiles(self):
-        person = Persona.objects.create(matricula='0001', nombre='Ana', apellidos='Pérez', perfil='Administrador')
+        person = Persona.objects.create(matricula='0001', nombre='Ana', apellidos='Pérez', perfil='Administrativo')
         PersonaPerfil.objects.create(persona=person, perfil='Docente')
         response = self.client.get(reverse('admin:inicio_persona_changelist'), {'perfil_institucional': 'Docente'})
         self.assertEqual(response.context['cl'].result_count, 1)
-        self.assertContains(response, 'Administrador, Docente')
+        self.assertContains(response, 'Administrativo, Docente')
 
     def test_admin_can_remove_additional_profile_but_keeps_primary(self):
-        person = Persona.objects.create(matricula='0001', nombre='Ana', apellidos='Pérez', perfil='Administrador')
+        person = Persona.objects.create(matricula='0001', nombre='Ana', apellidos='Pérez', perfil='Administrativo')
         membership = PersonaPerfil.objects.create(persona=person, perfil='Docente')
         membership_id = membership.pk
         response = self.client.post(reverse('admin:inicio_persona_change', args=[person.pk]), {
             'matricula': '0001', 'nombre': 'Ana', 'apellidos': 'Pérez',
-            'perfil': 'Administrador', 'perfiles_institucionales': [],
+            'perfil': 'Administrativo', 'perfiles_institucionales': [],
             'grupo': '', 'carrera': '', '_save': 'Guardar',
         })
         self.assertEqual(response.status_code, 302)
         person.refresh_from_db()
-        self.assertEqual(person.perfiles_actuales, {'Administrador'})
+        self.assertEqual(person.perfiles_actuales, {'Administrativo'})
         record = PersonaPerfil.history.filter(id=membership_id).latest()
         self.assertEqual(record.history_type, '-')
         self.assertEqual(record.history_user, self.user)
@@ -197,14 +197,14 @@ class MultipleProfilesAdminTests(TestCase):
     def test_speaker_lookup_accepts_teacher_as_additional_profile_without_duplicates(self):
         person = Persona.objects.create(matricula='0001', nombre='Ana', apellidos='Pérez', perfil='Alumno')
         PersonaPerfil.objects.create(persona=person, perfil='Docente')
-        PersonaPerfil.objects.create(persona=person, perfil='Administrador')
+        PersonaPerfil.objects.create(persona=person, perfil='Administrativo')
         response = self.client.get(reverse('buscar_ponente_sala'), {'cuenta': '0001'})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()['persona_id'], person.pk)
 
     def test_teacher_class_form_accepts_additional_teacher_profile(self):
         career = Carrera.objects.create(nombre_carrera='Informática')
-        person = Persona.objects.create(matricula='0001', nombre='Ana', apellidos='Pérez', perfil='Administrador', carrera=career)
+        person = Persona.objects.create(matricula='0001', nombre='Ana', apellidos='Pérez', perfil='Administrativo', carrera=career)
         PersonaPerfil.objects.create(persona=person, perfil='Docente')
         day = timezone.localdate() + timedelta(days=1)
         while day.weekday() > 4:
@@ -224,7 +224,7 @@ class MultipleProfilesAdminTests(TestCase):
             matricula='D2', nombre='Eva', apellidos='Ruiz', perfil='Alumno',
         )
         PersonaPerfil.objects.create(persona=additional_teacher, perfil='Docente')
-        Persona.objects.create(matricula='AD1', nombre='Mario', apellidos='Díaz', perfil='Administrador')
+        Persona.objects.create(matricula='AD1', nombre='Mario', apellidos='Díaz', perfil='Administrativo')
 
         response = self.client.get(reverse('admin:inicio_clase_add'))
 
@@ -307,8 +307,8 @@ class MultipleProfilesMigrationTests(TransactionTestCase):
             executor.migrate(latest)
             self.assertEqual(Persona.objects.count(), 1)
             migrated = Persona.objects.get(pk=person.pk)
-            self.assertEqual(migrated.perfil, 'Administrador')
-            self.assertEqual(migrated.perfiles_actuales, {'Administrador'})
+            self.assertEqual(migrated.perfil, 'Administrativo')
+            self.assertEqual(migrated.perfiles_actuales, {'Administrativo'})
             self.assertEqual(PersonaPerfil.history.count(), 1)
             # Reaplicar el backfill es idempotente; su reversa no borra datos.
             executor = MigrationExecutor(connection)
