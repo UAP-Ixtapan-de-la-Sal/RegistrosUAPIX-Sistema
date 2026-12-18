@@ -39,20 +39,12 @@
                 </div>
             </div>
             <!-- Subpantallas provisionales: desarrollar cada formulario después de su aprobación. -->
-            <section class="aa-res-pendiente" data-res-panel="visita" hidden>
-                <h2 tabindex="-1"><span data-res-es="Agendar visita" data-res-en="Schedule a visit">Agendar visita</span></h2>
-                <p><span data-res-es="Este apartado está pendiente de desarrollo." data-res-en="This section is pending development.">Este apartado está pendiente de desarrollo.</span></p>
-                <button type="button" class="aa-res-regresar" data-res-menu><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span data-res-es="Volver a reservaciones" data-res-en="Back to reservations">Volver a reservaciones</span></button>
-            </section>
-            <section class="aa-res-pendiente" data-res-panel="clase" hidden>
-                <h2 tabindex="-1"><span data-res-es="Agendar clase" data-res-en="Schedule a class">Agendar clase</span></h2>
-                <p><span data-res-es="Este apartado está pendiente de desarrollo." data-res-en="This section is pending development.">Este apartado está pendiente de desarrollo.</span></p>
-                <button type="button" class="aa-res-regresar" data-res-menu><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span data-res-es="Volver a reservaciones" data-res-en="Back to reservations">Volver a reservaciones</span></button>
-            </section>
+            {% include 'inicio/AutoAcceso/agendar_visita.html' %}
+            {% include 'inicio/AutoAcceso/agendar_clase.html' %}
             <section class="aa-res-pendiente" data-res-panel="consulta" hidden>
                 <h2 tabindex="-1"><span data-res-es="Consultar reservaciones" data-res-en="View reservations">Consultar reservaciones</span></h2>
                 <p><span data-res-es="Este apartado está pendiente de desarrollo." data-res-en="This section is pending development.">Este apartado está pendiente de desarrollo.</span></p>
-                <button type="button" class="aa-res-regresar" data-res-menu><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span data-res-es="Volver a reservaciones" data-res-en="Back to reservations">Volver a reservaciones</span></button>
+
             </section>
         </div>
     </div>
@@ -68,6 +60,10 @@
         menu.hidden = false;
         if (enfocar && anterior) anterior.focus();
         anterior = null;
+        root.querySelector('[data-res-volver] span').dataset.resEs = 'Volver al panel';
+        root.querySelector('[data-res-volver] span').dataset.resEn = 'Back to dashboard';
+        idioma();
+        actualizarNavegacion();
     }
     root.querySelectorAll('[data-res-opcion]').forEach(button => {
         button.addEventListener('click', () => {
@@ -76,16 +72,53 @@
             anterior = button;
             menu.hidden = true;
             panels.forEach(p => p.hidden = p !== panel);
+            const back = root.querySelector('[data-res-volver] span');
+            back.dataset.resEs = 'Volver a reservaciones';
+            back.dataset.resEn = 'Back to reservations';
+            idioma();
+            actualizarNavegacion();
             panel.querySelector('h2').focus();
         });
     });
-    root.querySelectorAll('[data-res-menu]').forEach(button => {
-        button.addEventListener('click', () => mostrarMenu(true));
-    });
-    root.querySelector('[data-res-volver]').addEventListener('click', () => {
-        mostrarMenu();
-        aaMostrar('dashboard');
-        document.querySelector('#aaDashboard button[onclick="aaMostrar(\'reservaciones\')"]')?.focus();
+    const volver = root.querySelector('[data-res-volver]');
+    function actualizarNavegacion() {
+        volver.hidden = !menu.hidden && document.body.classList.contains('aa-nav-superior-activa');
+    }
+    window.aaReservacionesActualizarNavegacion = actualizarNavegacion;
+    // El formulario comunica si tiene captura pendiente. No altera sus datos al cancelar.
+    const dialogo = document.createElement('dialog');
+    dialogo.className = 'app-confirm-dialog';
+    dialogo.setAttribute('aria-labelledby','aaResSalirTitulo');
+    dialogo.innerHTML = '<div class="app-confirm-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></div><h2 id="aaResSalirTitulo"></h2><p></p><div class="app-confirm-actions"><button type="button" class="app-confirm-cancel"></button><button type="button" class="app-confirm-accept"></button></div>';
+    root.append(dialogo);
+    const [cancelar, aceptar] = dialogo.querySelectorAll('button');
+    let destino = null;
+    function idiomaSalida() {
+        const en = document.querySelector('[data-aa-lang="en"]')?.getAttribute('aria-pressed') === 'true';
+        dialogo.querySelector('h2').textContent = en ? 'Leave this view?' : '¿Deseas salir de esta vista?';
+        dialogo.querySelector('p').textContent = en ? 'You have unsaved information. If you continue, your changes will be lost.' : 'Tienes información sin guardar. Si continúas, perderás los datos capturados.';
+        cancelar.textContent = en ? 'Keep editing' : 'Continuar editando';
+        aceptar.textContent = en ? 'Confirm exit' : 'Confirmar salida';
+    }
+    function abandonar(accion) {
+        if (!window.aaAgendarVisitaPendiente?.() || menu.hidden === false || root.querySelector('#aaAgendarVisita').hidden) { accion(); return; }
+        destino = accion;
+        idiomaSalida();
+        if (!dialogo.open) dialogo.showModal();
+        cancelar.focus();
+    }
+    cancelar.onclick = () => { destino = null; dialogo.close(); };
+    dialogo.addEventListener('cancel', () => { destino = null; });
+    aceptar.onclick = () => {
+        const accion = destino; destino = null;
+        dialogo.close();
+        window.aaAgendarVisitaDescartar?.();
+        accion?.();
+    };
+    window.aaReservacionesSalir = accion => abandonar(() => { mostrarMenu(); accion(); });
+    volver.addEventListener('click', () => {
+        if (!menu.hidden) window.aaReservacionesSalir(() => aaMostrar('dashboard'));
+        else abandonar(() => mostrarMenu(true));
     });
     function idioma() {
         const en = document.querySelector('[data-aa-lang="en"]')?.getAttribute('aria-pressed') === 'true';
@@ -98,5 +131,6 @@
     });
     document.addEventListener('DOMContentLoaded', idioma);
     idioma();
+    actualizarNavegacion();
 })();
 </script>

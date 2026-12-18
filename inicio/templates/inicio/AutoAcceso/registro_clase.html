@@ -209,10 +209,10 @@
  const datos=[['Docente',docente.nombre],['Cuenta',docente.cuenta],['Motivo',opcion('aaClaseMotivo')],['Fecha',$('aaClaseFecha').value],['Horario',$('aaClaseHoraInicioVisual').value+' – '+$('aaClaseHoraFinVisual').value],['Equipo del docente',etiqueta(necesita,pcDoc)],['Habilidades',[...config.querySelectorAll('[name=skill]:checked')].map(x=>x.value).join(', ')||'Sin seleccionar']];
  $('aaClaseResumen').replaceChildren(...datos.map(([k,v])=>{const s=document.createElement('span'),b=document.createElement('strong');b.textContent=v;s.append(k+': ',b);return s;}));error('');config.hidden=true;sesion.hidden=false;$('aaClaseGuardar').disabled=false;pendiente();actualizar('aaAl',asignar);estado('Modo de prueba: datos ficticios, sin guardar en el sistema.');});
  $('aaClaseEditar').addEventListener('click',()=>{if(filas.length){estado('La edición de una sesión con asistencias requiere autorización.');return;}sesion.hidden=true;config.hidden=false;actualizar('aaDoc',config);if(pcDoc)$('aaDocEquipo').value=String(pcDoc);});
- buscar.addEventListener('submit',e=>{e.preventDefault();const cuenta=$('aaClaseCuenta').value.trim();if(!cuenta)return;if(cuenta===docente?.cuenta||filas.some(a=>a.cuenta===cuenta)){estado('Esta cuenta ya está registrada en la sesión.');return;}
+ buscar.addEventListener('submit',e=>{e.preventDefault();const cuenta=$('aaClaseCuenta').value.trim();if(!cuenta)return;if(cuenta===docente?.cuenta||filas.some(a=>a.cuenta===cuenta.toUpperCase())){estado('Esta cuenta ya está registrada en la sesión.');return;}
  // TODO BACKEND: consultar cuenta del alumno y verificar identidad.
  if(DEMO){const a=aaDemo.alumnos.get(cuenta.toUpperCase());if(!a||aaDemo.sesiones.has(cuenta.toUpperCase())){estado('Cuenta no encontrada o con sesión activa.');return;}window.aaClaseAlumnoEncontrado({cuenta,nombre:a.join(' ')});}else estado('Consulta pendiente de backend.');});
- window.aaClaseAlumnoEncontrado=datos=>{if(!datos?.cuenta||!datos?.nombre||String(datos.cuenta)!==$('aaClaseCuenta').value.trim())return;alumno={cuenta:String(datos.cuenta),nombre:String(datos.nombre)};$('aaClaseAlumno').textContent=alumno.cuenta+' · '+alumno.nombre;buscar.hidden=true;asignar.reset();asignar.hidden=false;actualizar('aaAl',asignar);estado('');};
+ window.aaClaseAlumnoEncontrado=datos=>{if(!datos?.cuenta||!datos?.nombre||String(datos.cuenta)!==$('aaClaseCuenta').value.trim())return;alumno={cuenta:DEMO?aaDemo.cuenta(String(datos.cuenta)):String(datos.cuenta),nombre:String(datos.nombre)};$('aaClaseAlumno').textContent=alumno.cuenta+' · '+alumno.nombre;buscar.hidden=true;asignar.reset();asignar.hidden=false;actualizar('aaAl',asignar);estado('');};
  asignar.addEventListener('submit',e=>{e.preventDefault();if(!alumno)return;const necesita=radio(asignar,'aaAl')==='si', n=Number($('aaAlEquipo').value);if(necesita&&(libres===null||(libres.length&&!libres.includes(n)))){estado('Selecciona un equipo disponible.');return;}
  // TODO BACKEND: validar disponibilidad global y registrar asistencia y asignación de manera atómica.
  if(DEMO)window.aaClaseAsistenciaConfirmada({...alumno,necesita,pc:necesita&&libres.length?n:null});else estado('Registro pendiente de confirmación del sistema.');});
@@ -227,7 +227,7 @@
  $('aaClaseTotal').textContent=filas.length+' alumnos registrados';$('aaClaseGuardar').disabled=false;
  }
  let accionModal=null, editando=false, volverKiosco=false;
- const modal=$('aaClaseModal');modal.addEventListener('close',()=>{if(!modal.open&&volverKiosco){volverKiosco=false;docente=null;filas=[];pcDoc=null;config.reset();sesion.hidden=true;config.hidden=false;$('aaClaseDocCampos').hidden=false;$('aaClaseDocResumen').hidden=true;limpiar();pintarLista();window.aaClasePaso(1);aaMostrar('registros');}});
+ const modal=$('aaClaseModal');modal.addEventListener('close',()=>{if(!modal.open&&volverKiosco){volverKiosco=false;docente=null;filas=[];pcDoc=null;config.reset();['aaClaseHoraInicio','aaClaseHoraFin','aaClaseHoraInicioVisual','aaClaseHoraFinVisual'].forEach(id=>$(id).value='');$('aaClaseError').textContent='';$('aaClaseGuardado').textContent='';sesion.hidden=true;config.hidden=false;$('aaClaseDocCampos').hidden=false;$('aaClaseDocResumen').hidden=true;limpiar();pintarLista();window.aaClasePaso(1);aaMostrar('registros');}});
  function mostrarModal(titulo,texto,icono='fa-circle-check',accion=null,boton='Aceptar'){
   $('aaClaseModalTitulo').textContent=titulo;$('aaClaseModalTexto').textContent=texto;
   $('aaClaseModalIcono').className='fa-solid '+icono;
@@ -249,13 +249,21 @@
  limpiar();pintarLista();actualizar('aaAl',asignar);pendiente();
  if(editar){editando=true;$('aaClaseCuenta').value=datos.cuenta;$('aaClaseCuenta').focus();$('aaClaseCuenta').select();estado('Corrige el número de cuenta y presiona Buscar. El registro anterior fue retirado.');}else {estado('Alumno eliminado de la lista (prueba).');mostrarModal('Alumno eliminado','El alumno fue retirado correctamente de la lista de asistencia (modo de prueba).');}
  }
- window.aaClaseAsistenciaConfirmada=datos=>{if(!datos?.cuenta||!datos?.nombre||filas.some(a=>a.cuenta===String(datos.cuenta)))return;filas.push({cuenta:String(datos.cuenta),nombre:String(datos.nombre),necesita:!!datos.necesita,pc:datos.pc?Number(datos.pc):null});if(datos.pc&&libres!==null)libres=libres.filter(n=>n!==Number(datos.pc));pintarLista();limpiar();actualizar('aaAl',asignar);pendiente();estado(DEMO?'Asistencia registrada (prueba).':'Asistencia registrada correctamente.');if(!editando)mostrarModal('¡Registro exitoso!',DEMO?'Asistencia registrada en modo de prueba.':'Asistencia registrada correctamente.');if(editando){editando=false;mostrarModal('Registro actualizado','La asistencia corregida se registró correctamente'+(DEMO?' (modo de prueba).':'.'));}};
+ window.aaClaseAsistenciaConfirmada=datos=>{if(!datos?.cuenta||!datos?.nombre||filas.some(a=>a.cuenta===String(datos.cuenta)))return;filas.push({cuenta:String(datos.cuenta),nombre:String(datos.nombre),necesita:!!datos.necesita,pc:datos.pc?Number(datos.pc):null,entrada:new Date()});if(datos.pc&&libres!==null)libres=libres.filter(n=>n!==Number(datos.pc));pintarLista();limpiar();actualizar('aaAl',asignar);pendiente();estado(DEMO?'Asistencia registrada (prueba).':'Asistencia registrada correctamente.');if(!editando)mostrarModal('¡Registro exitoso!',DEMO?'Asistencia registrada en modo de prueba.':'Asistencia registrada correctamente.');if(editando){editando=false;mostrarModal('Registro actualizado','La asistencia corregida se registró correctamente'+(DEMO?' (modo de prueba).':'.'));}};
  $('aaClaseGuardar').addEventListener('click',()=>{
  if(alumno){estado('Confirma o cancela el alumno actual antes de guardar.');return;}
  // TODO BACKEND: guardar o actualizar la sesión y su lista de asistencia, sin finalizar la sesión; confirmar persistencia antes de mostrar éxito.
  mostrarModal('¿Guardar registro de clase?','¿Deseas guardar los datos de la clase y la lista de asistencia?','fa-floppy-disk',()=>{
  $('aaClaseGuardado').textContent=DEMO?'Registro de clase confirmado en modo de prueba. La sesión sigue abierta; no se guardó en la base de datos.':'Guardado pendiente de confirmación del sistema.';
- if(DEMO){aaDemo.clases.push({docente:{...docente},alumnos:filas.map(a=>({...a})),fecha:$('aaClaseFecha').value,inicio:$('aaClaseHoraInicio').value,fin:$('aaClaseHoraFin').value});mostrarModal('¡Registro exitoso!','El registro de clase se guardó en modo de prueba.');volverKiosco=true;}
+ if(DEMO){
+ const equipos=aaDemo.libres();
+ if(filas.some(a=>aaDemo.sesiones.has(a.cuenta)||(a.pc&&!equipos.includes(a.pc)))||(pcDoc&&!equipos.includes(pcDoc))){estado('Existe una cuenta con sesión activa o un equipo ocupado. Revisa la lista.');return;}
+ const clase={docente:{...docente,pc:pcDoc},alumnos:filas.map(a=>({...a})),fecha:$('aaClaseFecha').value,inicio:$('aaClaseHoraInicio').value,fin:$('aaClaseHoraFin').value};
+ aaDemo.clases.push(clase);
+ // Solo demostración: las asistencias guardadas pasan al almacén compartido de sesiones activas.
+ for(const a of clase.alumnos)aaDemo.sesiones.set(a.cuenta,{...a,tipo:'clase'});
+ document.dispatchEvent(new Event('aa-demo-refresh'));
+ mostrarModal('¡Registro exitoso!','El registro de clase se guardó en modo de prueba.');volverKiosco=true;}
  },'Guardar registro');
  });
  document.addEventListener('aa-demo-refresh',()=>{if(DEMO){libres=aaDemo.libres().filter(n=>n!==pcDoc&&!filas.some(a=>a.pc===n));actualizar('aaDoc',config);actualizar('aaAl',asignar);}});actualizar('aaDoc',config);actualizar('aaAl',asignar);
