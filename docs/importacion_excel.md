@@ -17,7 +17,7 @@ las migraciones `0002`, `0003` y `0004` de inicio a esa base conservando sus reg
 Puedes iniciar el proyecto con `python manage.py runserver`.
 
 La ampliación aprobada permite que una sola persona tenga perfiles de Alumno,
-Docente y Administrador simultáneamente. Se conserva una sola matrícula y el
+Docente y Administrativo simultáneamente. Se conserva una sola matrícula y el
 mismo identificador de persona, con sus relaciones existentes.
 
 Por solicitud expresa, se eliminó la base auxiliar

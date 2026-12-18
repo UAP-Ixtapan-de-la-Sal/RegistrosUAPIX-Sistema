@@ -238,7 +238,7 @@ class Planner:
             data = dict(
                 matricula=text('Cuenta'), nombre=text('Nombre'),
                 apellidos=' '.join(filter(None, (text('Apellido Paterno', False), text('Apellido Materno', False)))),
-                perfil={'Alumnos': 'Alumno', 'Docentes': 'Docente', 'Administrativos': 'Administrador'}[sheet],
+                perfil={'Alumnos': 'Alumno', 'Docentes': 'Docente', 'Administrativos': 'Administrativo'}[sheet],
             )
             if sheet == 'Alumnos':
                 group = self.reference(Grupo, text('Grupo'), 'Grupo')
