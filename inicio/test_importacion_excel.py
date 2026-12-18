@@ -76,7 +76,7 @@ class ExcelServiceTests(TestCase):
         for account, name, surnames, profile in (
             ('00123', 'ANA', 'PEREZ LOPEZ', 'Alumno'),
             ('D001', 'LUIS', 'DIAZ', 'Docente'),
-            ('A001', 'EVA', 'RUIZ', 'Administrador'),
+            ('A001', 'EVA', 'RUIZ', 'Administrativo'),
         ):
             with self.subTest(account=account):
                 person = Persona.objects.get(matricula=account)

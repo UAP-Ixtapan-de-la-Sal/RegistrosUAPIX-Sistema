@@ -108,8 +108,9 @@
     </form>
 </section>
 
+{{ lista_alumnos_preparados|json_script:"listaAlumnosPreparados" }}
 {% include 'inicio/Sala_Computo/dialogo_lista_clase.html' %}
-<script src="{% static 'inicio/js/sala_class_roster.js' %}?v=20261215-cuenta7"></script>
+<script src="{% static 'inicio/js/sala_class_roster.js' %}?v=20261218-integracion"></script>
 <script src="{% static 'inicio/js/sala_class_name_tooltip.js' %}?v=20261210-tooltip-compartido"></script>
 <script src="{% static 'inicio/js/sala_class_leave.js' %}?v=20261210-salida-clase"></script>
 <script>

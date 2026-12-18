@@ -12,7 +12,7 @@
 <script src="{% static 'inicio/js/sala_class_picker.js' %}?v=20261215-agenda-unificada"></script>
 <script src="{% static 'inicio/js/sala_class_validation.js' %}?v=20261215-cuenta7"></script>
 <script src="{% static 'inicio/js/sala_class_tooltips.js' %}?v=20261215-validacion-lista" defer></script>
-<script src="{% static 'inicio/js/sala_scheduled_attendance_preview.js' %}?v=20261215-tarjetas"></script>
+<script src="{% static 'inicio/js/sala_scheduled_attendance_preview.js' %}?v=20261218-integracion"></script>
 {% include 'inicio/Sala_Computo/toast_assets.html' %}
 <link rel="stylesheet" href="{% static 'inicio/vendor/flatpickr/flatpickr.min.css' %}">
 <script src="{% static 'inicio/vendor/flatpickr/flatpickr.min.js' %}" defer></script>
@@ -22,6 +22,7 @@
 {% endblock %}
 
 {% block content %}
+{% include 'inicio/Sala_Computo/autorizacion_lista.html' %}
 <template id="editorListaAutoservicio">
     {% include 'inicio/Sala_Computo/dialogo_lista_clase.html' with prefijo="autoservicio-" only %}
 </template>
@@ -418,10 +419,10 @@
         </section>
 
         <div id="agendarClaseView" class="sala-form-view sala-view-hidden">
-            {% include 'inicio/sala_computo/agendar_clase.html' %}
+            {% include 'inicio/Sala_Computo/agendar_clase.html' %}
         </div>
         <div id="agendarEventoView" class="sala-form-view sala-view-hidden">
-            {% include 'inicio/sala_computo/agendar_evento.html' %}
+            {% include 'inicio/Sala_Computo/agendar_evento.html' %}
         </div>
     </div>
 </section>

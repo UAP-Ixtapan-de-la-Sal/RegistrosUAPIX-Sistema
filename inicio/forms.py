@@ -3,7 +3,7 @@ from datetime import timedelta
 from django import forms
 from django.core.validators import RegexValidator
 from django.utils import timezone
-from .models import Persona, UsuarioSistema, normalizar_hora
+from .models import Carrera, Grupo, Materia, Persona, UsuarioSistema, normalizar_hora
 
 VALIDAR_NUMERO_CUENTA = RegexValidator(
     regex=r'\A[0-9]+\Z',
@@ -76,6 +76,16 @@ class AutoAccesoForm(forms.Form):
 
 
 #FUNCIONES PARA REGISTRO DE ACTIVIDADES EN SALA DE CÓMPUTO
+def _horario_activo_conservado(form, datos):
+    sesion = getattr(form, 'sesion', None)
+    ahora = timezone.localtime()
+    return bool(sesion and sesion.fecha == ahora.date()
+        and sesion.hora_inicio <= ahora.time() < sesion.hora_fin
+        and datos.get('fecha') == sesion.fecha
+        and datos.get('hora_inicio') == sesion.hora_inicio
+        and datos.get('hora_fin') == sesion.hora_fin)
+
+
 class RegistroClaseForm(forms.Form):
     tipo_actividad = forms.ChoiceField(
         choices=(('regular', 'Clase regular'),),
@@ -203,7 +213,7 @@ class RegistroClaseForm(forms.Form):
             and str(hoy.weekday()) in dias
         ):
             hora_limite = (timezone.localtime() - timedelta(minutes=5)).time()
-            if hora_inicio < hora_limite:
+            if hora_inicio < hora_limite and not _horario_activo_conservado(self, cleaned_data):
                 self.add_error(
                     'hora_inicio',
                     'La hora de inicio ya pasó para la clase de hoy (fuera del margen de 5 minutos).',
@@ -295,13 +305,13 @@ class RegistroEventoForm(forms.Form):
                     self.add_error('numero_cuenta_ponente', 'Ingresa el número de cuenta del ponente.')
             else:
                 try:
-                    persona = Persona.objects.con_perfiles('Administrador', 'Docente').get(
+                    persona = Persona.objects.con_perfiles('Administrativo', 'Docente').get(
                         matricula=cuenta,
                     )
                 except Persona.DoesNotExist:
                     self.add_error(
                         'numero_cuenta_ponente',
-                        'No se encontró un administrador o docente con ese número de cuenta.',
+                        'No se encontró un administrativo o docente con ese número de cuenta.',
                     )
                 else:
                     if persona.pk != persona_id:
@@ -355,7 +365,8 @@ class EditarClaseAgendadaForm(forms.Form):
     hora_inicio = forms.TimeField(widget=forms.TimeInput(attrs={'class': 'sala-form-control', 'type': 'time'}))
     hora_fin = forms.TimeField(widget=forms.TimeInput(attrs={'class': 'sala-form-control', 'type': 'time'}))
 
-    def __init__(self, *args, catalogos=None, **kwargs):
+    def __init__(self, *args, catalogos=None, sesion=None, **kwargs):
+        self.sesion = sesion
         super().__init__(*args, **kwargs)
         catalogos = catalogos or {}
         self.fields['carrera'].choices = [('', 'Selecciona la carrera'), *[(str(x['id']), x['nombre']) for x in catalogos.get('carreras', [])]]
@@ -378,7 +389,7 @@ class EditarClaseAgendadaForm(forms.Form):
             self.add_error('fecha', 'La fecha de clase no puede estar en el pasado.')
         if fecha == timezone.localdate() and hora_inicio:
             limite = (timezone.localtime() - timedelta(minutes=5)).time()
-            if normalizar_hora(hora_inicio) < limite:
+            if normalizar_hora(hora_inicio) < limite and not _horario_activo_conservado(self, cleaned):
                 self.add_error('hora_inicio', 'La hora de inicio ya pasó para la clase de hoy.')
         hora_inicio = cleaned.get('hora_inicio')
         hora_fin = cleaned.get('hora_fin')
@@ -391,8 +402,45 @@ class EditarClaseAgendadaForm(forms.Form):
         return cleaned
 
 
+class RegistroClaseManualForm(forms.Form):
+    numero_cuenta_docente = forms.CharField(max_length=20, validators=[VALIDAR_NUMERO_CUENTA])
+    carrera = forms.ModelChoiceField(queryset=Carrera.objects.all())
+    grupo = forms.ModelChoiceField(queryset=Grupo.objects.all())
+    materia = forms.ModelChoiceField(queryset=Materia.objects.all())
+    fecha = forms.DateField()
+    hora_inicio = forms.TimeField()
+    hora_fin = forms.TimeField()
+
+    clean_numero_cuenta_docente = RegistroClaseForm.clean_numero_cuenta_docente
+
+    def clean(self):
+        datos = super().clean()
+        carrera = datos.get('carrera')
+        docente = datos.get('numero_cuenta_docente')
+        if carrera:
+            for campo in ('grupo', 'materia'):
+                objeto = datos.get(campo)
+                if objeto and objeto.carrera_id != carrera.pk:
+                    self.add_error(campo, 'La selección no corresponde a la carrera.')
+            if docente and docente.carrera_id and docente.carrera_id != carrera.pk:
+                self.add_error('carrera', 'La carrera seleccionada no corresponde al docente.')
+        ahora = timezone.localtime()
+        if datos.get('fecha') and datos['fecha'] != ahora.date():
+            self.add_error('fecha', 'La captura manual corresponde únicamente a una clase de hoy.')
+        inicio = datos.get('hora_inicio')
+        fin = datos.get('hora_fin')
+        if inicio is not None:
+            inicio = datos['hora_inicio'] = normalizar_hora(inicio)
+        if fin is not None:
+            fin = datos['hora_fin'] = normalizar_hora(fin)
+        if inicio and fin and not inicio <= ahora.time() < fin:
+            self.add_error('hora_fin', 'La clase debe haber comenzado y todavía no haber terminado.')
+        return datos
+
+
 class EditarSerieClaseForm(RegistroClaseForm):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, sesion=None, **kwargs):
+        self.sesion = sesion
         super().__init__(*args, **kwargs)
         self.allow_other_career = True
 

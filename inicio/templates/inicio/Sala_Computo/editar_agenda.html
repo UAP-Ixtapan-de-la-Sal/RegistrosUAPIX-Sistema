@@ -4,6 +4,7 @@
 {% block title %}{{ titulo }} | Sala de Cómputo{% endblock %}
 {% block body_class %}sala-computo-body sala-edit-booking-body{% if tipo_edicion != 'evento' %} sala-edit-class-body{% endif %}{% endblock %}
 {% block extra_css %}
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros.css' %}?v=20261216-navegacion">
 <link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261215-catalogos">
 {% include 'inicio/Sala_Computo/toast_assets.html' %}
 <script src="{% static 'inicio/js/sala_time_picker.js' %}?v=20261127-reloj-estilo" defer></script>
@@ -12,6 +13,7 @@
 {% endblock %}
 
 {% block content %}
+{% include 'inicio/Sala_Computo/autorizacion_lista.html' %}
 {% include 'inicio/Sala_Computo/toasts.html' %}
 {% if tipo_edicion != 'evento' and form.is_bound and form.errors %}
 <span hidden data-sala-toast-level="error" data-sala-toast-message="Revisa los campos señalados y vuelve a guardar los cambios."></span>
@@ -60,8 +62,8 @@
                     <input type="radio" name="edit_scope" value="sesion" data-edit-scope-choice="sesion"{% if tipo_edicion == 'clase' %} checked{% endif %}>
                     <span><strong>Solo esta sesión</strong><small>{{ fecha_sesion_seleccionada|date:'l d/m/Y' }} · No modifica las demás fechas</small></span>
                 </label>
-                <label class="sala-edit-scope-option{% if tipo_edicion == 'serie_clase' %} is-selected{% endif %}{% if clases_serie_total < 2 %} is-disabled{% endif %}">
-                    <input type="radio" name="edit_scope" value="serie" data-edit-scope-choice="serie"{% if tipo_edicion == 'serie_clase' %} checked{% endif %}{% if clases_serie_total < 2 %} disabled{% endif %}>
+                <label class="sala-edit-scope-option{% if tipo_edicion == 'serie_clase' %} is-selected{% endif %}{% if not tiene_programacion %} is-disabled{% endif %}">
+                    <input type="radio" name="edit_scope" value="serie" data-edit-scope-choice="serie"{% if tipo_edicion == 'serie_clase' %} checked{% endif %}{% if not tiene_programacion %} disabled{% endif %}>
                     <span><strong>Toda la serie ({{ clases_serie_total }} sesiones)</strong><small>Aplica a todas las fechas y permite editar el periodo y los días</small></span>
                 </label>
             </fieldset>
@@ -183,6 +185,8 @@
 </section>
 {% if tipo_edicion != 'evento' %}
 {% include 'inicio/Sala_Computo/dialogo_lista_clase.html' with editar_lista=True %}
+{{ lista_alumnos_edicion|json_script:"listaAlumnosEdicion" }}
+<script src="{% static 'inicio/js/sala_class_roster.js' %}?v=20261218-integracion"></script>
 {% if form.is_bound %}{{ form.initial|json_script:"salaEditarClaseInicial" }}{% endif %}
 {% endif %}
 {% endblock %}
@@ -325,6 +329,7 @@
         const career = form.querySelector('[data-carrera-select]');
         const subject = form.querySelector('[data-materia-select]');
         const group = form.querySelector('[data-grupo-select]');
+        const listaClase = inicializarListaClase(group, type === 'serie_clase' ? 'serie' : 'sesion');
         const feedback = document.getElementById('docenteLookupFeedback');
         const lookupIcon = lookupButton.querySelector('i');
         prepararCuentaDocenteClase(account);
@@ -448,7 +453,7 @@
         }) : estadoActual();
 
         const protegerSalida = prepararProteccionSalidaClase(form, {
-            tieneCambios: () => estadoActual() !== estadoInicial,
+            tieneCambios: () => estadoActual() !== estadoInicial || Boolean(form.querySelector('[name=alumnos]') && document.querySelector('[data-roster-changes]:not([hidden])')),
             warningIcon: true,
             mensaje: type === 'serie_clase'
                 ? 'Se perderán los cambios que no hayas guardado en esta serie.'
