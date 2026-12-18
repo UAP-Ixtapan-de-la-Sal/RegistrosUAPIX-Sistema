@@ -6,7 +6,13 @@
 
 {% block extra_css %}
 <link rel="stylesheet"
-      href="{% static 'inicio/css/autoacceso/autoacceso.css' %}?v=92-tarjetas-horizontal">
+      href="{% static 'inicio/css/autoacceso/autoacceso.css' %}?v=97-css-organizado">
+<link rel="stylesheet"
+      href="{% static 'inicio/css/autoacceso/vistas/panel.css' %}?v=97-css-organizado">
+<link rel="stylesheet"
+      href="{% static 'inicio/css/autoacceso/vistas/registros.css' %}?v=97-css-organizado">
+<link rel="stylesheet"
+      href="{% static 'inicio/css/autoacceso/vistas/reservaciones.css' %}?v=102-confirmacion-reservaciones">
 {% endblock %}
 
 {% block content %}
@@ -20,6 +26,16 @@ window.aaDemo = { alumnos: new Map([['DEMO001',['María','García López']],['DE
         <button type="button" data-aa-lang="es" aria-pressed="true">ES</button>
         <button type="button" data-aa-lang="en" aria-pressed="false">EN</button>
     </div></div>
+
+    <script>
+    // Restaurar el idioma antes de inicializar las plantillas incluidas.
+    (() => {
+        let idioma = 'es';
+        try { if (sessionStorage.getItem('aaIdioma') === 'en') idioma = 'en'; } catch(e) {}
+        document.querySelectorAll('.aa-page button[data-aa-lang]').forEach(b =>
+            b.setAttribute('aria-pressed', String(b.dataset.aaLang === idioma)));
+    })();
+    </script>
 
     <!-- ==========================================
          PANEL PRINCIPAL DE AUTOACCESO
@@ -115,21 +131,10 @@ window.aaDemo = { alumnos: new Map([['DEMO001',['María','García López']],['DE
 
             <div class="aa-herramientas-grid">
 
-                <button
-                    type="button"
-                    class="aa-herramienta"
-                    onclick="aaMostrar('reportes')">
-
-                    <span class="aa-herramienta-icon aa-verde">
-                        <i class="fa-solid fa-screwdriver-wrench"></i>
-                    </span>
-
-                    <h3>Incidencias y reportes</h3>
-
-                    <p>
-                        Registra observaciones y fallas de equipos.
-                    </p>
-
+                <button type="button" class="aa-herramienta" onclick="aaMostrar('reservaciones')">
+                    <span class="aa-herramienta-icon aa-verde"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></span>
+                    <h3>Reservaciones</h3>
+                    <p>Reserva una clase o visita individual.</p>
                 </button>
 
                 <button
@@ -149,17 +154,27 @@ window.aaDemo = { alumnos: new Map([['DEMO001',['María','García López']],['DE
 
                 </button>
 
-
-                <button type="button" class="aa-herramienta" onclick="aaMostrar('reservaciones')">
-                    <span class="aa-herramienta-icon aa-verde"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></span>
-                    <h3>Reservaciones</h3>
-                    <p>Reserva una clase o visita individual.</p>
-                </button>
-
                 <button type="button" class="aa-herramienta" onclick="aaMostrar('estadisticas')">
-                    <span class="aa-herramienta-icon aa-dorado"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span>
+                    <span class="aa-herramienta-icon aa-verde"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span>
                     <h3>Estadísticas</h3>
                     <p>Indicadores de aprovechamiento.</p>
+                </button>
+
+                <button
+                    type="button"
+                    class="aa-herramienta"
+                    onclick="aaMostrar('reportes')">
+
+                    <span class="aa-herramienta-icon aa-dorado">
+                        <i class="fa-solid fa-screwdriver-wrench"></i>
+                    </span>
+
+                    <h3>Incidencias y reportes</h3>
+
+                    <p>
+                        Registra observaciones y fallas de equipos.
+                    </p>
+
                 </button>
 </div>
 
@@ -353,7 +368,7 @@ window.aaDemo = { alumnos: new Map([['DEMO001',['María','García López']],['DE
 
                 </div>
 
-
+               
 
             </div>
 
@@ -392,7 +407,7 @@ window.aaDemo = { alumnos: new Map([['DEMO001',['María','García López']],['DE
                     <button type="button" class="aa-formulario-institucional-salir" onclick="aaMostrar('registros')" title="Volver a Registros" aria-label="Volver a Registros"><i class="fa-solid fa-lock" aria-hidden="true"></i> Salir</button>
 
 
-
+                    
 
                 </div>
 
@@ -490,6 +505,62 @@ const aaPantallas = {
     estadisticas: 'aaEstadisticas'
 };
 
+// Navegación institucional exclusiva de Autoacceso. No altera base.html.
+const aaEnlacesInicio = new WeakMap();
+const aaEsIngles = () => document.querySelector('[data-aa-lang="en"]')?.getAttribute('aria-pressed') === 'true';
+const aaVistaActual = () => Object.keys(aaPantallas).find(k => !document.getElementById(aaPantallas[k])?.classList.contains('aa-oculto') && document.getElementById(aaPantallas[k])) || 'dashboard';
+const aaEsKiosco = vista => ['registros','entrada','clase','salida'].includes(vista);
+function aaActualizarEnlaceInicio() {
+    const vista = aaVistaActual();
+    const en = aaEsIngles();
+    let encontrado = false;
+    document.querySelectorAll('a, button').forEach(elemento => {
+        if (elemento.closest('.aa-page')) return;
+        const textos = [elemento.textContent, elemento.getAttribute('aria-label'), elemento.getAttribute('title')];
+        const coincide = textos.some(t => /^(volver al inicio|back to home)$/i.test((t || '').trim().replace(/\s+/g, ' ')));
+        if (!coincide && !elemento.classList.contains('aa-enlace-inicio-global')) return;
+        encontrado = true;
+        if (!aaEnlacesInicio.has(elemento)) {
+            const walker = document.createTreeWalker(elemento, NodeFilter.SHOW_TEXT);
+            let nodo, etiqueta = null;
+            while ((nodo = walker.nextNode())) {
+                if (nodo.nodeValue.trim() && !nodo.parentElement.closest('svg,i')) { etiqueta = nodo; break; }
+            }
+            if (!etiqueta) { etiqueta = document.createTextNode(''); elemento.append(etiqueta); }
+            aaEnlacesInicio.set(elemento, etiqueta);
+        }
+        elemento.classList.add('aa-enlace-inicio-global');
+        elemento.hidden = aaEsKiosco(vista);
+        const texto = vista === 'dashboard' ? (en ? 'Back to home' : 'Volver al inicio') : (en ? 'Back to Autoacceso' : 'Volver a Autoacceso');
+        aaEnlacesInicio.get(elemento).nodeValue = ' ' + texto;
+        elemento.setAttribute('aria-label', texto);
+        elemento.setAttribute('title', texto);
+    });
+    document.body.classList.toggle('aa-nav-kiosco', aaEsKiosco(vista));
+    document.body.classList.toggle('aa-nav-superior-activa', encontrado);
+    // Solo se ocultan retornos administrativos que duplican el destino superior.
+    document.querySelectorAll('#aaHistorial button, #aaHistorial a, #aaReportes button, #aaReportes a, #aaEstadisticas button, #aaEstadisticas a').forEach(el => {
+        const texto = el.textContent.trim().replace(/\s+/g,' ');
+        const retorno = /^aaMostrar\(\s*['"]dashboard['"]\s*\);?$/.test(el.getAttribute('onclick') || '') || /^(Volver al panel|Volver a Autoacceso|Back to dashboard|Back to Autoacceso)$/i.test(texto);
+        if (retorno) el.classList.add('aa-nav-retorno-duplicado');
+    });
+    window.aaReservacionesActualizarNavegacion?.();
+}
+document.addEventListener('DOMContentLoaded', aaActualizarEnlaceInicio);
+document.querySelectorAll('[data-aa-lang]').forEach(b => b.addEventListener('click', () => queueMicrotask(aaActualizarEnlaceInicio)));
+document.addEventListener('click', e => {
+    const enlace = e.target.closest('.aa-enlace-inicio-global');
+    if (!enlace || enlace.closest('.aa-page')) return;
+    const vista = aaVistaActual();
+    if (vista === 'dashboard') return; // conservar el destino original de base.html
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (aaEsKiosco(vista)) return;
+    if (vista === 'reservaciones' && window.aaReservacionesSalir) {
+        window.aaReservacionesSalir(() => aaMostrar('dashboard'));
+    } else aaMostrar('dashboard');
+}, true);
+
 function aaMostrar(pantalla) {
 
     Object.values(aaPantallas).forEach(id => {
@@ -514,11 +585,7 @@ function aaMostrar(pantalla) {
     if(pantalla === 'clase') window.aaClaseModalidadReset?.();
     document.dispatchEvent(new Event('aa-demo-refresh'));
     document.body.classList.toggle('aa-vista-clase', pantalla === 'clase' || pantalla === 'entrada');
-    document.querySelectorAll('a, button').forEach(elemento => {
-        if (elemento.textContent.trim().replace(/\s+/g, ' ').toLowerCase() === 'volver al inicio' || elemento.textContent.trim().toLowerCase() === 'back to home') {
-            elemento.classList.add('aa-enlace-inicio-global');
-        }
-    });
+    aaActualizarEnlaceInicio();
 
     aaCerrarTodosLosSelectores();
     aaCerrarReloj();
@@ -1577,10 +1644,18 @@ function aplicar(){
  const base=r.base.trim().replace(/\s+/g,' '), tr=idioma==='es'?base:traducir(base);
  if(tr!==base||r.ultimo!==r.base){const nuevo=r.base.replace(/\S[\s\S]*\S|\S/,tr);if(n.nodeValue!==nuevo)n.nodeValue=nuevo;r.ultimo=nuevo;originales.set(n,r);}
  }
- root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(el=>{for(const a of ['placeholder','title','aria-label']){if(!el.hasAttribute(a))continue;const k='aaOriginal'+a.replace('-','');if(!(k in el.dataset))el.dataset[k]=el.getAttribute(a);const v=idioma==='es'?el.dataset[k]:traducir(el.dataset[k]);if(el.getAttribute(a)!==v)el.setAttribute(a,v);}});
+ root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(el=>{if(el.closest('[data-aa-localized]'))return;for(const a of ['placeholder','title','aria-label']){if(!el.hasAttribute(a))continue;const k='aaOriginal'+a.replace('-','');if(!(k in el.dataset))el.dataset[k]=el.getAttribute(a);const v=idioma==='es'?el.dataset[k]:traducir(el.dataset[k]);if(el.getAttribute(a)!==v)el.setAttribute(a,v);}});
  root.querySelectorAll('[data-aa-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.aaLang===idioma)));
 }
-root.querySelectorAll('[data-aa-lang]').forEach(b=>b.addEventListener('click',()=>{idioma=b.dataset.aaLang;try{sessionStorage.setItem('aaIdioma',idioma);}catch(e){}aplicar();}));
+// Captura: actualizar el idioma antes de los manejadores locales de cada vista.
+root.addEventListener('click', event => {
+ const boton = event.target.closest('button[data-aa-lang]');
+ if (!boton || !root.contains(boton)) return;
+ idioma = boton.dataset.aaLang === 'en' ? 'en' : 'es';
+ root.querySelectorAll('button[data-aa-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.aaLang === idioma)));
+ try { sessionStorage.setItem('aaIdioma', idioma); } catch(e) {}
+ aplicar();
+}, true);
 // Conservar valores de opciones que no tengan value explícito.
 function preparar(){root.querySelectorAll('option:not([value])').forEach(o=>o.value=o.textContent);}
 preparar();aplicar();new MutationObserver(()=>{preparar();aplicar();}).observe(root,{subtree:true,childList:true,characterData:true});
@@ -1591,11 +1666,17 @@ preparar();aplicar();new MutationObserver(()=>{preparar();aplicar();}).observe(r
 function iniciar(){
  document.querySelectorAll('#aaEntrada select.sala-form-control, #aaClase select.sala-form-control').forEach(aaInicializarSelectorPersonalizado);
  const lang=()=>document.querySelector('[data-aa-lang="en"]')?.getAttribute('aria-pressed')==='true'?'en':'es';
- document.querySelectorAll('#aaEntrada input[type=date], #aaClase input[type=date]').forEach(input=>{
+ document.querySelectorAll('#aaEntrada input[type=date], #aaClase input[type=date], #aaReservaciones input[type=date]').forEach(input=>{
  if(input.classList.contains('aa-fecha-original'))return; const wrap=document.createElement('div');wrap.className='aa-calendario';input.after(wrap);
  const trigger=document.createElement('button');trigger.type='button';trigger.className='aa-fecha-boton';trigger.setAttribute('aria-expanded','false');
  const label=document.createElement('span');label.setAttribute('data-aa-localized',''); const icon=document.createElement('i');icon.className='fa-regular fa-calendar';icon.setAttribute('aria-hidden','true');trigger.append(label,icon);
  const panel=document.createElement('div');panel.className='aa-calendar-popover';panel.hidden=true;panel.setAttribute('data-aa-localized','');wrap.append(trigger,panel);input.classList.add('aa-fecha-original');input.tabIndex=-1;
+  if(input.closest('#aaReservaciones')){
+   const etiqueta=input.labels[0];
+   trigger.id=input.id+'-calendar-trigger';panel.id=input.id+'-calendar-panel';label.id=input.id+'-calendar-value';
+   trigger.setAttribute('aria-controls',panel.id);
+   if(etiqueta){etiqueta.id=etiqueta.id||input.id+'-calendar-label';etiqueta.htmlFor=trigger.id;trigger.setAttribute('aria-labelledby',etiqueta.id+' '+label.id);}
+  }
  let month=new Date();month.setDate(1);
  const parse=v=>v?new Date(v+'T00:00:00'):null;
  const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -1615,6 +1696,130 @@ function iniciar(){
  });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar);else iniciar();
+})();
+</script>
+<script>
+(() => {
+    function iniciarRelojesReservaciones() {
+        const root = document.getElementById('aaReservaciones');
+        const en = () => document.querySelector('[data-aa-lang="en"]')?.getAttribute('aria-pressed') === 'true';
+        const tr = (es, ingles) => en() ? ingles : es;
+
+        root.querySelectorAll('.av-clock').forEach(fila => {
+            const originales = [...fila.querySelectorAll('select')];
+            if (originales.length !== 3 || fila.dataset.relojListo) return;
+            fila.dataset.relojListo = 'true';
+            const etiqueta = originales[0].labels?.[0];
+            const base = originales[0].id + '-clock';
+            const contenedor = document.createElement('div');
+            contenedor.className = 'aa-res-reloj';
+            contenedor.setAttribute('data-aa-localized', '');
+            const boton = document.createElement('button');
+            boton.type = 'button';
+            boton.id = base + '-trigger';
+            boton.className = 'aa-fecha-boton';
+            boton.setAttribute('aria-expanded', 'false');
+            const valor = document.createElement('span');
+            valor.id = base + '-value';
+            const icono = document.createElement('i');
+            icono.className = 'fa-regular fa-clock';
+            icono.setAttribute('aria-hidden', 'true');
+            boton.append(valor, icono);
+
+            const panel = document.createElement('div');
+            panel.className = 'aa-calendar-popover aa-res-reloj-panel';
+            panel.id = base + '-panel';
+            panel.hidden = true;
+            boton.setAttribute('aria-controls', panel.id);
+            if (etiqueta) {
+                etiqueta.id = etiqueta.id || base + '-label';
+                etiqueta.htmlFor = boton.id;
+                boton.setAttribute('aria-labelledby', etiqueta.id + ' ' + valor.id);
+            }
+
+            const titulo = document.createElement('strong');
+            titulo.className = 'aa-res-reloj-titulo';
+            const selectores = document.createElement('div');
+            selectores.className = 'aa-res-reloj-selectores';
+            const etiquetas = [['Hora', 'Hour'], ['Minutos', 'Minutes'], ['Periodo', 'Period']];
+            const rotulos = [];
+            const borradores = originales.map((original, indice) => {
+                const grupo = document.createElement('div');
+                const rotulo = document.createElement('label');
+                const selector = original.cloneNode(true);
+                selector.id = base + '-' + indice;
+                selector.removeAttribute('name');
+                selector.removeAttribute('required');
+                selector.removeAttribute('aria-label');
+                selector.removeAttribute('aria-labelledby');
+                rotulo.htmlFor = selector.id;
+                rotulos.push(rotulo);
+                grupo.append(rotulo, selector);
+                selectores.append(grupo);
+                return selector;
+            });
+            const aceptar = document.createElement('button');
+            aceptar.type = 'button';
+            aceptar.className = 'av-primary';
+            panel.append(titulo, selectores, aceptar);
+            contenedor.append(boton, panel);
+            fila.after(contenedor);
+            fila.hidden = true;
+
+            function sincronizar() {
+                titulo.textContent = tr('Selecciona una hora', 'Select a time');
+                aceptar.textContent = tr('Aceptar', 'OK');
+                rotulos.forEach((rotulo, indice) => { rotulo.textContent = tr(...etiquetas[indice]); });
+                const [hora, minuto, periodo] = originales.map(selector => selector.value);
+                valor.textContent = hora.padStart(2, '0') + ':' + minuto.padStart(2, '0') + ' ' + (Number(periodo) === 12 ? tr('p. m.', 'PM') : tr('a. m.', 'AM'));
+            }
+
+            function cerrar() {
+                panel.hidden = true;
+                boton.setAttribute('aria-expanded', 'false');
+            }
+
+            boton.addEventListener('click', () => {
+                if (!panel.hidden) { cerrar(); return; }
+                borradores.forEach((selector, indice) => { selector.value = originales[indice].value; });
+                sincronizar();
+                panel.hidden = false;
+                boton.setAttribute('aria-expanded', 'true');
+                const rect = boton.getBoundingClientRect();
+                panel.style.left = Math.max(8, Math.min(rect.left, innerWidth - panel.offsetWidth - 8)) + 'px';
+                panel.style.top = Math.max(8, Math.min(rect.bottom + 8, innerHeight - panel.offsetHeight - 8)) + 'px';
+                borradores[0].focus();
+            });
+
+            // La selección provisional solo se aplica al aceptar el reloj.
+            panel.addEventListener('input', evento => evento.stopPropagation());
+            panel.addEventListener('change', evento => evento.stopPropagation());
+            aceptar.addEventListener('click', () => {
+                originales.forEach((selector, indice) => { selector.value = borradores[indice].value; });
+                originales[0].dispatchEvent(new Event('input', { bubbles: true }));
+                originales[0].dispatchEvent(new Event('change', { bubbles: true }));
+                sincronizar();
+                cerrar();
+                boton.focus();
+            });
+
+            originales.forEach(selector => {
+                selector.addEventListener('change', sincronizar);
+                selector.addEventListener('input', sincronizar);
+            });
+            originales[0].form?.addEventListener('reset', () => requestAnimationFrame(sincronizar));
+            document.addEventListener('click', evento => { if (!contenedor.contains(evento.target)) cerrar(); });
+            document.addEventListener('keydown', evento => {
+                if (evento.key === 'Escape' && !panel.hidden) { cerrar(); boton.focus(); }
+            });
+            window.addEventListener('resize', cerrar);
+            window.addEventListener('scroll', cerrar, true);
+            document.querySelectorAll('[data-aa-lang]').forEach(control => control.addEventListener('click', () => { sincronizar(); cerrar(); }));
+            sincronizar();
+        });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciarRelojesReservaciones);
+    else iniciarRelojesReservaciones();
 })();
 </script>
 <script>

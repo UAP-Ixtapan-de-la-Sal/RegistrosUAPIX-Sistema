@@ -1,0 +1,292 @@
+<section id="aaAgendarClase" data-res-panel="clase" aria-labelledby="aaAgendarClaseTitulo" hidden>
+    <div class="av-heading">
+        <div class="av-icon"><i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i></div>
+        <div>
+            <h2 id="aaAgendarClaseTitulo" tabindex="-1" data-res-es="Agendar clase" data-res-en="Schedule a class">Agendar clase</h2>
+            <p data-res-es="Programa la clase y selecciona los recursos que necesita el docente." data-res-en="Schedule the class and choose the resources the instructor needs.">Programa la clase y selecciona los recursos que necesita el docente.</p>
+        </div>
+    </div>
+
+    <div class="av-box">
+        <h3 data-res-es="Datos del docente" data-res-en="Instructor details">Datos del docente</h3>
+        <div id="acBusqueda">
+            <label for="acCuenta" data-res-es="Número de cuenta del docente" data-res-en="Instructor account number">Número de cuenta del docente</label>
+            <div class="av-row">
+                <input id="acCuenta" autocomplete="off" maxlength="30">
+                <button id="acBuscar" class="av-primary" type="button" data-res-es="Buscar" data-res-en="Search">Buscar</button>
+            </div>
+            <small>DOC001</small>
+        </div>
+        <div id="acIdentificado" hidden>
+            <div class="av-row">
+                <strong id="acDocente"></strong>
+                <button id="acCambiar" class="aa-res-regresar" type="button" data-res-es="Cambiar docente" data-res-en="Change instructor">Cambiar docente</button>
+            </div>
+        </div>
+        <p id="acError" role="status"></p>
+    </div>
+
+    <form id="acForm" hidden>
+        <div class="av-box">
+            <h3 data-res-es="Datos de la reservación" data-res-en="Reservation details">Datos de la reservación</h3>
+            <div class="av-grid">
+                <div>
+                    <label for="acMotivo" data-res-es="Motivo de la actividad" data-res-en="Purpose of the activity">Motivo de la actividad</label>
+                    <select id="acMotivo" required>
+                        <option value="" data-res-es="Selecciona el motivo" data-res-en="Select a purpose">Selecciona el motivo</option>
+                        <option value="culturales" data-res-es="Actividades culturales" data-res-en="Cultural activities">Actividades culturales</option>
+                        <option value="libros" data-res-es="Consulta de libros" data-res-en="Book consultation">Consulta de libros</option>
+                        <option value="listen" data-res-es="Material audiovisual" data-res-en="Audiovisual materials">Material audiovisual</option>
+                        <option value="research" data-res-es="Investigación" data-res-en="Research">Investigación</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="acFecha" data-res-es="Fecha de la clase" data-res-en="Class date">Fecha de la clase</label>
+                    <input id="acFecha" type="date" required>
+                </div>
+                <div>
+                    <label id="acInicioEtiqueta" for="acInicioHora" data-res-es="Hora de inicio" data-res-en="Start time">Hora de inicio</label>
+                    <div class="av-row av-clock" role="group" aria-labelledby="acInicioEtiqueta">
+                        <select id="acInicioHora" required aria-label="Hora / Hour"></select>
+                        <select id="acInicioMin" aria-label="Minutos / Minutes"></select>
+                        <select id="acInicioPeriodo" aria-label="AM / PM"><option value="0">AM</option><option value="12">PM</option></select>
+                    </div>
+                </div>
+                <div>
+                    <label id="acFinEtiqueta" for="acFinHora" data-res-es="Hora de fin" data-res-en="End time">Hora de fin</label>
+                    <div class="av-row av-clock" role="group" aria-labelledby="acFinEtiqueta">
+                        <select id="acFinHora" required aria-label="Hora / Hour"></select>
+                        <select id="acFinMin" aria-label="Minutos / Minutes"></select>
+                        <select id="acFinPeriodo" aria-label="AM / PM"><option value="0">AM</option><option value="12">PM</option></select>
+                    </div>
+                </div>
+            </div>
+            <p id="acHorarioAviso" class="av-warning" role="status" hidden></p>
+            <fieldset>
+                <legend data-res-es="Habilidades de inglés" data-res-en="English skills">Habilidades de inglés</legend>
+                <div class="av-skills">
+                    <label><input type="checkbox" name="acHabilidad" value="Reading"> <span data-res-es="Reading · Lectura" data-res-en="Reading">Reading · Lectura</span></label>
+                    <label><input type="checkbox" name="acHabilidad" value="Listening"> <span data-res-es="Listening · Comprensión auditiva" data-res-en="Listening">Listening · Comprensión auditiva</span></label>
+                    <label><input type="checkbox" name="acHabilidad" value="Speaking"> <span data-res-es="Speaking · Expresión oral" data-res-en="Speaking">Speaking · Expresión oral</span></label>
+                    <label><input type="checkbox" name="acHabilidad" value="Writing"> <span data-res-es="Writing · Expresión escrita" data-res-en="Writing">Writing · Expresión escrita</span></label>
+                </div>
+            </fieldset>
+        </div>
+
+        <div class="av-box">
+            <h3 data-res-es="Equipo de cómputo" data-res-en="Computer equipment">Equipo de cómputo</h3>
+            <fieldset aria-describedby="acNotaEquipo">
+                <legend data-res-es="¿El docente requiere equipo de cómputo?" data-res-en="Does the instructor need a computer?">¿El docente requiere equipo de cómputo?</legend>
+                <div class="av-row ac-equipo-opciones">
+                    <label><input type="radio" name="acEquipo" value="si" required> <span data-res-es="Sí" data-res-en="Yes">Sí</span></label>
+                    <label><input type="radio" name="acEquipo" value="no"> <span data-res-es="No" data-res-en="No">No</span></label>
+                </div>
+                <small id="acNotaEquipo" data-res-es="El equipo que se asigne será de uso exclusivo del docente." data-res-en="Any computer assigned will be for the instructor’s use only.">El equipo que se asigne será de uso exclusivo del docente.</small>
+            </fieldset>
+            <div id="acEquipos" hidden>
+                <p data-res-es="Selecciona una computadora de prueba para el docente." data-res-en="Select a demo computer for the instructor.">Selecciona una computadora de prueba para el docente.</p>
+                <div id="acListaEquipos" class="av-pcs"></div>
+            </div>
+        </div>
+
+        <p class="av-demo" data-res-es="Modo de prueba: datos ficticios, sin conexión con el kiosco ni la base de datos." data-res-en="Demo mode: fictional data, no connection to the kiosk or database.">Modo de prueba: datos ficticios, sin conexión con el kiosco ni la base de datos.</p>
+        <div class="av-actions">
+            <button id="acAgendar" class="av-primary" type="submit" aria-haspopup="dialog" disabled data-res-es="Confirmar reservación" data-res-en="Confirm reservation">Confirmar reservación</button>
+        </div>
+    </form>
+
+    <dialog id="acConfirmacion" class="av-dialog app-confirm-dialog" aria-labelledby="acConfirmarTitulo" aria-describedby="acConfirmarMensaje acConfirmarDetalles">
+        <div id="acConfirmarPaso">
+            <div class="app-confirm-icon"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></div>
+            <h3 id="acConfirmarTitulo" data-res-es="¿Confirmar la clase?" data-res-en="Confirm this class?">¿Confirmar la clase?</h3>
+            <p id="acConfirmarMensaje" data-res-es="Esta es una prueba de la confirmación. ¿Deseas continuar?" data-res-en="This is a confirmation test. Would you like to continue?">Esta es una prueba de la confirmación. ¿Deseas continuar?</p>
+            <dl id="acConfirmarDetalles" class="app-confirm-details">
+                <div><dt data-res-es="Docente" data-res-en="Instructor">Docente</dt><dd id="acRDocente">—</dd></div>
+                <div><dt data-res-es="Motivo" data-res-en="Purpose">Motivo</dt><dd id="acRMotivo">—</dd></div>
+                <div><dt data-res-es="Fecha" data-res-en="Date">Fecha</dt><dd id="acRFecha">—</dd></div>
+                <div><dt data-res-es="Horario" data-res-en="Schedule">Horario</dt><dd id="acRHorario">—</dd></div>
+                <div><dt data-res-es="Equipo del docente" data-res-en="Instructor’s computer">Equipo del docente</dt><dd id="acREquipo">—</dd></div>
+                <div><dt data-res-es="Habilidades" data-res-en="Skills">Habilidades</dt><dd id="acRHabilidades">—</dd></div>
+            </dl>
+            <div class="av-actions">
+                <button id="acCancelar" class="aa-res-regresar" type="button" autofocus data-res-es="Cancelar" data-res-en="Cancel">Cancelar</button>
+                <button id="acConfirmar" class="av-primary" type="button" data-res-es="Confirmar" data-res-en="Confirm">Confirmar</button>
+            </div>
+        </div>
+        <div id="acResultadoPaso" hidden>
+            <div class="app-confirm-icon"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></div>
+            <h3 id="acResultadoTitulo" data-res-es="Confirmación de prueba exitosa" data-res-en="Confirmation test successful">Confirmación de prueba exitosa</h3>
+            <p id="acResultadoMensaje" data-res-es="La prueba terminó. No se guardaron datos ni se reservó el horario." data-res-en="The test is complete. No data was saved and the time slot was not reserved.">La prueba terminó. No se guardaron datos ni se reservó el horario.</p>
+            <div class="av-actions">
+                <button id="acAceptar" class="av-primary" type="button" data-res-es="Aceptar" data-res-en="OK">Aceptar</button>
+            </div>
+        </div>
+    </dialog>
+</section>
+
+<script>
+(() => {
+    const vista = document.getElementById('aaAgendarClase');
+    const campo = id => vista.querySelector('#' + id);
+    const form = campo('acForm');
+    const cuenta = campo('acCuenta');
+    const error = campo('acError');
+    const equipos = campo('acEquipos');
+    const listaEquipos = campo('acListaEquipos');
+    const agendar = campo('acAgendar');
+    const en = () => document.querySelector('[data-aa-lang="en"]')?.getAttribute('aria-pressed') === 'true';
+    const tr = (es, ingles) => en() ? ingles : es;
+    const dosDigitos = numero => String(numero).padStart(2, '0');
+    const docente = { cuenta: 'DOC001', nombre: 'José Ramírez Pérez' };
+    let identificado = false;
+    let exitoso = false;
+
+    for (const prefijo of ['acInicio', 'acFin']) {
+        const horas = campo(prefijo + 'Hora');
+        const minutos = campo(prefijo + 'Min');
+        for (let hora = 1; hora <= 12; hora++) horas.add(new Option(dosDigitos(hora), hora));
+        for (let minuto = 0; minuto < 60; minuto++) minutos.add(new Option(dosDigitos(minuto), minuto));
+    }
+
+    for (let numero = 1; numero <= 12; numero++) {
+        const etiqueta = document.createElement('label');
+        const opcion = document.createElement('input');
+        opcion.type = 'radio';
+        opcion.name = 'acComputadora';
+        opcion.value = String(numero);
+        const icono = document.createElement('i');
+        icono.className = 'fa-solid fa-desktop';
+        icono.setAttribute('aria-hidden', 'true');
+        etiqueta.append(opcion, icono, 'PC ' + dosDigitos(numero), document.createElement('small'));
+        listaEquipos.append(etiqueta);
+    }
+
+    function hora(prefijo) {
+        return (Number(campo(prefijo + 'Hora').value) % 12 + Number(campo(prefijo + 'Periodo').value)) * 60
+            + Number(campo(prefijo + 'Min').value);
+    }
+
+    function formatoHora(minutos) {
+        return new Intl.DateTimeFormat(tr('es-MX', 'en-US'), { hour: 'numeric', minute: '2-digit', hour12: true })
+            .format(new Date(2000, 0, 1, Math.floor(minutos / 60), minutos % 60));
+    }
+
+    function actualizar() {
+        const requiere = form.elements.acEquipo.value;
+        equipos.hidden = requiere !== 'si';
+        if (equipos.hidden) {
+            const anterior = listaEquipos.querySelector(':checked');
+            if (anterior) anterior.checked = false;
+        }
+        const elegido = listaEquipos.querySelector(':checked');
+        listaEquipos.querySelectorAll('label').forEach(etiqueta => {
+            etiqueta.querySelector('small').textContent = etiqueta.querySelector('input').checked
+                ? tr('Seleccionada', 'Selected') : tr('Disponible', 'Available');
+        });
+
+        const inicio = hora('acInicio');
+        const fin = hora('acFin');
+        const horarioValido = fin > inicio;
+        const fecha = campo('acFecha').value;
+        const motivo = campo('acMotivo');
+        const opcion = motivo.selectedOptions[0];
+        const aviso = campo('acHorarioAviso');
+        aviso.hidden = horarioValido;
+        aviso.textContent = tr('La hora de fin debe ser posterior a la hora de inicio.', 'End time must be after start time.');
+
+        campo('acRDocente').textContent = identificado ? docente.nombre + ' · ' + docente.cuenta : '—';
+        campo('acRMotivo').textContent = motivo.value ? tr(opcion.dataset.resEs, opcion.dataset.resEn) : '—';
+        campo('acRFecha').textContent = fecha || '—';
+        campo('acRHorario').textContent = horarioValido ? formatoHora(inicio) + ' – ' + formatoHora(fin) : '—';
+        campo('acREquipo').textContent = requiere === 'no' ? tr('No requiere', 'Not required')
+            : elegido ? 'PC ' + dosDigitos(elegido.value) : tr('Sin seleccionar', 'Not selected');
+        campo('acRHabilidades').textContent = [...form.querySelectorAll('[name="acHabilidad"]:checked')]
+            .map(opcion => opcion.value).join(', ') || tr('Sin seleccionar', 'Not selected');
+        agendar.disabled = !identificado || !fecha || !motivo.value || !horarioValido || !requiere || (requiere === 'si' && !elegido);
+    }
+
+    function buscar() {
+        if (cuenta.value.trim().toUpperCase() !== docente.cuenta) {
+            error.textContent = tr('No se encontró al docente.', 'Instructor not found.');
+            return;
+        }
+        identificado = true;
+        error.textContent = '';
+        campo('acDocente').textContent = docente.cuenta + ' · ' + docente.nombre;
+        campo('acBusqueda').hidden = true;
+        campo('acIdentificado').hidden = false;
+        form.hidden = false;
+        actualizar();
+        campo('acMotivo').focus();
+    }
+
+    function reiniciar() {
+        identificado = false;
+        form.reset();
+        campo('acInicioHora').value = '10';
+        campo('acFinHora').value = '11';
+        cuenta.value = '';
+        error.textContent = '';
+        campo('acBusqueda').hidden = false;
+        campo('acIdentificado').hidden = true;
+        form.hidden = true;
+        actualizar();
+    }
+
+    campo('acBuscar').addEventListener('click', buscar);
+    cuenta.addEventListener('keydown', evento => {
+        if (evento.key === 'Enter') {
+            evento.preventDefault();
+            buscar();
+        }
+    });
+    cuenta.addEventListener('input', () => { error.textContent = ''; });
+    campo('acCambiar').addEventListener('click', () => { reiniciar(); cuenta.focus(); });
+    form.addEventListener('input', actualizar);
+    form.addEventListener('change', actualizar);
+
+    const dialogo = campo('acConfirmacion');
+    const confirmacion = campo('acConfirmarPaso');
+    const resultado = campo('acResultadoPaso');
+
+    form.addEventListener('submit', evento => {
+        evento.preventDefault();
+        actualizar();
+        if (agendar.disabled || !form.reportValidity()) return;
+        exitoso = false;
+        confirmacion.hidden = false;
+        resultado.hidden = true;
+        dialogo.setAttribute('aria-labelledby', 'acConfirmarTitulo');
+        dialogo.setAttribute('aria-describedby', 'acConfirmarMensaje acConfirmarDetalles');
+        dialogo.showModal();
+    });
+
+    campo('acConfirmar').addEventListener('click', () => {
+        actualizar();
+        if (agendar.disabled) { dialogo.close(); return; }
+        exitoso = true;
+        confirmacion.hidden = true;
+        resultado.hidden = false;
+        dialogo.setAttribute('aria-labelledby', 'acResultadoTitulo');
+        dialogo.setAttribute('aria-describedby', 'acResultadoMensaje');
+        campo('acAceptar').focus();
+    });
+    campo('acCancelar').addEventListener('click', () => dialogo.close());
+    campo('acAceptar').addEventListener('click', () => dialogo.close());
+    dialogo.addEventListener('close', () => {
+        if (exitoso) {
+            exitoso = false;
+            reiniciar();
+            document.querySelector('#aaReservaciones [data-res-volver]').click();
+        } else agendar.focus();
+    });
+
+    document.querySelectorAll('[data-aa-lang]').forEach(boton => {
+        boton.addEventListener('click', () => queueMicrotask(() => {
+            if (error.textContent) error.textContent = tr('No se encontró al docente.', 'Instructor not found.');
+            actualizar();
+        }));
+    });
+    reiniciar();
+})();
+</script>
