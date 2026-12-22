@@ -1,0 +1,369 @@
+/* ==========================================================================
+   UAPIX | AUTOACCESO | panel.css
+   Panel, acceso al kiosco, disponibilidad y herramientas.
+   ========================================================================== */
+
+.autoacceso-body .aa-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 25px;
+    margin-bottom: 30px;
+}
+.autoacceso-body .aa-heading h1 {
+    margin: 0;
+    color: var(--aa-green);
+    font-size: 2.3rem;
+    font-weight: 700;
+}
+.autoacceso-body .aa-heading p {
+    color: var(--aa-muted);
+}
+.autoacceso-body .aa-eyebrow {
+    margin-bottom: 8px;
+    color: var(--aa-gold) !important;
+    font-size: .82rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+.autoacceso-body .aa-kiosk {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    width: 370px;
+    padding: 17px;
+    border: none;
+    border-radius: 15px;
+    background: linear-gradient(
+        135deg,
+        #526855,
+        #384033
+    );
+    color: #ffffff;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    box-shadow: 0 10px 25px rgba(56, 64, 51, .2);
+    transition:
+        transform .25s,
+        box-shadow .25s;
+}
+.autoacceso-body .aa-kiosk:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 15px 30px rgba(56, 64, 51, .25);
+}
+.autoacceso-body .aa-kiosk-texto {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 5px;
+}
+.autoacceso-body .aa-kiosk strong {
+    font-weight: 700;
+}
+.autoacceso-body .aa-kiosk small {
+    color: #e2e9e2;
+}
+.autoacceso-body .aa-kiosk-icon {
+    display: grid;
+    place-items: center;
+    width: 55px;
+    height: 55px;
+    flex-shrink: 0;
+    border-radius: 13px;
+    background: rgba(255, 255, 255, .15);
+    font-size: 1.5rem;
+}
+.autoacceso-body .aa-kiosk-abrir {
+    padding: 7px 11px;
+    border-radius: 20px;
+    background: var(--aa-gold);
+    color: var(--aa-dark);
+    font-size: .8rem;
+    font-weight: 700;
+}
+.autoacceso-body .aa-estado {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 20px;
+    padding: 25px;
+    margin-bottom: 25px;
+    border: 1px solid var(--aa-border);
+    border-radius: 17px;
+    background: white;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, .06);
+}
+.autoacceso-body .aa-estado-titulo {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+.autoacceso-body .aa-estado-titulo h2 {
+    margin: 0 0 5px;
+    color: var(--aa-dark);
+    font-size: 1.2rem;
+}
+.autoacceso-body .aa-estado-titulo p {
+    margin: 0;
+    color: var(--aa-muted);
+}
+.autoacceso-body .aa-estado-icon {
+    display: grid;
+    place-items: center;
+    width: 55px;
+    height: 55px;
+    flex-shrink: 0;
+    border-radius: 13px;
+    background: var(--aa-green);
+    color: white;
+    font-size: 1.4rem;
+}
+.autoacceso-body .aa-estadisticas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+.autoacceso-body .aa-estadistica {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--aa-muted);
+}
+.autoacceso-body .aa-estadistica strong {
+    color: var(--aa-dark);
+    font-size: 1.2rem;
+}
+.autoacceso-body .aa-punto {
+    width: 10px;
+    height: 10px;
+    flex-shrink: 0;
+    border-radius: 50%;
+}
+.autoacceso-body .aa-ocupado {
+    background: var(--aa-gold);
+}
+.autoacceso-body .aa-disponible {
+    background: var(--aa-green);
+}
+.autoacceso-body .aa-barra {
+    grid-column: 1 / -1;
+    height: 9px;
+    border-radius: 20px;
+    background: #e2e9e2;
+    overflow: hidden;
+}
+.autoacceso-body .aa-barra span {
+    display: block;
+    width: 40%;
+    height: 100%;
+    background: var(--aa-green);
+}
+.autoacceso-body .aa-estadisticas small {
+    grid-column: 1 / -1;
+    color: var(--aa-muted);
+    text-align: right;
+}
+.autoacceso-body #aaDashboard .aa-herramientas {
+    width: 100%;
+    margin: 0 auto;
+    padding: clamp(20px, 2.3vw, 32px);
+    border: 1px solid rgba(82, 104, 85, 0.16);
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 18px 44px rgba(62, 80, 64, 0.12);
+}
+.autoacceso-body #aaDashboard .aa-seccion-titulo {
+    margin-bottom: clamp(24px, 4vh, 38px);
+    text-align: center;
+}
+.autoacceso-body #aaDashboard .aa-seccion-titulo h2 {
+    margin: 0;
+    color: #3e5040;
+    font-size: clamp(1.35rem, 2vw, 1.75rem);
+}
+.autoacceso-body #aaDashboard .aa-seccion-titulo p {
+    margin: 9px 0 0;
+    color: #4b5563;
+    font-size: clamp(0.98rem, 1.3vw, 1.12rem);
+}
+.autoacceso-body #aaDashboard .aa-seccion-titulo::after {
+    content: "";
+    width: 62px;
+    height: 3px;
+    margin: 15px auto 0;
+    display: block;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #526855, #CA9E52);
+}
+.autoacceso-body #aaDashboard .aa-herramientas-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(16px, 2vw, 26px);
+    min-width: 0;
+    justify-content: center;
+}
+.autoacceso-body #aaDashboard .aa-herramienta {
+    position: relative;
+    min-width: 0;
+    min-height: clamp(205px, 28vh, 270px);
+    padding: clamp(20px, 2.4vw, 30px) 18px 18px;
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    overflow: hidden;
+    border: 1px solid rgba(82, 104, 85, 0.13);
+    border-radius: 17px;
+    background:
+        radial-gradient(circle at 50% 0, rgba(82, 104, 85, 0.075), transparent 54%),
+        #fff;
+    text-align: center;
+    box-shadow: 0 6px 18px rgba(17, 24, 39, 0.045);
+    transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
+    font: inherit;
+    cursor: pointer;
+    color: inherit;
+}
+.autoacceso-body #aaDashboard .aa-herramienta::before {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 4px;
+    content: "";
+    background: linear-gradient(90deg, #526855, #CA9E52);
+    transform: scaleX(0.35);
+    transform-origin: center;
+    transition: transform 0.3s ease;
+}
+.autoacceso-body #aaDashboard .aa-herramienta:nth-child(odd) {
+    border-color: rgba(62, 80, 64, 0.2);
+    background:
+        radial-gradient(circle at 50% 0, rgba(82, 123, 87, 0.16), transparent 58%),
+        linear-gradient(180deg, #f2f7f1 0%, #fff 78%);
+}
+.autoacceso-body #aaDashboard .aa-herramienta:nth-child(even) {
+    border-color: rgba(167, 125, 55, 0.24);
+    background:
+        radial-gradient(circle at 50% 0, rgba(202, 158, 82, 0.19), transparent 58%),
+        linear-gradient(180deg, #fbf6e9 0%, #fff 78%);
+}
+.autoacceso-body #aaDashboard .aa-herramienta:nth-child(even)::before {
+    background: linear-gradient(90deg, #a77d37, #d4ad69);
+}
+.autoacceso-body #aaDashboard .aa-herramienta:nth-child(even) .aa-herramienta-icon {
+    border-color: rgba(167, 125, 55, 0.35);
+    background: linear-gradient(145deg, #d4ad69, #a77d37);
+    box-shadow: 0 10px 22px rgba(167, 125, 55, 0.22);
+}
+.autoacceso-body #aaDashboard .aa-herramienta:nth-child(odd) .aa-herramienta-icon {
+    border-color: rgba(62, 80, 64, 0.24);
+    background: linear-gradient(145deg, #607a64, #3e5040);
+}
+.autoacceso-body #aaDashboard .aa-herramienta:hover {
+    transform: translateY(-8px);
+    border-color: rgba(202, 158, 82, 0.65);
+    box-shadow: 0 19px 34px rgba(62, 80, 64, 0.16);
+}
+.autoacceso-body #aaDashboard .aa-herramienta:hover::before {
+    transform: scaleX(1);
+}
+.autoacceso-body #aaDashboard .aa-herramienta-icon {
+    position: relative;
+    width: clamp(76px, 8vw, 104px);
+    height: clamp(76px, 8vw, 104px);
+    flex: 0 0 clamp(76px, 8vw, 104px);
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(82, 104, 85, 0.14);
+    border-radius: 28px;
+    background: linear-gradient(145deg, #526855, #3e5040);
+    color: #fff;
+    font-size: clamp(1.8rem, 2.5vw, 2.5rem);
+    box-shadow: 0 10px 22px rgba(62, 80, 64, 0.2);
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease;
+}
+.autoacceso-body #aaDashboard .aa-herramienta:hover .aa-herramienta-icon {
+    transform: translateY(-3px) scale(1.08) rotate(-5deg);
+    box-shadow: 0 15px 28px rgba(62, 80, 64, 0.28);
+}
+.autoacceso-body #aaDashboard .aa-herramienta h3 {
+    margin: 0 0 7px;
+    color: #3e5040;
+    font-size: clamp(1.08rem, 1.5vw, 1.3rem);
+}
+.autoacceso-body #aaDashboard .aa-herramienta p {
+    margin: 0;
+    color: #4b5563;
+    font-size: clamp(0.94rem, 1.2vw, 1.08rem);
+    line-height: 1.55;
+}
+.autoacceso-body .aa-dorado {
+    background: linear-gradient(135deg, #d4ad69, #a77d37);
+}
+.autoacceso-body .aa-verde {
+    background: linear-gradient(135deg, #607a64, #384033);
+}
+
+
+/* ===== Ajustes responsivos ===== */
+@media (max-width: 900px) {
+.autoacceso-body .aa-estado {
+        grid-template-columns: 1fr;
+    }
+}
+@media (max-width: 700px) {
+.autoacceso-body .aa-heading {
+        flex-direction: column;
+        text-align: center;
+    }
+.autoacceso-body .aa-kiosk {
+        width: 100%;
+    }
+.autoacceso-body .aa-herramientas-grid {
+        grid-template-columns: 1fr;
+    }
+}
+@media (max-width: 480px) {
+.autoacceso-body .aa-herramientas {
+        padding: 20px;
+    }
+}
+
+
+/* ===== Ajustes de tarjetas (orden original) ===== */
+.autoacceso-body #aaDashboard .aa-herramienta:focus-visible { outline: 3px solid #CA9E52; outline-offset: 4px; }
+@media (max-width: 640px) {
+.autoacceso-body #aaDashboard .aa-herramientas-grid { grid-template-columns: minmax(0, 1fr); }
+.autoacceso-body #aaDashboard .aa-herramienta { min-height: 205px; }
+}
+@media (prefers-reduced-motion: reduce) {
+.autoacceso-body #aaDashboard .aa-herramienta,
+.autoacceso-body #aaDashboard .aa-herramienta::before,
+.autoacceso-body #aaDashboard .aa-herramienta-icon { transition: none; }
+}
+/* Herramientas del módulo: cuatro tarjetas alineadas y responsive. */
+.autoacceso-body #aaDashboard .aa-herramientas-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: stretch;
+    gap: clamp(12px, 1.5vw, 22px);
+}
+.autoacceso-body #aaDashboard .aa-herramientas-grid > .aa-herramienta {
+    width: 100%;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 1024px) {
+    .autoacceso-body #aaDashboard .aa-herramientas-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 640px) {
+    .autoacceso-body #aaDashboard .aa-herramientas-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.autoacceso-body #aaDashboard .aa-herramienta:nth-child(odd)::before {background:linear-gradient(90deg,#526855,#CA9E52);}
+
+
+

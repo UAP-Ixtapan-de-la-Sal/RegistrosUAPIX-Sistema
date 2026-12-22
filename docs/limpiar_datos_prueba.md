@@ -52,7 +52,8 @@ Remove-Item Env:UAPIX_BD_PRUEBA_PERMITIDAS
 
 ## Inspección de modelos y alcance
 
-Se revisaron los 18 modelos operativos actuales de `inicio/models.py`. No existe
+El inventario incluye 21 modelos operativos de `inicio/models.py` y las tres
+tablas intermedias M2M de integrantes: 24 modelos operativos en total. No existe
 una relación de identidad entre `UsuarioSistema` y `Persona`: `UsuarioSistema`
 hereda de `AbstractUser` y representa las cuentas de acceso. `Persona` representa
 personas institucionales; `PersonaPerfil` es su membresía institucional, con
@@ -60,14 +61,20 @@ personas institucionales; `PersonaPerfil` es su membresía institucional, con
 
 | Modelo operativo | Dependencias principales | Historial simple-history |
 | --- | --- | --- |
+| EventoTallerConferencia_alumnos_internos | Evento y Persona (`CASCADE`) | No |
+| ListaPersonalizadaClase_alumnos | Lista personalizada y Persona (`CASCADE`) | No |
+| ReglaListaProgramacion_alumnos | Regla y Persona (`CASCADE`) | No |
 | Asistencia | Clase y Persona (`CASCADE`), Registro (`PROTECT`), Equipo (`SET_NULL`) | Sí |
 | DetallePrestamo | Prestamo, ImplementoTecnologico, Persona y UsuarioSistema (`PROTECT`) | Sí |
 | MovimientoInventario | Insumo, Persona y UsuarioSistema (`PROTECT`) | Sí |
 | BitacoraFalla | Equipo, ImplementoTecnologico y UsuarioSistema (`PROTECT`) | Sí |
 | Registro | Persona (`CASCADE`), Externo (`PROTECT`), Equipo, Clase, Evento y UsuarioSistema (`SET_NULL`) | Sí |
-| EventoTallerConferencia | Clase (`SET_NULL`), Persona y Externo (`CASCADE`) | Sí |
+| EventoTallerConferencia | Clase y Grupo inicial (`SET_NULL`), Persona y Externo (`CASCADE`) | Sí |
 | Prestamo | Persona y UsuarioSistema (`PROTECT`) | Sí |
-| Clase | Materia, Grupo y Persona (`CASCADE`) | No |
+| ListaPersonalizadaClase | Clase (`CASCADE`) | No |
+| ReglaListaProgramacion | ProgramacionClase (`CASCADE`) | No |
+| Clase | Materia, Grupo y Persona (`CASCADE`), ProgramacionClase (`SET_NULL`) | No |
+| ProgramacionClase | Sin padres operativos | No |
 | PersonaPerfil | Persona (`CASCADE`) | Sí |
 | Persona | Grupo y Carrera (`SET_NULL`) | No |
 | Materia | Carrera (`CASCADE`) | No |
@@ -82,7 +89,9 @@ personas institucionales; `PersonaPerfil` es su membresía institucional, con
 La tabla sigue el orden de eliminación: primero hijos, después padres. Incluye
 las visitas de Sala de Cómputo, Auto Acceso y Biblioteca, asistencias, préstamos y
 devoluciones, movimientos y catálogos. También elimina las categorías iniciales
-de insumos; no las recrea ni vuelve a ejecutar migraciones.
+de insumos; no las recrea ni vuelve a ejecutar migraciones. Las listas, reglas y
+programaciones se eliminan junto con sus integrantes operativos, sin conservar
+excepciones por tratarse de una lista vacía o de una programación sin sesiones.
 
 Los 11 modelos `Historical…` se limpian **después** de los objetos operativos,
 incluidas entradas huérfanas y las entradas `-` creadas por `post_delete` de
@@ -119,6 +128,11 @@ Comprueba modelos registrados, relaciones ORM, tablas y FK físicas antes de
 borrar. Un modelo, tabla, relación, trigger o dependencia entre bases no
 contemplados bloquea la operación, incluso sin registros. Se exige soporte de
 transacciones; en MariaDB/MySQL **todas** las tablas contempladas deben ser InnoDB.
+Las M2M admitidas se enumeran por propietario, campo, destino y tabla intermedia;
+no se aceptan automáticamente otras relaciones. Las tres tablas de integrantes
+participan en los conteos, el orden de borrado y la comprobación final de cero.
+Si falta una tabla, incluidas las de 0017, el comando se bloquea: no aplica
+migraciones ni repara el esquema.
 
 Después de la confirmación vuelve a validar el esquema y las cantidades. Dentro
 de `transaction.atomic()` bloquea las filas protegidas, guarda su estado, borra
@@ -142,9 +156,9 @@ bloqueos para resolver una discrepancia del esquema.
 ```
 
 El runner crea SQLite en memoria, aplica las migraciones y destruye la base al
-terminar. La clase de pruebas rechaza cualquier otra base. Las pruebas crean
-datos en los 18 modelos, los 11 historiales, cuentas y permisos; cubren limpieza,
-autenticación y sesiones, conservación exacta, simulación, rollback, dependencias
-desconocidas y bloqueos de seguridad. Los escenarios de MariaDB se simulan sin
-conectar a la base de trabajo. No constituyen una prueba de integración contra
-un servidor MariaDB real.
+terminar. La clase de pruebas rechaza cualquier otra base. Las pruebas existentes
+preparan datos de los 18 modelos operativos anteriores, los 11 historiales,
+cuentas y permisos. Su cobertura no incluye las nuevas programaciones, listas,
+reglas ni sus tres tablas intermedias. No dan por validada funcionalmente esta
+adaptación. Los escenarios de MariaDB se simulan sin conectar a la base de
+trabajo; no constituyen una prueba de integración contra un servidor MariaDB real.

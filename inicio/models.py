@@ -12,7 +12,7 @@ from .db_constraints import PrecisionMinuto
 
 
 PERFILES_PERSONA = (
-    ('Administrador', 'Administrador'),
+    ('Administrativo', 'Administrativo'),
     ('Docente', 'Docente'),
     ('Alumno', 'Alumno'),
 )
@@ -281,6 +281,10 @@ class Clase(models.Model):
     hora_inicio = models.TimeField()
     hora_fin = models.TimeField()
 
+    # False para todas las clases anteriores: evita faltas retroactivas.
+    cierre_asistencia_habilitado = models.BooleanField(default=False, editable=False)
+    origen_manual = models.BooleanField(default=False, editable=False)
+
     class Meta:
         constraints = [
             models.UniqueConstraint(
@@ -299,8 +303,11 @@ class Clase(models.Model):
         if self.fecha < fecha_actual:
             raise ValidationError({'fecha': 'Error: No puedes agendar una clase en una fecha pasada.'})
 
-        # Margen de tolerancia de 5 minutos
-        if self.fecha == fecha_actual:
+        if getattr(self, '_captura_manual_sala', False):
+            if self.fecha != fecha_actual or not self.hora_inicio <= timezone.localtime().time() < self.hora_fin:
+                raise ValidationError('La captura manual requiere una clase de hoy que esté en curso.')
+        # El agendado conserva su margen de tolerancia de 5 minutos.
+        elif self.fecha == fecha_actual:
             hora_limite = (timezone.localtime() - timedelta(minutes=5)).time()
             if self.hora_inicio < hora_limite:
                 raise ValidationError({'hora_inicio': 'Error: La hora de inicio ya pasó (fuera del margen de 5 minutos).'})
@@ -308,8 +315,12 @@ class Clase(models.Model):
         if self.hora_fin <= self.hora_inicio:
             raise ValidationError({'hora_fin': 'Error: La hora de fin debe ser después del inicio.'})
 
-    def save(self, *args, **kwargs):
-        self.full_clean()
+    def save(self, *args, captura_manual_sala=False, **kwargs):
+        self._captura_manual_sala = captura_manual_sala
+        try:
+            self.full_clean()
+        finally:
+            del self._captura_manual_sala
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -325,6 +336,26 @@ class ListaPersonalizadaClase(models.Model):
     class Meta:
         verbose_name = 'lista personalizada de clase'
         verbose_name_plural = 'listas personalizadas de clase'
+
+
+class ReglaListaProgramacion(models.Model):
+    """Integrantes que heredarán las nuevas fechas de una programación."""
+    programacion = models.ForeignKey(
+        ProgramacionClase, on_delete=models.CASCADE,
+        related_name='reglas_lista',
+    )
+    vigente_desde = models.DateField()
+    alumnos = models.ManyToManyField(
+        Persona, blank=True, related_name='reglas_lista_programacion',
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=('programacion', 'vigente_desde'),
+                name='inicio_regla_lista_fecha_unica',
+            ),
+        ]
 
 
 class EventoTallerConferencia(models.Model):

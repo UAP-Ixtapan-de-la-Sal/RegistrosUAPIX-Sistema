@@ -1,32 +1,47 @@
-# Estructura de datos para listas personalizadas
+# Listas de clase y alumnos que recursan
 
-Esta entrega prepara únicamente la estructura de datos. No conecta ni modifica páginas, vistas, rutas, formularios, estilos o flujos de entrada y salida.
+Estado de integración: 18 de diciembre de 2026. Código conectado; comprobación funcional pendiente de aplicar 0018 y 0019. No se han ejecutado migraciones ni pruebas automatizadas durante esta integración.
 
-## Modelos y relaciones
+Un alumno que recursa toma una materia con otro grupo de su misma carrera sin cambiar Persona.grupo ni Persona.carrera. La carrera debe poder comprobarse en Persona y ser consistente con su grupo cuando lo tenga. Se admiten semestres diferentes y alumnos sin grupo con carrera compatible; se rechazan carreras desconocidas o incompatibles.
 
-- `ProgramacionClase` asigna un UUID persistente a una programación recurrente. `Clase.programacion` relaciona sus sesiones; las sesiones sin origen conocido permanecen sin programación y no se agrupan por similitud.
-- `ListaPersonalizadaClase` guarda los participantes de una sesión mediante una relación uno a uno con `Clase` y una relación M2M `alumnos`. La relación impide duplicar un alumno dentro de la misma lista. No modifica la pertenencia académica original de `Persona.grupo`.
-- `EventoTallerConferencia` conserva `grupo_inicial`, `alumnos_internos` y `lista_interna_configurada` para la futura gestión de participantes internos, sin cambiar el flujo de asistentes externos.
-- `Registro` conserva las entradas, salidas y equipos asociados conforme al flujo existente. `Asistencia` y sus validaciones permanecen intactas; esta entrega no agrega un resultado de uso/no uso de equipo ni traslada esa lógica a esos modelos.
+## Datos y servicios
 
-## Integración pendiente de backend
+ProgramacionClase identifica explícitamente una programación mediante UUID. Las clases sin UUID siguen siendo individuales; las coincidencias de horario no identifican una programación.
 
-Las páginas y vistas remotas permanecen sin cambios y todavía no leen ni escriben las relaciones nuevas. Backend deberá:
+ListaPersonalizadaClase conserva la composición completa de una sesión. Si no existe, las clases heredadas consultan el grupo; si existe, nunca se sustituye por el grupo, aunque esté vacía o sea inválida. Una nueva lista guardada requiere al menos un Alumno válido. Las nuevas clases se preparan con una instantánea, incluso si incluye al grupo completo.
 
-- Crear una `ProgramacionClase` al agendar una serie recurrente y asignarla explícitamente a sus `Clase`; las funciones actuales de administración de series aún usan su lógica remota anterior.
-- Usar `ListaPersonalizadaClase` para consultar, guardar y recuperar participantes en la agenda y en el registro de sesiones, sin generar entradas por consultar o preparar una lista.
-- Guardar los participantes internos de eventos en `EventoTallerConferencia`, manteniendo los asistentes externos.
-- Seguir usando `Registro` para las operaciones existentes de entrada, salida y equipo, y `Asistencia` solo según su flujo actual.
+ReglaListaProgramacion define los integrantes para fechas nuevas. Solo esta sesión conserva las reglas; Esta y las siguientes pendientes reemplaza las listas pendientes alcanzadas y las reglas desde la fecha seleccionada, dentro del mismo UUID. Se conservan sesiones anteriores, realizadas y de otras programaciones. Cada nueva fecha hereda la última regla aplicable, sin sobrescribir una lista existente; una regla sin alumnos compatibles detiene y revierte la operación que crea las fechas.
 
-Compatibilidad: `Asistencia.clean()` conserva la validación remota que exige que el alumno pertenezca al grupo original de la clase, salvo la excepción existente de la sala. Por ello, un alumno de otro grupo agregado a una lista no pasa automáticamente a ser válido para `Asistencia`. Esta entrega no modifica esa regla.
+El procesamiento reside en inicio/services/listas_clase.py. Las vistas consumen sus validaciones, revisiones y bloqueos. Los registros de entrada y asistencia se mantienen separados de preparar o editar integrantes.
 
-## Administración, historial y limpieza
+## Páginas conectadas
 
-- La configuración remota del administrador y el comando de limpieza no se modificaron; backend deberá revisar las listas y tablas relacionadas antes de usarlos en una limpieza.
-- `EventoTallerConferencia` mantiene su historial existente: los campos de grupo inicial y configuración se incluyen en la migración; la relación M2M de alumnos internos no tiene historial propio con la configuración actual. `ListaPersonalizadaClase` y `ProgramacionClase` tampoco tienen historial propio.
+- Agendar: grupo inicial editable, búsqueda por cuenta y validación de carrera; creación atómica de programación, fechas, listas y regla inicial.
+- Captura manual: prepara una Clase persistente independiente y su lista; devuelve su identificador real. Una operación repetida con la misma clave y composición recupera la preparación, sin duplicarla.
+- Clase agendada o manual guardada: recupera la lista y las entradas confirmadas desde la base, sin depender de datos de presentación del navegador.
+- Agenda: Consultar lista permite abrir el mismo editor mediante confirmación del responsable.
+- Editar clase: conserva UUID, selección y alcance de integrantes; las nuevas fechas heredan dentro de la transacción que las inserta. Una programación con una sola sesión puede ampliarse.
 
-## Migraciones y esquema heredado
+Los diálogos y controles del diseño se conservan. El enlace del editor anterior redirige a la agenda; su plantilla independiente fue sustituida.
 
-Se conservan sin reescribir las migraciones `0012_listapersonalizadaclase`, `0013_programacionclase_and_more`, `0014_migrar_programaciones_legacy` y `0015_alter_resultadousoequipoclase_registro`. La nueva `0016_eliminar_resultadousoequipoclase` depende de `0015`, comprueba mediante el modelo histórico y el alias de conexión que la tabla no contenga filas, y elimina únicamente ese modelo. Si encuentra datos, detiene la migración antes de eliminar la tabla.
+## Autorización e integridad
 
-También se conserva el soporte previo de preparación del esquema heredado MariaDB/MySQL para migrar programaciones. En la base local `sistema_universidad`, `0016` figura aplicada después de confirmar que la tabla tenía cero filas; no se modificaron `Registro`, `Asistencia` ni otros datos.
+La cuenta institucional confirma al Docente responsable, con autorización limitada a su clase y programación. El Alumno confirma su propia cuenta para registrar su entrada durante el horario activo. No se crean cuentas, PIN ni contraseñas institucionales. El número de cuenta es el mecanismo acordado y no demuestra posesión de un secreto.
+
+El operador autorizado de Sala o superusuario confirma su contraseña de UsuarioSistema; la sesión del operador en el kiosco no concede por sí misma acceso al editor. El visualizador no recibe permisos de modificación.
+
+Una sesión está activa cuando fecha local es hoy e inicio <= hora actual < fin. Puede editarse su lista, pero no retirarse personas con Registro o Asistencia. Las incorporaciones activas afectan solo esa sesión y no la regla futura. La lista finalizada queda protegida. Se comprueban revisiones y se bloquean programación y clase para coordinar edición y entrada concurrentes.
+
+## Entrada individual y cierre
+
+POST validar-entrada-clase/ comprueba cuenta, pertenencia, carrera, perfil y horario. POST registrar-asistencia/ vuelve a comprobarlos y registra solamente al alumno seleccionado, con equipo opcional bloqueado y validado. Los reintentos de la misma entrada no duplican filas. No se envía una asistencia colectiva ni se generan faltas al preparar una lista.
+
+inicio/services/asistencias_clase.py genera faltas al terminar, de forma idempotente, únicamente para clases con cierre_asistencia_habilitado y lista preparada. Conserva asistencias y entradas existentes; una falta no tiene Registro ni equipo. El indicador vale False para clases anteriores, evitando convertir automáticamente todo el histórico.
+
+cerrar_sesiones_sala conserva el cierre de entradas y liberación de equipos y añade la finalización de listas, incluidas clases sin entradas. Requiere ejecución periódica externa: por ejemplo, cada minuto con el Python del entorno, -B manage.py cerrar_sesiones_sala --settings=config.settings y el directorio del proyecto. No se ha instalado ninguna tarea.
+
+## Migraciones y conservación
+
+0017 permanece intacta y aplicada en la base local. 0018_perfil_administrativo convierte solamente el perfil institucional Administrador a Administrativo, preserva asociaciones e historial y cambia la restricción después de retirar la anterior. 0019_clase_cierre_asistencia_habilitado añade el criterio de cierre y la procedencia manual. Ambas siguen sin aplicar.
+
+Se conservan migraciones históricas, soporte de actualización de esquemas heredados, configuraciones personales, bases y respaldo externo. No se restaura ResultadoUsoEquipoClase ni se modifica limpiar_historial. La gestión de participantes internos de eventos queda fuera del flujo de recicladores.

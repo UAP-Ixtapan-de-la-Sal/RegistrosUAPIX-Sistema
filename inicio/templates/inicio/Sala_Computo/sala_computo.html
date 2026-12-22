@@ -12,16 +12,18 @@
 <script src="{% static 'inicio/js/sala_class_picker.js' %}?v=20261215-agenda-unificada"></script>
 <script src="{% static 'inicio/js/sala_class_validation.js' %}?v=20261215-cuenta7"></script>
 <script src="{% static 'inicio/js/sala_class_tooltips.js' %}?v=20261215-validacion-lista" defer></script>
-<script src="{% static 'inicio/js/sala_scheduled_attendance_preview.js' %}?v=20261215-tarjetas"></script>
+<script src="{% static 'inicio/js/sala_scheduled_attendance_preview.js' %}?v=20261218-integracion"></script>
+<script src="{% static 'inicio/js/sala_nombres.js' %}" defer></script>
 {% include 'inicio/Sala_Computo/toast_assets.html' %}
 <link rel="stylesheet" href="{% static 'inicio/vendor/flatpickr/flatpickr.min.css' %}">
 <script src="{% static 'inicio/vendor/flatpickr/flatpickr.min.js' %}" defer></script>
 <script src="{% static 'inicio/vendor/flatpickr/es.js' %}" defer></script>
 <script src="{% static 'inicio/js/date_range_picker.js' %}" defer></script>
-<script src="{% static 'inicio/js/sala_bitacora.js' %}?v=20261216-bitacora" defer></script>
+<script src="{% static 'inicio/js/sala_bitacora.js' %}?v=20261217-bitacora-excel-cuatro-campos" defer></script>
 {% endblock %}
 
 {% block content %}
+{% include 'inicio/Sala_Computo/autorizacion_lista.html' %}
 <template id="editorListaAutoservicio">
     {% include 'inicio/Sala_Computo/dialogo_lista_clase.html' with prefijo="autoservicio-" only %}
 </template>
@@ -418,10 +420,10 @@
         </section>
 
         <div id="agendarClaseView" class="sala-form-view sala-view-hidden">
-            {% include 'inicio/sala_computo/agendar_clase.html' %}
+            {% include 'inicio/Sala_Computo/agendar_clase.html' %}
         </div>
         <div id="agendarEventoView" class="sala-form-view sala-view-hidden">
-            {% include 'inicio/sala_computo/agendar_evento.html' %}
+            {% include 'inicio/Sala_Computo/agendar_evento.html' %}
         </div>
     </div>
 </section>
@@ -743,24 +745,34 @@
     });
     filtrarHistorial();
 
-    document.getElementById('exportHistoryButton').addEventListener('click', () => {
-        const visibleRows = filteredHistoryRows;
-        const headers = Array.from(document.querySelectorAll('#historyTable thead th'), (cell) => cell.textContent.trim());
-        const csvRows = [headers, ...visibleRows.map((row) =>
+    document.getElementById('exportHistoryButton').addEventListener('click', async () => {
+        const filas = filteredHistoryRows.map((row) =>
             Array.from(row.cells, (cell) => cell.textContent.trim())
-        )];
-        const csv = '\uFEFF' + csvRows.map((row) =>
-            row.map((value) => `"${value.replace(/"/g, '""')}"`).join(';')
-        ).join('\r\n');
-        const downloadUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-        const downloadLink = document.createElement('a');
-
-        downloadLink.href = downloadUrl;
-        downloadLink.download = 'historial-sala-computo.csv';
-        document.body.appendChild(downloadLink);
-        downloadLink.click();
-        downloadLink.remove();
-        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+        );
+        try {
+            const response = await fetch("{% url 'exportar_historial_sala' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('input[name="csrfmiddlewaretoken"]').value,
+                },
+                body: JSON.stringify({ filas }),
+            });
+            if (!response.ok) {
+                const resultado = await response.json().catch(() => ({}));
+                throw new Error(resultado.error || 'No fue posible exportar el historial. Intenta nuevamente.');
+            }
+            const downloadUrl = URL.createObjectURL(await response.blob());
+            const downloadLink = document.createElement('a');
+            downloadLink.href = downloadUrl;
+            downloadLink.download = 'historial-sala-computo.xlsx';
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            downloadLink.remove();
+            window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+        } catch (error) {
+            window.salaToast('error', error.message || 'No fue posible exportar el historial. Intenta nuevamente.');
+        }
     });
 
     const incidentForm = document.getElementById('incidentDemoForm');

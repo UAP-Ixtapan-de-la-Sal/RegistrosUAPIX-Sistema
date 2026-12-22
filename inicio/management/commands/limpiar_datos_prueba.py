@@ -14,8 +14,12 @@ from django.db.migrations.recorder import MigrationRecorder
 # Los hijos se borran antes que los padres, también para CASCADE y SET_NULL,
 # evitando actualizaciones colaterales y respetando las relaciones PROTECT.
 ORDEN_OPERATIVOS = (
+    'EventoTallerConferencia_alumnos_internos',
+    'ListaPersonalizadaClase_alumnos', 'ReglaListaProgramacion_alumnos',
     'Asistencia', 'DetallePrestamo', 'MovimientoInventario', 'BitacoraFalla',
-    'Registro', 'EventoTallerConferencia', 'Prestamo', 'Clase', 'PersonaPerfil',
+    'Registro', 'EventoTallerConferencia', 'Prestamo',
+    'ListaPersonalizadaClase', 'ReglaListaProgramacion',
+    'Clase', 'ProgramacionClase', 'PersonaPerfil',
     'Persona', 'Materia', 'Grupo', 'Equipo', 'Externo',
     'ImplementoTecnologico', 'Insumo', 'CategoriaInsumo', 'Carrera',
 )
@@ -42,11 +46,28 @@ RELACIONES = {
     'PersonaPerfil': {'persona': relacion('Persona', CASCADE)},
     'Materia': {'carrera': relacion('Carrera', CASCADE)},
     'Grupo': {'carrera': relacion('Carrera', CASCADE)},
-    'Clase': {name: relacion(target, CASCADE) for name, target in (
-        ('materia', 'Materia'), ('grupo', 'Grupo'), ('docente', 'Persona'),
-    )},
+    'Clase': {
+        'materia': relacion('Materia', CASCADE), 'grupo': relacion('Grupo', CASCADE),
+        'docente': relacion('Persona', CASCADE),
+        'programacion': relacion('ProgramacionClase', SET_NULL),
+    },
+    'ListaPersonalizadaClase': {'clase': relacion('Clase', CASCADE)},
+    'ReglaListaProgramacion': {'programacion': relacion('ProgramacionClase', CASCADE)},
+    'ListaPersonalizadaClase_alumnos': {
+        'listapersonalizadaclase': relacion('ListaPersonalizadaClase', CASCADE),
+        'persona': relacion('Persona', CASCADE),
+    },
+    'ReglaListaProgramacion_alumnos': {
+        'reglalistaprogramacion': relacion('ReglaListaProgramacion', CASCADE),
+        'persona': relacion('Persona', CASCADE),
+    },
+    'EventoTallerConferencia_alumnos_internos': {
+        'eventotallerconferencia': relacion('EventoTallerConferencia', CASCADE),
+        'persona': relacion('Persona', CASCADE),
+    },
     'EventoTallerConferencia': {
         'clase': relacion('Clase', SET_NULL),
+        'grupo_inicial': relacion('Grupo', SET_NULL),
         'ponente_interno': relacion('Persona', CASCADE),
         'ponente_externo': relacion('Externo', CASCADE),
     },
@@ -89,6 +110,26 @@ RELACIONES_PROTEGIDAS = {
     'auth.Permission': {'content_type': ('contenttypes.ContentType', CASCADE)},
     'admin.LogEntry': {
         'user': relacion('UsuarioSistema', CASCADE), 'content_type': ('contenttypes.ContentType', SET_NULL),
+    },
+}
+RELACIONES_M2M = {
+    'inicio.ListaPersonalizadaClase': {
+        'alumnos': ('inicio.Persona', 'inicio.ListaPersonalizadaClase_alumnos'),
+    },
+    'inicio.ReglaListaProgramacion': {
+        'alumnos': ('inicio.Persona', 'inicio.ReglaListaProgramacion_alumnos'),
+    },
+    'inicio.EventoTallerConferencia': {
+        'alumnos_internos': (
+            'inicio.Persona', 'inicio.EventoTallerConferencia_alumnos_internos',
+        ),
+    },
+    'inicio.UsuarioSistema': {
+        'groups': ('auth.Group', 'inicio.UsuarioSistema_groups'),
+        'user_permissions': ('auth.Permission', 'inicio.UsuarioSistema_user_permissions'),
+    },
+    'auth.Group': {
+        'permissions': ('auth.Permission', 'auth.Group_permissions'),
     },
 }
 
@@ -236,9 +277,15 @@ class Command(BaseCommand):
                 raise CommandError(f'Relaciones no contempladas en {modelo._meta.label}.')
             if modelo._meta.private_fields or modelo._meta.parents:
                 raise CommandError(f'Herencia o relación genérica no contemplada en {modelo._meta.label}.')
-            for campo in modelo._meta.local_many_to_many:
-                if campo.remote_field.through not in protegidos or modelo not in protegidos:
-                    raise CommandError(f'Relación M2M no contemplada en {modelo._meta.label}.')
+            actuales_m2m = {
+                campo.name: (
+                    campo.remote_field.model._meta.label,
+                    campo.remote_field.through._meta.label,
+                )
+                for campo in modelo._meta.local_many_to_many
+            }
+            if actuales_m2m != RELACIONES_M2M.get(modelo._meta.label, {}):
+                raise CommandError(f'Relación M2M no contemplada en {modelo._meta.label}.')
 
         posiciones = {modelo._meta.label: i for i, modelo in enumerate(operativos)}
         for modelo in operativos:

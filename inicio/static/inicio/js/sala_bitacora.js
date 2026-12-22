@@ -20,6 +20,7 @@
     let page = 1;
     let actionButton;
     let selectedReport;
+    let editingReport;
     let renderId = 0;
 
     function endpoint(params) {
@@ -28,8 +29,8 @@
         return url;
     }
 
-    async function request(url) {
-        const response = await fetch(url);
+    async function request(url, options) {
+        const response = await fetch(url, options);
         if (response.ok && !response.redirected) return response;
         const isJson = response.headers.get('Content-Type')?.includes('application/json');
         const message = isJson ? (await response.json()).error : '';
@@ -45,8 +46,10 @@
             for (let number = 1; number <= totalPages; number += 1) {
                 const response = await request(endpoint(new URLSearchParams({pagina: number})));
                 const data = await response.json();
-                rows.push(...data.incidencias.map(([date, equipment, description, user]) => ({
+                rows.push(...data.incidencias.map(([date, equipment, description, user], index) => ({
                     date, equipment, description, user,
+                    id: data.edicion?.[index]?.id,
+                    editUrl: data.edicion?.[index]?.url,
                 })));
                 totalPages = data.paginas;
             }
@@ -125,6 +128,9 @@
 
     function showDialog(title, icon, details, options = {}) {
         exportForm.reset();
+        editingReport = options.edit || null;
+        exportForm.elements.descripcion.disabled = !editingReport;
+        exportForm.elements.descripcion.setCustomValidity('');
         dialog.returnValue = '';
         dialog.querySelector('h2').textContent = title;
         dialog.querySelector('[data-dialog-icon]').className = `fa-solid ${icon}`;
@@ -198,11 +204,18 @@
         hideActions();
         showReport(button.dataset.reportAction, selectedReport);
     });
+    exportForm.elements.descripcion.addEventListener('input', event => {
+        event.target.setCustomValidity('');
+    });
     exportForm.addEventListener('submit', async event => {
         if (event.submitter?.value !== 'preview' || dialog.querySelector('[data-dialog-edit]').hidden) return;
         event.preventDefault();
         const submitter = event.submitter;
         if (submitter.disabled) return;
+        const report = editingReport;
+        const description = exportForm.elements.descripcion.value.trim();
+        exportForm.elements.descripcion.setCustomValidity(description ? '' : 'Escribe la descripción de la falla.');
+        if (!exportForm.reportValidity()) return;
         submitter.disabled = true;
         try {
             const accepted = await window.confirmarAccion('¿Deseas aplicar las modificaciones al reporte?', {
@@ -210,9 +223,33 @@
                 cancelText: 'Volver',
                 acceptText: 'Confirmar',
             });
-            if (accepted && dialog.open) dialog.close(submitter.value);
-        } catch {
-            window.salaToast?.('error', 'No fue posible mostrar la confirmación.');
+            if (!accepted || !dialog.open || editingReport !== report) return;
+            if (report?.demo) {
+                dialog.close('preview');
+                return;
+            }
+            if (!report?.id || !report.editUrl) {
+                throw new Error('Recarga el historial para poder editar este reporte.');
+            }
+            const response = await request(report.editUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': view.querySelector('input[name="csrfmiddlewaretoken"]').value,
+                },
+                body: JSON.stringify({ descripcion: description }),
+            });
+            const resultado = await response.json();
+            if (resultado.guardado !== true) {
+                throw new Error(resultado.error || 'No fue posible guardar los cambios.');
+            }
+            report.description = resultado.descripcion;
+            if (dialog.open && editingReport === report) dialog.close('saved');
+            records = null;
+            await render(page);
+            window.salaToast?.('success', 'La descripción del reporte se actualizó.', 'Reporte actualizado');
+        } catch (error) {
+            window.salaToast?.('error', error.message || 'No fue posible guardar los cambios.');
         } finally {
             submitter.disabled = false;
         }
@@ -220,7 +257,7 @@
 
     dialog.addEventListener('close', () => {
         actionButton?.focus();
-        if (dialog.returnValue === 'preview') {
+        if (dialog.returnValue === 'preview' && editingReport?.demo) {
             showPreviewNotice();
         }
     });
@@ -237,11 +274,11 @@
 
     function renderRow(report) {
         const row = document.createElement('tr');
-        const values = [report.folio, report.date, report.equipment, assetFor(report), report.description];
+        const values = [report.date, report.equipment, assetFor(report), report.description];
         values.forEach((value, index) => {
             const cell = row.insertCell();
             cell.textContent = value || '—';
-            if (index === 4) cell.className = 'sala-incident-description';
+            if (index === 3) cell.className = 'sala-incident-description';
         });
         const button = document.createElement('button');
         button.type = 'button';
@@ -339,20 +376,22 @@
         trigger.disabled = true;
         try {
             const params = paramsFor(historyForm);
-            let desde = params.get('desde');
-            let hasta = params.get('hasta');
-            if (!desde || !hasta) {
-                const rows = await loadRecords();
-                if (!rows.length) {
-                    window.salaToast?.('info', 'No hay reportes para exportar.');
-                    return;
-                }
-                const reportDate = row => row.date.slice(0, 10).split('/').reverse().join('-');
-                desde ||= reportDate(rows.at(-1));
-                hasta ||= reportDate(rows[0]);
+            const rows = matching(await loadRecords(), params);
+            if (!rows.length) {
+                window.salaToast?.('info', 'No hay reportes para exportar.');
+                return;
             }
-
-            const response = await request(endpoint(new URLSearchParams({formato: 'xlsx', desde, hasta})));
+            const filas = rows.map(report => [
+                report.date, report.equipment, assetFor(report), report.description,
+            ].map(value => value || '—'));
+            const response = await request(endpoint(new URLSearchParams()), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': view.querySelector('input[name="csrfmiddlewaretoken"]').value,
+                },
+                body: JSON.stringify({ filas }),
+            });
             const url = URL.createObjectURL(await response.blob());
             const link = document.createElement('a');
             link.href = url;

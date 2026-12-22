@@ -129,6 +129,12 @@
         {% if solo_consulta %}
         <form method="dialog"><button class="sala-back-btn" type="submit" autofocus>Cerrar</button></form>
         {% else %}
+        <label data-lista-alcance-label>Aplicar integrantes
+            <select class="sala-form-control" data-lista-alcance hidden>
+                <option value="sesion">Solo esta sesión</option>
+                <option value="siguientes">Esta y las siguientes pendientes</option>
+            </select>
+        </label>
         <span class="sala-roster-pending" data-roster-pending role="status">Sin cambios pendientes</span>
         <div class="sala-roster-footer-buttons">
             <button class="sala-back-btn" type="button" data-cancel-roster>Cancelar</button>

@@ -1,3 +1,5 @@
+> Actualización del 18/12/2026: la integración de clases ya prepara listas persistentes y utiliza entrada individual, tanto manual como agendada. Los contratos colectivos y las tareas pendientes sobre clases descritos abajo corresponden al antecedente del 16/12, no al código actualizado. Véase [listas y recicladores](db_recicladores.md) para el contrato vigente. Los pendientes de eventos, visitas y salidas conservan su alcance independiente. Falta aplicar 0018/0019 y comprobar funcionalmente el flujo; no se ejecutaron suites.
+
 # Sala de Cómputo · Backend de entradas y salidas
 
 Revisión del 16 de diciembre de 2026. Alcance del autoservicio de Sala de Cómputo. Este documento recoge el estado del código, los pendientes y las pruebas de aceptación. Las propuestas de integración aún no son servicios disponibles.

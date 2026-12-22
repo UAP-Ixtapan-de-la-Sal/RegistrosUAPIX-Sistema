@@ -1,0 +1,25 @@
+{% load static %}
+{# Reutiliza el diálogo de identidad del diseño de registro individual. #}
+<dialog class="app-confirm-dialog registros-attendance-review" data-lista-acceso
+        data-autorizar-url="{% url 'autorizar_lista_clase' %}"
+        data-datos-url="{% url 'lista_alumnos_clase_datos' 0 %}"
+        data-guardar-url="{% url 'guardar_lista_clase' 0 %}"
+        data-buscar-url="{% url 'buscar_alumnos_lista_clase' %}">
+    <form novalidate autocomplete="off" data-confirm-exempt>
+        {% csrf_token %}
+        <header><h2>Administrar lista</h2><button type="button" data-lista-cerrar aria-label="Cerrar"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></header>
+        <div class="registro-identificacion"><i class="fa-solid fa-user-check" aria-hidden="true"></i><span data-lista-identidad>Docente responsable</span></div>
+        <div class="registro-cuenta">
+            <label for="confirmarCuentaLista" data-lista-etiqueta>Número de cuenta del docente</label>
+            <input id="confirmarCuentaLista" class="sala-form-control" type="text" inputmode="numeric" data-cuenta-oculta maxlength="20" autocomplete="off" required autofocus>
+        </div>
+        <p class="sala-roster-feedback" data-lista-error role="alert"></p>
+        <div class="app-confirm-actions">
+            {% if user.is_superuser or user.rol == 'operador' and user.mod_sala_computo %}
+            <button class="app-confirm-cancel" type="button" data-lista-modo>Usar autorización del operador</button>
+            {% endif %}
+            <button class="app-confirm-accept" type="submit">Autorizar</button>
+        </div>
+    </form>
+</dialog>
+<script src="{% static 'inicio/js/lista_alumnos.js' %}?v=20261218-integracion" ></script>

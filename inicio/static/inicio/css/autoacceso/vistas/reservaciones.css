@@ -1,0 +1,223 @@
+/* ==========================================================================
+   UAPIX | AUTOACCESO | reservaciones.css
+   Menú de reservaciones y Agendar visita; futuras secciones se añaden cuando existan.
+   ========================================================================== */
+
+/* ===== 09 | RESERVACIONES: MENU PRINCIPAL ===== */
+/* ==========================================================
+   RESERVACIONES | Menú institucional de Autoacceso
+   Estilos aislados: no afectan al kiosco ni a otras vistas.
+   ========================================================== */
+.autoacceso-body #aaReservaciones .aa-res-contenedor {
+    width: 100%; max-width: 1450px; margin: 15px auto 35px;
+}
+.autoacceso-body #aaReservaciones [hidden] { display: none !important; }
+.autoacceso-body #aaReservaciones .aa-res-contenido {
+    padding: clamp(24px, 3.5vw, 48px); border-radius: 0 0 17px 17px;
+}
+.autoacceso-body #aaReservaciones .aa-res-titulo { text-align: center; margin: 0 auto 44px; }
+.autoacceso-body #aaReservaciones .aa-res-titulo h2 {
+    margin: 0; color: #3e5040; font-size: clamp(1.6rem, 3vw, 2.35rem); font-weight: 700;
+}
+.autoacceso-body #aaReservaciones .aa-res-titulo p {
+    margin: 10px 0 0; color: #4b5563; font-size: clamp(.95rem, 1.5vw, 1.12rem); line-height: 1.5;
+}
+.autoacceso-body #aaReservaciones .aa-res-titulo::after {
+    content: ""; display: block; width: 62px; height: 3px; border-radius: 99px;
+    margin: 16px auto 0; background: linear-gradient(90deg, #526855, #CA9E52);
+}
+.autoacceso-body #aaReservaciones .aa-res-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2.5vw, 34px);
+    max-width: 1200px; margin: 0 auto;
+}
+.autoacceso-body #aaReservaciones .aa-res-tarjeta {
+    position: relative; overflow: hidden; box-sizing: border-box; width: 100%; min-width: 0;
+    min-height: 350px; padding: 42px 24px; display: flex; flex-direction: column;
+    align-items: center; gap: 14px; border: 1px solid #dce1dc; border-radius: 23px;
+    background: radial-gradient(ellipse at 50% 0, #5268550b, transparent 65%), #fff;
+    color: #3e5040; text-align: center; font: inherit; cursor: pointer;
+    box-shadow: 0 10px 30px rgba(62,80,64,.06);
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+.autoacceso-body #aaReservaciones .aa-res-tarjeta::before {
+    content: ""; position: absolute; top: 0; left: 30%; width: 40%; height: 5px;
+    background: linear-gradient(90deg, #526855, #CA9E52);
+    transition: width .25s ease, left .25s ease;
+}
+.autoacceso-body #aaReservaciones .aa-res-tarjeta:hover {
+    transform: translateY(-5px); border-color: #CA9E52; box-shadow: 0 16px 34px rgba(62,80,64,.13);
+}
+.autoacceso-body #aaReservaciones .aa-res-tarjeta:hover::before { left: 0; width: 100%; }
+.autoacceso-body #aaReservaciones .aa-res-icono {
+    display: grid; place-items: center; width: 72px; height: 72px; flex: 0 0 72px;
+    border-radius: 50%; background: #e5eae5; color: #3e5040; font-size: 30px;
+}
+.autoacceso-body #aaReservaciones .aa-res-clase .aa-res-icono { background: #f0eadc; color: #85672d; }
+.autoacceso-body #aaReservaciones .aa-res-etiqueta {
+    color: #897951; font-size: .72rem; font-weight: 700; letter-spacing: .09em; margin-top: 3px;
+}
+.autoacceso-body #aaReservaciones .aa-res-nombre { font-size: clamp(1.15rem, 1.8vw, 1.55rem); font-weight: 700; line-height: 1.25; }
+.autoacceso-body #aaReservaciones .aa-res-descripcion { color: #4b5563; font-size: .95rem; line-height: 1.6; flex: 1; }
+.autoacceso-body #aaReservaciones .aa-res-seleccionar,
+.autoacceso-body #aaReservaciones .aa-res-regresar {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 8px 10px 8px 16px; border: 1px solid #dce1dc; border-radius: 999px;
+    background: #fff; color: #3e5040; font: inherit; font-size: .85rem; font-weight: 700;
+    box-shadow: 0 3px 8px rgba(62,80,64,.07); cursor: pointer;
+}
+.autoacceso-body #aaReservaciones .aa-res-seleccionar i {
+    display: grid; place-items: center; width: 27px; height: 27px;
+    border-radius: 50%; background: #CA9E52; color: #384033;
+}
+.autoacceso-body #aaReservaciones .aa-res-volver {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 42px; padding: 8px 16px; border: 1px solid #e5d7b8; border-radius: 999px;
+    background: #f8f2e5; color: #353d30; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer;
+}
+.autoacceso-body #aaReservaciones .aa-res-volver:hover { background: #f0e2c3; }
+.autoacceso-body #aaReservaciones button:focus-visible { outline: 3px solid #CA9E52; outline-offset: 3px; }
+.autoacceso-body #aaReservaciones .aa-res-pendiente { text-align: center; padding: 40px 12px; }
+.autoacceso-body #aaReservaciones .aa-res-pendiente h2 { color: #3e5040; margin: 0 0 12px; }
+.autoacceso-body #aaReservaciones .aa-res-pendiente p { color: #647166; margin: 0 0 24px; }
+@media (max-width: 850px) {
+    .autoacceso-body #aaReservaciones .aa-res-grid { grid-template-columns: minmax(0, 1fr); max-width: 480px; }
+    .autoacceso-body #aaReservaciones .aa-res-tarjeta { min-height: 0; padding: 30px 22px; }
+}
+@media (max-width: 480px) {
+    .autoacceso-body #aaReservaciones .aa-formulario-institucional-header { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .autoacceso-body #aaReservaciones .aa-res-tarjeta,
+    .autoacceso-body #aaReservaciones .aa-res-tarjeta::before { transition: none; }
+    .autoacceso-body #aaReservaciones .aa-res-tarjeta:hover { transform: none; }
+}
+
+
+/* ===== 10 | RESERVACIONES: AGENDAR VISITA ===== */
+/* Componentes visuales de los formularios de reservaciones. */
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) { max-width: 1060px; margin: 0 auto; color: #384033; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) * { box-sizing: border-box; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-heading { display:flex; align-items:center; gap:17px; margin:0 0 22px; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-heading h2 { color:#3e5040; margin:0; font-size:clamp(1.45rem,2.3vw,1.9rem); }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-heading p { margin:5px 0 0; color:#647166; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-icon { display:grid; place-items:center; width:52px; height:52px; flex:0 0 52px; border-radius:15px; background:#e7ede7; color:#526855; font-size:24px; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-box { padding:20px; margin:0 0 16px; border:1px solid #dce4dc; border-radius:14px; background:#fff; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) h3 { margin:0 0 15px; color:#3e5040; font-size:1.05rem; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 22px; }
+.autoacceso-body #aaAgendarVisita .av-full { grid-column:1/-1; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) label, .autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) legend { display:block; margin:0 0 7px; color:#3e5040; font-weight:700; font-size:.9rem; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) input:not([type=radio]):not([type=checkbox]), .autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) select, .autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) textarea { width:100%; min-width:0; min-height:46px; padding:10px 12px; border:1px solid #c5d1c5; border-radius:9px; color:#384033; background:#fff; font:inherit; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) input:focus, .autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) select:focus, .autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) textarea:focus { outline:2px solid #526855; outline-offset:1px; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) input[type=radio], .autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) input[type=checkbox] { accent-color:#526855; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-row { display:flex; align-items:center; gap:10px; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-row > input, .autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-row > div, .autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-clock select { flex:1 1 0; min-width:0; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-row > strong { flex:1; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) small { display:block; margin-top:5px; color:#647166; font-size:.8rem; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) fieldset { border:0; padding:0; margin:15px 0; min-width:0; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-skills { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-skills label { display:flex; align-items:center; gap:8px; padding:11px; margin:0; border:1px solid #d7dfd7; border-radius:9px; font-weight:500; }
+.autoacceso-body #aaAgendarVisita .av-output { display:block; min-height:46px; padding:12px; background:#edf3ed; border:1px solid #d7dfd7; border-radius:9px; font-weight:700; color:#526855; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-pcs { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:9px; margin:12px 0 18px; }
+.autoacceso-body #aaAgendarVisita .av-pcs button,
+.autoacceso-body #aaAgendarClase .av-pcs label { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; min-height:98px; padding:8px 3px; border:1px solid #d7dfd7; border-radius:10px; background:#f0f5ef; color:#526855; font:inherit; cursor:pointer; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-pcs i { font-size:23px; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-pcs small { margin:0; font-size:.72rem; color:inherit; }
+.autoacceso-body #aaAgendarVisita .av-pcs button[data-state=selected],
+.autoacceso-body #aaAgendarClase .av-pcs label:has(:checked) { background:#526855; color:#fff; border-color:#384033; }
+.autoacceso-body #aaAgendarVisita .av-pcs button[data-state=reserved] { background:#f7eedc; color:#85672d; }
+.autoacceso-body #aaAgendarVisita .av-pcs button[data-state=maintenance], .autoacceso-body #aaAgendarVisita .av-pcs button[data-state=blocked] { background:#eee; color:#777; }
+.autoacceso-body #aaAgendarVisita button:disabled { cursor:not-allowed; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-warning, .autoacceso-body #aaAgendarVisita .av-ok { padding:11px 14px; margin:14px 0; border-radius:9px; font-size:.88rem; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-warning { background:#fff7e3; border:1px solid #e5d3b4; color:#805b14; }
+.autoacceso-body #aaAgendarVisita .av-ok { background:#f0f5ef; color:#526855; }
+.autoacceso-body #aaReservaciones .av-dialog .app-confirm-details {
+    margin: 0 0 18px;
+    padding: 4px 12px;
+    border: 1px solid #d8e1d8;
+    border-radius: 10px;
+    background: #f1f5ef;
+    text-align: left;
+    font-size: .85rem;
+}
+.autoacceso-body #aaReservaciones .app-confirm-details > div {
+    display: grid;
+    grid-template-columns: minmax(76px, 35%) minmax(0, 1fr);
+    gap: 10px;
+    padding: 7px 0;
+}
+.autoacceso-body #aaReservaciones .app-confirm-details > div + div { border-top: 1px solid #d8e1d8; }
+.autoacceso-body #aaReservaciones .app-confirm-details dt { color: #526855; }
+.autoacceso-body #aaReservaciones .app-confirm-details dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-primary { min-height:46px; padding:11px 22px; border:1px solid #526855; border-radius:11px; background:linear-gradient(120deg,#526855,#3e5040); color:white; font:inherit; font-weight:700; cursor:pointer; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-primary:disabled { opacity:.5; cursor:not-allowed; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-actions { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin:16px 0; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-demo, .autoacceso-body #aaAgendarVisita #avError, .autoacceso-body #aaAgendarClase #acError { color:#647166; font-size:.84rem; text-align:center; }
+.autoacceso-body #aaAgendarVisita #avError:empty, .autoacceso-body #aaAgendarClase #acError:empty { display:none; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-dialog { position:fixed; inset:0; margin:auto; width:min(420px,calc(100% - 32px)); max-height:calc(100% - 32px); overflow-y:auto; padding:28px; border:1px solid #dce4dc; border-radius:18px; background:#fff; color:#384033; text-align:center; box-shadow:0 18px 60px #0003; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-dialog:not([open]) { display:none; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-dialog::backdrop { background:#202b2080; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-dialog .app-confirm-icon { display:grid; place-items:center; width:64px; height:64px; margin:0 auto 16px; border-radius:50%; background:#edf3ed; color:#526855; font-size:28px; }
+@media(max-width:800px) { .autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-pcs { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:550px) { .autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-grid, .autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-skills { grid-template-columns:1fr; } .autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-pcs { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+/* ===== 11 | RESERVACIONES: AGENDAR CLASE ===== */
+.autoacceso-body #aaAgendarClase .ac-equipo-opciones {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+.autoacceso-body #aaAgendarClase .ac-equipo-opciones label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+}
+.autoacceso-body #aaAgendarClase .av-pcs label {
+    position: relative;
+    margin: 0;
+}
+.autoacceso-body #aaAgendarClase .av-pcs input[type="radio"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+.autoacceso-body #aaAgendarClase .av-pcs label:focus-within {
+    outline: 2px solid var(--aa-gold);
+    outline-offset: 2px;
+}
+
+/* Relojes de reservaciones con el mismo acabado del calendario institucional. */
+.autoacceso-body #aaReservaciones .aa-res-reloj-panel {
+    width: min(310px, calc(100vw - 16px));
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+    padding: 16px;
+}
+.autoacceso-body #aaReservaciones .aa-res-reloj-titulo {
+    display: block;
+    margin-bottom: 12px;
+    color: #384033;
+    text-align: center;
+}
+.autoacceso-body #aaReservaciones .aa-res-reloj-selectores {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+}
+.autoacceso-body #aaReservaciones .aa-res-reloj-selectores label {
+    font-size: .8rem;
+}
+.autoacceso-body #aaReservaciones .aa-res-reloj-selectores select {
+    height: 40px;
+    min-height: 40px;
+    padding: 6px;
+    border: 1px solid #bfcdbf;
+    border-radius: 8px;
+    background: #f7f9f7;
+}
+.autoacceso-body #aaReservaciones .aa-res-reloj-panel .av-primary {
+    width: 100%;
+    min-height: 42px;
+    margin-top: 16px;
+}

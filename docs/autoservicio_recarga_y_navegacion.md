@@ -1,3 +1,5 @@
+> Actualización de clases al 18/12/2026: una captura manual guardada tiene identificador real y origen persistente; ya no depende de una clase temporal del navegador. La lista y las entradas confirmadas se recuperan del servidor en ambos modos. Los borradores sin guardar siguen usando los controles de descarte del diseño. El registro colectivo o las simulaciones de clases mencionados como antecedentes abajo han sido sustituidos. Los apartados de visitas, eventos y salidas no se amplían en este bloque. Comprobación funcional de clases pendiente de 0018/0019; [contrato vigente](db_recicladores.md).
+
 # Sala de Cómputo · Recarga y navegación del autoservicio
 
 Revisión del 16 de diciembre de 2026. Alcance acordado para el frontend de la pestaña actual.
