@@ -830,6 +830,10 @@ class SalaComputoViewTests(TestCase):
         self.assertEqual(event.ponente_externo.apellidos, 'NUÑEZ DEL RIO')
         self.assertEqual(event.ponente_externo.institucion, 'Institución 2-A')
 
+        operator = UsuarioSistema.objects.create_user(
+            username='operador_edita_evento_ponente', rol='operador', mod_sala_computo=True,
+        )
+        self.client.force_login(operator)
         edit_url = reverse('editar_evento_agendado', args=[event.pk])
         response = self.client.post(edit_url, {
             **data,
@@ -837,7 +841,11 @@ class SalaComputoViewTests(TestCase):
             'apellidos_ponente_externo': 'Peña López',
         })
 
-        self.assertRedirects(response, edit_url, fetch_redirect_response=False)
+        self.assertRedirects(
+            response,
+            reverse('agenda_programada_sala'),
+            fetch_redirect_response=False,
+        )
         event.refresh_from_db()
         self.assertEqual(event.ponente_externo.nombre, 'ANGELA LUCIA')
         self.assertEqual(event.ponente_externo.apellidos, 'PEÑA LOPEZ')
