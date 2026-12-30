@@ -43,14 +43,30 @@
     font: inherit;
     text-align: left;
     cursor: pointer;
-    box-shadow: 0 10px 25px rgba(56, 64, 51, .2);
-    transition:
-        transform .25s,
-        box-shadow .25s;
+    position: relative;
+    box-shadow: 0 10px 24px rgba(62, 80, 64, .2);
 }
-.autoacceso-body .aa-kiosk:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 15px 30px rgba(56, 64, 51, .25);
+.autoacceso-body .aa-kiosk:is(:hover, :focus-visible) {
+    transform: translateY(-5px);
+    box-shadow: 0 16px 32px rgba(62, 80, 64, .32);
+}
+.autoacceso-body .aa-kiosk:is(:hover, :focus-visible) .aa-kiosk-icon {
+    transform: translateY(-3px) rotate(-7deg) scale(1.08);
+}
+@keyframes aa-panel-aparecer {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .autoacceso-body .aa-kiosk {
+        transition: transform .24s ease-out, box-shadow .24s ease-out;
+    }
+    .autoacceso-body .aa-kiosk-icon {
+        transition: transform .32s cubic-bezier(.2, .8, .2, 1);
+    }
+    .autoacceso-body #aaDashboard .aa-herramienta {
+        animation: aa-panel-aparecer 0.6s ease forwards;
+    }
 }
 .autoacceso-body .aa-kiosk-texto {
     display: flex;
@@ -259,12 +275,12 @@
     border-color: rgba(62, 80, 64, 0.24);
     background: linear-gradient(145deg, #607a64, #3e5040);
 }
-.autoacceso-body #aaDashboard .aa-herramienta:hover {
+.autoacceso-body #aaDashboard .aa-herramienta:is(:hover, :focus-visible) {
     transform: translateY(-8px);
     border-color: rgba(202, 158, 82, 0.65);
     box-shadow: 0 19px 34px rgba(62, 80, 64, 0.16);
 }
-.autoacceso-body #aaDashboard .aa-herramienta:hover::before {
+.autoacceso-body #aaDashboard .aa-herramienta:is(:hover, :focus-visible)::before {
     transform: scaleX(1);
 }
 .autoacceso-body #aaDashboard .aa-herramienta-icon {
@@ -282,7 +298,7 @@
     box-shadow: 0 10px 22px rgba(62, 80, 64, 0.2);
     transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease;
 }
-.autoacceso-body #aaDashboard .aa-herramienta:hover .aa-herramienta-icon {
+.autoacceso-body #aaDashboard .aa-herramienta:is(:hover, :focus-visible) .aa-herramienta-icon {
     transform: translateY(-3px) scale(1.08) rotate(-5deg);
     box-shadow: 0 15px 28px rgba(62, 80, 64, 0.28);
 }
@@ -336,9 +352,54 @@
 .autoacceso-body #aaDashboard .aa-herramientas-grid { grid-template-columns: minmax(0, 1fr); }
 .autoacceso-body #aaDashboard .aa-herramienta { min-height: 205px; }
 }
+/* Panel de escritorio: ajustar el espacio vertical sin reducir la letra. */
+@media (min-width: 1025px) and (max-height: 960px) {
+    /* Reservar espacio para las franjas institucionales solo con el panel activo. */
+    .autoacceso-body .main-container:has(#aaDashboard:not(.aa-oculto)) {
+        padding-block: clamp(8px, 6dvh - 36px, 22px);
+    }
+    .autoacceso-body #aaDashboard {
+        --aa-panel-espacio: clamp(8px, 7dvh - 46px, 22px);
+    }
+    .autoacceso-body #aaDashboard .aa-heading,
+    .autoacceso-body #aaDashboard .aa-estado,
+    .autoacceso-body #aaDashboard .aa-seccion-titulo {
+        margin-bottom: var(--aa-panel-espacio);
+    }
+    .autoacceso-body #aaDashboard .aa-heading p:last-child {
+        margin-block: 4px 0;
+    }
+    .autoacceso-body #aaDashboard .aa-estado,
+    .autoacceso-body #aaDashboard .aa-herramientas {
+        padding-block: var(--aa-panel-espacio);
+    }
+    .autoacceso-body #aaDashboard .aa-estadisticas {
+        row-gap: clamp(5px, 3dvh - 19px, 10px);
+    }
+    .autoacceso-body #aaDashboard .aa-seccion-titulo p,
+    .autoacceso-body #aaDashboard .aa-seccion-titulo::after {
+        margin-top: 6px;
+    }
+    .autoacceso-body #aaDashboard .aa-herramienta {
+        min-height: clamp(180px, 32dvh - 60px, 248px);
+        padding-block: max(12px, var(--aa-panel-espacio));
+        gap: clamp(6px, 4dvh - 25px, 14px);
+    }
+    .autoacceso-body #aaDashboard .aa-herramienta-icon {
+        --aa-icono: clamp(76px, 14dvh - 30px, 104px);
+        width: var(--aa-icono);
+        height: var(--aa-icono);
+        flex-basis: var(--aa-icono);
+    }
+    .autoacceso-body #aaDashboard .aa-herramienta h3 {
+        margin-bottom: 0;
+    }
+}
 @media (prefers-reduced-motion: reduce) {
+.autoacceso-body #aaDashboard .aa-herramienta:is(:hover, :focus-visible) {
+    transform: none;
+}
 .autoacceso-body #aaDashboard .aa-herramienta,
-.autoacceso-body #aaDashboard .aa-herramienta::before,
 .autoacceso-body #aaDashboard .aa-herramienta-icon { transition: none; }
 }
 /* Herramientas del módulo: cuatro tarjetas alineadas y responsive. */

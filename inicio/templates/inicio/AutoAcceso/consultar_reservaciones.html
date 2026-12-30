@@ -1,0 +1,639 @@
+<!--
+    AUTOACCESO | CONSULTAR RESERVACIONES
+    Plantilla parcial para incluir dentro de reservaciones.html,
+    en lugar de la sección provisional data-res-panel="consulta".
+    Reutiliza los estilos institucionales ya cargados por AutoAcceso.
+    No contiene CSS ni conexiones con el backend.
+-->
+<section id="aaConsultarReservaciones" data-res-panel="consulta" hidden>
+    <div class="aa-res-titulo">
+        <h2 tabindex="-1">
+            <span data-res-es="Consultar reservaciones" data-res-en="View reservations">
+                Consultar reservaciones
+            </span>
+        </h2>
+        <p data-res-es="Consulta las visitas y clases programadas en AutoAcceso."
+           data-res-en="View scheduled visits and classes at AutoAcceso.">
+            Consulta las visitas y clases programadas en AutoAcceso.
+        </p>
+    </div>
+
+    <div class="aa-consulta-layout">
+    <form id="aaConsultaFiltros" class="aa-consulta-menu" role="search">
+        <label for="aaConsultaBusqueda">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <span data-res-es="Buscar reservación" data-res-en="Search reservations">Buscar reservación</span>
+        </label>
+        <input id="aaConsultaBusqueda" name="consulta" type="search" autocomplete="off"
+               placeholder="Número de cuenta" maxlength="100">
+        <section aria-labelledby="aaPeriodoTitulo">
+            <h4 id="aaPeriodoTitulo" data-res-es="Periodo de consulta" data-res-en="Date range">Periodo de consulta</h4>
+            <div class="aa-periodos">
+                <button type="button" data-periodo="dia" aria-pressed="false" data-res-es="Día" data-res-en="Day">Día</button>
+                <button type="button" data-periodo="semana" aria-pressed="false" data-res-es="Semana" data-res-en="Week">Semana</button>
+                <button type="button" data-periodo="mes" aria-pressed="false" data-res-es="Mes" data-res-en="Month">Mes</button>
+            </div>
+            <div class="aa-periodo-fecha">
+                <label for="aaConsultaFecha" class="aa-periodo-label" data-res-es="Fecha" data-res-en="Date">Fecha</label>
+                <input id="aaConsultaFecha" name="fecha" type="date">
+            </div>
+            <small id="aaPeriodoAyuda" aria-live="polite"></small>
+        </section>
+        <fieldset>
+            <legend data-res-es="Filtrar por tipo" data-res-en="Filter by type">Filtrar por tipo</legend>
+            <button type="button" data-tipo="" aria-pressed="true">
+                <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+                <span data-res-es="Todas" data-res-en="All">Todas</span>
+            </button>
+            <button type="button" data-tipo="visita" aria-pressed="false">
+                <i class="fa-solid fa-user" aria-hidden="true"></i>
+                <span data-res-es="Visitas individuales" data-res-en="Individual visits">Visitas individuales</span>
+            </button>
+            <button type="button" data-tipo="clase" aria-pressed="false">
+                <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+                <span data-res-es="Clases" data-res-en="Classes">Clases</span>
+            </button>
+        </fieldset>
+        <button type="reset">
+            <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+            <span data-res-es="Limpiar filtros" data-res-en="Clear filters">Limpiar filtros</span>
+        </button>
+    </form>
+    <div class="aa-consulta-listado">
+        <div class="aa-consulta-cabecera aa-consulta-resultados">
+            <div>
+                <h3 id="aaConsultaTablaTitulo" tabindex="-1" data-aa-localized>
+                    <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>
+                    <span>Listado de reservaciones</span>
+                </h3>
+                <p id="aaConsultaCantidad" role="status" aria-live="polite"></p>
+            </div>
+            <fieldset id="aaConsultaVistas">
+                <legend data-res-es="Vista" data-res-en="View">Vista</legend>
+                <button type="button" data-vista="lista" aria-pressed="true" aria-controls="aaConsultaLista">
+                    <i class="fa-solid fa-list" aria-hidden="true"></i>
+                    <span data-res-es="Lista" data-res-en="List">Lista</span>
+                </button>
+                <button type="button" data-vista="calendario" aria-pressed="false" aria-controls="aaConsultaCalendario">
+                    <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+                    <span data-res-es="Calendario" data-res-en="Calendar">Calendario</span>
+                </button>
+            </fieldset>
+        </div>
+
+        <!-- Una sola tabla para las dos modalidades -->
+        <div id="aaConsultaLista" class="audit-table-wrapper" tabindex="0"
+             aria-labelledby="aaConsultaTablaTitulo">
+            <table class="audit-table" aria-labelledby="aaConsultaTablaTitulo">
+                <thead>
+                    <tr>
+                        <th scope="col" data-res-es="Fecha y horario" data-res-en="Date and time">Fecha y horario</th>
+                        <th scope="col" data-res-es="Responsable" data-res-en="Reserved by">Responsable</th>
+                        <th scope="col" data-res-es="Recurso" data-res-en="Resource">Recurso</th>
+                        <th scope="col" data-res-es="Estado" data-res-en="Status">Estado</th>
+                        <th scope="col"><span class="aa-periodo-label" data-res-es="Acciones" data-res-en="Actions">Acciones</span></th>
+                    </tr>
+                </thead>
+                <tbody id="aaConsultaFilas"></tbody>
+            </table>
+        </div>
+
+        <section id="aaConsultaCalendario" aria-labelledby="aaConsultaTablaTitulo" hidden>
+            <div id="aaConsultaDias"></div>
+        </section>
+        <p id="aaConsultaVacio" role="status" hidden>
+            <i class="fa-solid fa-calendar-xmark" aria-hidden="true"></i>
+            <span data-res-es="No se encontraron reservaciones con los filtros seleccionados."
+                  data-res-en="No reservations match the selected filters.">
+                No se encontraron reservaciones con los filtros seleccionados.
+            </span>
+        </p>
+    </div>
+
+    </div>
+
+    <!-- Detalle sin abandonar el listado -->
+    <dialog id="aaConsultaDetalle" class="av-dialog app-confirm-dialog"
+            aria-labelledby="aaConsultaDetalleTitulo">
+        <div class="app-confirm-icon">
+            <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
+        </div>
+        <h3 id="aaConsultaDetalleTitulo" tabindex="-1" autofocus
+            data-res-es="Detalle de reservación" data-res-en="Reservation details">
+            Detalle de reservación
+        </h3>
+        <dl id="aaConsultaDatos" class="app-confirm-details"></dl>
+
+        <div id="aaConsultaBloqueo" hidden>
+            <p>
+                <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                <span data-res-es="La clase reserva completamente AutoAcceso durante el horario programado."
+                      data-res-en="The class reserves all of AutoAcceso during the scheduled time.">
+                    La clase reserva completamente AutoAcceso durante el horario programado.
+                </span>
+            </p>
+        </div>
+        <div class="app-confirm-actions">
+            <button id="aaConsultaEliminar" type="button" aria-haspopup="dialog" hidden>
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span data-res-es="Eliminar reservación" data-res-en="Delete reservation">Eliminar reservación</span>
+            </button>
+            <button id="aaConsultaCerrar" type="button" class="app-confirm-accept"
+                    data-res-es="Cerrar" data-res-en="Close">Cerrar</button>
+        </div>
+    </dialog>
+
+    <dialog id="aaConsultaConfirmacion" class="av-dialog app-confirm-dialog is-danger"
+            aria-labelledby="aaEliminarTitulo" aria-describedby="aaEliminarResumen aaEliminarAviso">
+        <div class="app-confirm-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></div>
+        <h3 id="aaEliminarTitulo" data-res-es="¿Eliminar esta reservación?" data-res-en="Delete this reservation?">¿Eliminar esta reservación?</h3>
+        <p id="aaEliminarResumen"></p>
+        <p id="aaEliminarAviso" data-res-es="Esta es una simulación. La reservación volverá a aparecer al recargar la página."
+           data-res-en="This is a demo. The reservation will reappear when you reload the page.">
+            Esta es una simulación. La reservación volverá a aparecer al recargar la página.
+        </p>
+        <div class="app-confirm-actions">
+            <button type="button" id="aaEliminarCancelar" class="app-confirm-cancel" autofocus
+                    data-res-es="Cancelar" data-res-en="Cancel">Cancelar</button>
+            <button type="button" id="aaEliminarConfirmar" class="app-confirm-accept"
+                    data-res-es="Eliminar" data-res-en="Delete">Eliminar</button>
+        </div>
+    </dialog>
+
+    <div class="sala-toast-stack" role="status">
+        <div id="aaConsultaExito" class="sala-toast sala-toast--success" hidden>
+            <span class="sala-toast-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
+            <div class="sala-toast-text">
+                <strong data-res-es="Reservación eliminada" data-res-en="Reservation deleted">Reservación eliminada</strong>
+                <p data-res-es="Cambio temporal en modo de prueba." data-res-en="Temporary change in demo mode.">Cambio temporal en modo de prueba.</p>
+            </div>
+            <button type="button" class="sala-toast-close" aria-label="Cerrar">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+    </div>
+
+    <small data-res-es="Modo de prueba: se muestran reservaciones ficticias."
+           data-res-en="Demo mode: fictional reservations are shown.">
+        Modo de prueba: se muestran reservaciones ficticias.
+    </small>
+</section>
+
+<script>
+(() => {
+    'use strict';
+
+    const root = document.getElementById('aaConsultarReservaciones');
+    if (!root || root.dataset.consultaInicializada === 'true') return;
+    root.dataset.consultaInicializada = 'true';
+
+    const q = id => root.querySelector('#' + id);
+    const form = q('aaConsultaFiltros');
+    const body = q('aaConsultaFilas');
+    const dialog = q('aaConsultaDetalle');
+    const confirmation = q('aaConsultaConfirmacion');
+    const success = q('aaConsultaExito');
+    const dismiss = success.querySelector('button');
+    let toastTimer;
+    const calendar = q('aaConsultaCalendario');
+    const days = q('aaConsultaDias');
+    const dateFilter = q('aaConsultaFecha');
+    const accountInput = q('aaConsultaBusqueda');
+    let period = '';
+    let selected = null;
+    let lastDetailId = null;
+
+    const isEnglish = () =>
+        document.querySelector('[data-aa-lang="en"]')?.getAttribute('aria-pressed') === 'true';
+
+    const tr = (es, en) => isEnglish() ? en : es;
+
+    function demoDate(offset) {
+        const date = new Date();
+        date.setDate(date.getDate() + offset);
+        return localDate(date);
+    }
+
+    function localDate(date) {
+        return [
+            date.getFullYear(),
+            String(date.getMonth() + 1).padStart(2, '0'),
+            String(date.getDate()).padStart(2, '0')
+        ].join('-');
+    }
+
+    /*
+     * DEMOSTRACIÓN EXCLUSIVA DEL FRONTEND.
+     * TODO BACKEND: sustituir este arreglo por los datos autorizados
+     * que proporcione el servidor, incluyendo los estados reales.
+     * No guarda, edita ni cancela reservaciones reales.
+     */
+    const demoReservations = [
+        {
+            id: 'RV-001', date: demoDate(-1), start: '09:00', end: '10:30',
+            type: 'visita', name: 'María García López', account: 'DEMO001',
+            pc: 'PC-03', status: 'realizada',
+            purposeEs: 'Estudio independiente', purposeEn: 'Independent study'
+        },
+        {
+            id: 'RV-002', date: demoDate(1), start: '08:00', end: '09:30',
+            type: 'visita', name: 'Carlos Hernández Ruiz', account: 'DEMO002',
+            pc: 'PC-05', status: 'agendada',
+            purposeEs: 'Material audiovisual', purposeEn: 'Audiovisual materials'
+        },
+        {
+            id: 'RC-001', date: demoDate(1), start: '10:00', end: '12:00',
+            type: 'clase', name: 'José Ramírez Pérez', account: 'DOC001',
+            status: 'agendada', group: 'I1', subject: 'Inglés'
+        },
+        {
+            id: 'RV-003', date: demoDate(1), start: '12:30', end: '14:00',
+            type: 'visita', name: 'Andrea Martínez Flores', account: 'DEMO003',
+            pc: 'PC-02', status: 'agendada',
+            purposeEs: 'Investigación', purposeEn: 'Research'
+        },
+        {
+            id: 'RV-004', date: demoDate(1), start: '14:00', end: '15:00',
+            type: 'visita', name: 'Alumno de prueba 4', account: 'DEMO004',
+            pc: null, status: 'cancelada',
+            purposeEs: 'Consulta de libros', purposeEn: 'Book consultation'
+        }
+    ];
+
+    const typeLabels = {
+        visita: ['Visita individual', 'Individual visit'],
+        clase: ['Clase', 'Class']
+    };
+
+    const statusLabels = {
+        agendada: ['Agendada', 'Scheduled'],
+        realizada: ['Realizada', 'Completed'],
+        cancelada: ['Cancelada', 'Cancelled']
+    };
+
+    const localized = pair => tr(pair[0], pair[1]);
+
+    function formatDate(value) {
+        const [year, month, day] = value.split('-').map(Number);
+        return new Intl.DateTimeFormat(isEnglish() ? 'en-US' : 'es-MX', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+        }).format(new Date(year, month - 1, day));
+    }
+
+    function resource(reservation) {
+        return reservation.type === 'clase'
+            ? tr('AutoAcceso completo', 'All of AutoAcceso')
+            : reservation.pc || tr('Sin equipo reservado', 'No computer reserved');
+    }
+
+    function normalize(value) {
+        return String(value ?? '').normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    }
+
+    function appendText(parent, tag, value, className) {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        element.textContent = value;
+        parent.appendChild(element);
+        return element;
+    }
+
+    // Fechas locales: la semana siempre comienza el lunes.
+    function periodRange(value, unit) {
+        const start = new Date(value + 'T12:00:00');
+        if (unit === 'semana') start.setDate(start.getDate() - (start.getDay() + 6) % 7);
+        if (unit === 'mes') start.setDate(1);
+        const end = new Date(start);
+        if (unit === 'semana') end.setDate(start.getDate() + 6);
+        if (unit === 'mes') end.setMonth(start.getMonth() + 1, 0);
+        return [localDate(start), localDate(end)];
+    }
+
+    function periodLabel() {
+        if (!period) return tr('Todas las fechas', 'All dates');
+        return new Date(dateFilter.value + 'T12:00:00').toLocaleDateString(tr('es-MX','en-US'),
+            { day:'2-digit', month:'2-digit', year:'2-digit' });
+    }
+
+    function filteredReservations() {
+        const type = root.querySelector('[data-tipo][aria-pressed="true"]').dataset.tipo;
+        const account = normalize(accountInput.value);
+        const range = period && periodRange(dateFilter.value, period);
+        return demoReservations.filter(r =>
+            (!account || (r.type === 'visita' && normalize(r.account) === account)) &&
+            (!type || r.type === type) &&
+            (!range || (r.date >= range[0] && r.date <= range[1]))
+        ).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+    }
+
+    function renderCalendar(results) {
+        days.replaceChildren();
+        days.dataset.periodo = period;
+        if (period) {
+            renderRange(results, ...periodRange(dateFilter.value, period));
+            return;
+        }
+        // Sin filtro se muestran todos los meses con reservas, incluso al cambiar de año.
+        const months = new Set(results.map(r => r.date.slice(0, 7)));
+        for (const month of months) {
+            const firstDay = month + '-01';
+            const title = new Date(firstDay + 'T12:00:00').toLocaleDateString(tr('es-MX','en-US'),
+                {month:'long', year:'numeric'});
+            appendText(days, 'h4', title, 'aa-consulta-mes');
+            renderRange(results, ...periodRange(firstDay, 'mes'));
+        }
+    }
+
+    function renderRange(results, from, to) {
+        const weekdays = tr(['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'], ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']);
+        if (period !== 'dia') weekdays.forEach(label => appendText(days, 'div', label, 'aa-consulta-semana'));
+        const today = demoDate(0);
+        const date = new Date(from + 'T12:00:00');
+        for (; localDate(date) <= to; date.setDate(date.getDate() + 1)) {
+            const key = localDate(date);
+            const n = date.getDate();
+            const cell = document.createElement('div');
+            cell.className = 'aa-consulta-dia';
+            if (key === from && period !== 'dia') cell.dataset.inicio = (date.getDay() + 6) % 7 + 1;
+            if (key === today) cell.setAttribute('aria-current', 'date');
+            if (dateFilter.value === key) cell.classList.add('aa-dia-elegido');
+            const label = appendText(cell, 'time', period === 'semana'
+                ? date.toLocaleDateString(tr('es-MX','en-US'), {day:'numeric', month:'short'}) : n);
+            label.dateTime = key;
+            days.appendChild(cell);
+            for (const r of results.filter(item => item.date === key)) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.dataset.consultaDetalle = r.id;
+                button.dataset.modalidad = r.type;
+                button.setAttribute('aria-haspopup', 'dialog');
+                button.setAttribute('aria-controls', dialog.id);
+                button.setAttribute('aria-expanded', String(selected?.id === r.id));
+                button.title = [formatDate(key), r.start + ' – ' + r.end, localized(typeLabels[r.type]),
+                    r.name, localized(statusLabels[r.status])].join(' · ');
+                button.setAttribute('aria-label', button.title);
+                appendText(button, 'strong', r.start + ' · ' + tr(r.type === 'clase' ? 'Clase' : 'Visita', r.type === 'clase' ? 'Class' : 'Visit'));
+                appendText(button, 'span', r.name);
+                appendText(button, 'small', localized(statusLabels[r.status]));
+                cell.appendChild(button);
+            }
+        }
+    }
+
+    function renderTable(results) {
+        body.replaceChildren();
+
+        results.forEach(r => {
+            const row = document.createElement('tr');
+
+            const schedule = document.createElement('td');
+            appendText(schedule, 'strong', formatDate(r.date));
+            schedule.appendChild(document.createElement('br'));
+            appendText(schedule, 'span', r.start + ' – ' + r.end);
+            row.appendChild(schedule);
+
+
+            const person = document.createElement('td');
+            appendText(person, 'strong', r.name);
+            person.appendChild(document.createElement('br'));
+            appendText(person, 'small', localized(typeLabels[r.type])).dataset.modalidad = r.type;
+            row.appendChild(person);
+
+            const resourceCell = appendText(row, 'td', resource(r));
+            if (r.type === 'clase') {
+                const lock = document.createElement('i');
+                lock.className = 'fa-solid fa-lock';
+                lock.setAttribute('aria-hidden', 'true');
+                resourceCell.prepend(lock);
+            }
+
+            const stateCell = document.createElement('td');
+            row.appendChild(stateCell);
+            const state = appendText(stateCell, 'span', localized(statusLabels[r.status]));
+            state.dataset.estado = r.status;
+
+            const actions = document.createElement('td');
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'aa-res-regresar';
+            button.dataset.consultaDetalle = r.id;
+            button.setAttribute('aria-controls', 'aaConsultaDetalle');
+            button.setAttribute('aria-haspopup', 'dialog');
+            button.setAttribute('aria-expanded', String(selected?.id === r.id));
+
+            const icon = document.createElement('i');
+            icon.className = 'fa-solid fa-eye';
+            icon.setAttribute('aria-hidden', 'true');
+            button.appendChild(icon);
+            button.title = tr('Consultar reservación ', 'View reservation ') + r.id;
+            button.setAttribute('aria-label', button.title);
+            actions.appendChild(button);
+            row.appendChild(actions);
+            body.appendChild(row);
+        });
+
+    }
+
+    function updateCount(results) {
+        q('aaConsultaCantidad').textContent = results.length === 1
+            ? tr('1 reservación encontrada', '1 reservation found')
+            : results.length + tr(' reservaciones encontradas', ' reservations found');
+
+        q('aaConsultaVacio').hidden = results.length !== 0;
+
+        if (selected && !results.some(r => r.id === selected.id)) closeDetail(false);
+    }
+
+    function renderDetail() {
+        if (!selected) return;
+        const r = selected;
+        const data = q('aaConsultaDatos');
+        data.replaceChildren();
+
+        function field(es, en, value) {
+            const item = document.createElement('div');
+            appendText(item, 'dt', tr(es, en));
+            const detail = appendText(item, 'dd', value);
+            data.appendChild(item);
+            return detail;
+        }
+
+        field('Folio', 'Reservation ID', r.id);
+        field('Tipo', 'Type', localized(typeLabels[r.type]));
+        field('Responsable', 'Reserved by', r.name);
+        field(r.type === 'clase' ? 'Número de empleado' : 'Número de cuenta',
+            r.type === 'clase' ? 'Employee number' : 'Account number', r.account);
+        field('Fecha', 'Date', formatDate(r.date));
+        field('Horario programado', 'Scheduled time', r.start + ' – ' + r.end);
+        field('Recurso reservado', 'Reserved resource', resource(r));
+        field('Estado', 'Status', localized(statusLabels[r.status])).dataset.estado = r.status;
+
+        if (r.type === 'clase') {
+            field('Grupo', 'Group', r.group);
+            field('Unidad de aprendizaje', 'Subject',
+                r.subject === 'Inglés' ? tr('Inglés', 'English') : r.subject);
+        } else {
+            field('Motivo de la visita', 'Purpose of visit',
+                tr(r.purposeEs, r.purposeEn));
+        }
+
+        q('aaConsultaBloqueo').hidden = r.type !== 'clase';
+        q('aaConsultaEliminar').hidden = r.status !== 'agendada';
+    }
+
+    function showDetail(id) {
+        selected = demoReservations.find(r => r.id === id) ?? null;
+        if (!selected) return;
+        lastDetailId = id;
+        root.querySelectorAll('[data-consulta-detalle]').forEach(button =>
+            button.setAttribute('aria-expanded', String(button.dataset.consultaDetalle === id))
+        );
+        renderDetail();
+        dialog.showModal();
+        dialog.scrollTop = 0;
+    }
+
+    function closeDetail(restoreFocus = true) {
+        if (dialog.open) dialog.close();
+        q('aaConsultaDatos').replaceChildren();
+        selected = null;
+        root.querySelectorAll('[data-consulta-detalle]').forEach(button => {
+            button.setAttribute('aria-expanded', 'false');
+            if (restoreFocus && !button.closest('[hidden]') && button.dataset.consultaDetalle === lastDetailId) {
+                button.focus({ preventScroll: true });
+            }
+        });
+        lastDetailId = null;
+    }
+
+    function refresh() {
+        const listMode = calendar.hidden;
+        const results = filteredReservations();
+        const title = q('aaConsultaTablaTitulo');
+        title.querySelector('span').textContent = listMode
+            ? tr('Listado de reservaciones', 'Reservation list')
+            : tr('Calendario de reservaciones', 'Reservation calendar');
+        title.querySelector('i').className = listMode ? 'fa-solid fa-clipboard-list' : 'fa-regular fa-calendar';
+        if (listMode) renderTable(results);
+        else renderCalendar(results);
+        updateCount(results);
+        if (selected) renderDetail();
+    }
+
+    form.addEventListener('submit', event => {
+        event.preventDefault(); // Consulta ficticia, sin envío al servidor.
+        refresh();
+    });
+
+    accountInput.addEventListener('input', refresh);
+
+    function syncPeriod() {
+        const hints = {
+            dia: tr('Día seleccionado', 'Selected day'),
+            semana: tr('Semana de la fecha seleccionada', 'Week of the selected date'),
+            mes: tr('Mes de la fecha seleccionada', 'Month of the selected date')
+        };
+        q('aaPeriodoAyuda').textContent = hints[period] || '';
+        dateFilter.dataset.periodLabel = periodLabel();
+        const label = q('aaConsultaFecha-calendar-value');
+        if (label) label.textContent = dateFilter.dataset.periodLabel;
+        form.querySelectorAll('[data-periodo]').forEach(button =>
+            button.setAttribute('aria-pressed', String(button.dataset.periodo === period))
+        );
+    }
+
+    function setPeriod(unit, value) {
+        period = unit;
+        dateFilter.value = value;
+        syncPeriod();
+        refresh();
+    }
+
+    form.querySelectorAll('[data-periodo]').forEach(button => {
+        button.addEventListener('click', () => setPeriod(button.dataset.periodo, dateFilter.value || demoDate(0)));
+    });
+    dateFilter.addEventListener('change', () =>
+        setPeriod(dateFilter.value ? period || 'dia' : '', dateFilter.value)
+    );
+
+    function choose(button) {
+        button.closest('fieldset').querySelectorAll('button').forEach(option =>
+            option.setAttribute('aria-pressed', String(option === button))
+        );
+    }
+    root.querySelectorAll('[data-tipo], #aaConsultaVistas [data-vista]').forEach(button => {
+        button.addEventListener('click', () => {
+            choose(button);
+            if (button.dataset.vista) {
+                calendar.hidden = button.dataset.vista === 'lista';
+                q('aaConsultaLista').hidden = !calendar.hidden;
+                if (calendar.hidden) days.replaceChildren();
+                else body.replaceChildren();
+            }
+            refresh();
+        });
+    });
+    form.addEventListener('reset', () => queueMicrotask(() => {
+        choose(form.querySelector('[data-tipo=""]'));
+        setPeriod('', '');
+    }));
+
+    root.addEventListener('click', event => {
+        const button = event.target.closest('[data-consulta-detalle]');
+        if (button) showDetail(button.dataset.consultaDetalle);
+    });
+
+    q('aaConsultaCerrar').addEventListener('click', () => dialog.close());
+    q('aaConsultaEliminar').addEventListener('click', () => {
+        if (!dialog.open || selected?.status !== 'agendada') return;
+        const r = selected;
+        q('aaEliminarResumen').textContent = [
+            localized(typeLabels[r.type]), r.name, formatDate(r.date), r.start + ' – ' + r.end
+        ].join(' · ');
+        confirmation.showModal();
+    });
+    q('aaEliminarCancelar').addEventListener('click', () => confirmation.close());
+    dismiss.addEventListener('click', () => { success.hidden = true; });
+
+    // Demostración local: solo se modifica el arreglo ficticio de esta página.
+    q('aaEliminarConfirmar').addEventListener('click', () => {
+        if (!confirmation.open || !dialog.open || selected?.status !== 'agendada') return;
+        const index = demoReservations.indexOf(selected);
+        if (index === -1) return;
+        demoReservations.splice(index, 1);
+        confirmation.close();
+        closeDetail(false);
+        refresh();
+        q('aaConsultaTablaTitulo').focus({ preventScroll: true });
+        clearTimeout(toastTimer);
+        success.hidden = false;
+        toastTimer = setTimeout(() => { success.hidden = true; }, 4500);
+    });
+    // El botón y Escape comparten la limpieza y el retorno al listado.
+    dialog.addEventListener('close', () => {
+        if (!dialog.open && selected) closeDetail();
+    });
+
+    // Mantiene el idioma del módulo; no modifica sus controles ni su lógica.
+    function updateLanguage() {
+        dismiss.setAttribute('aria-label', tr('Cerrar aviso', 'Dismiss notification'));
+        syncPeriod();
+        accountInput.placeholder = tr('Número de cuenta', 'Account number');
+        form.setAttribute('aria-label', tr('Filtros de reservaciones', 'Reservation filters'));
+        refresh();
+    }
+
+    const languageButtons = document.querySelectorAll('[data-aa-lang]');
+    const languageObserver = new MutationObserver(updateLanguage);
+    languageButtons.forEach(button =>
+        languageObserver.observe(button, {
+            attributes: true, attributeFilter: ['aria-pressed']
+        })
+    );
+
+    updateLanguage();
+})();
+</script>
