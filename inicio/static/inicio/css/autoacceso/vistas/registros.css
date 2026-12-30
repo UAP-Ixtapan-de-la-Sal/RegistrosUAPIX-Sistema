@@ -127,6 +127,21 @@
     border-radius: 50%;
     font-size: 30px;
 }
+#aaRegistros .aa-kiosco-tarjeta-icono {
+    box-shadow: 0 5px 12px rgba(62, 80, 64, .22);
+    transition: transform .32s cubic-bezier(.2, .8, .2, 1), box-shadow .32s ease;
+}
+#aaRegistros .aa-kiosco-tarjeta-salida .aa-kiosco-tarjeta-icono {
+    box-shadow: 0 5px 12px rgba(142, 106, 44, .2);
+}
+#aaRegistros .aa-kiosco-tarjeta:hover .aa-kiosco-tarjeta-icono,
+#aaRegistros .aa-kiosco-tarjeta:focus-visible .aa-kiosco-tarjeta-icono {
+    transform: translateY(-3px) rotate(-7deg) scale(1.08);
+    box-shadow: 0 9px 18px rgba(62, 80, 64, .25);
+}
+#aaRegistros .aa-kiosco-tarjeta:active .aa-kiosco-tarjeta-icono {
+    transform: scale(.94);
+}
 .autoacceso-body .aa-kiosco-tarjeta-titulo {
     display: block;
     margin-bottom: 14px;
@@ -442,6 +457,7 @@
     }
 }
 @media (prefers-reduced-motion: reduce) {
+#aaRegistros .aa-kiosco-tarjeta-icono,
 .autoacceso-body .aa-kiosco-tarjeta,
 .autoacceso-body .aa-herramienta,
 .autoacceso-body .aa-kiosk,
@@ -481,11 +497,220 @@
     background: #F8FAF8;
     border-top: 1px solid #DCE4DC;
 }
+/* Solo la portada con las opciones en paralelo. */
+@media (min-width: 701px) {
+    .autoacceso-body .main-container:has(#aaRegistros:not(.aa-oculto)) {
+        padding-block: clamp(8px, 7dvh - 48px, 25px);
+    }
+    .autoacceso-body #aaRegistros {
+        padding-block: clamp(0px, 8dvh - 72px, 15px);
+    }
+    .autoacceso-body #aaRegistros .aa-kiosco-contenido {
+        padding-block: clamp(12px, 10dvh - 68px, 40px);
+    }
+    .autoacceso-body #aaRegistros .aa-kiosco-bienvenida {
+        margin-bottom: clamp(12px, 7dvh - 44px, 30px);
+    }
+    .autoacceso-body #aaRegistros .aa-kiosco-distintivo,
+    .autoacceso-body #aaRegistros .aa-kiosco-bienvenida h1 {
+        margin-bottom: clamp(5px, 3dvh - 19px, 10px);
+    }
+    .autoacceso-body #aaRegistros .aa-kiosco-tarjeta {
+        min-height: clamp(205px, 36dvh - 48px, 295px);
+        padding-block: clamp(14px, 8dvh - 52px, 30px);
+    }
+    .autoacceso-body #aaRegistros .aa-kiosco-tarjeta-icono {
+        margin-bottom: clamp(12px, 6dvh - 32px, 24px);
+    }
+    .autoacceso-body #aaRegistros .aa-kiosco-tarjeta-accion {
+        margin-top: clamp(12px, 5dvh - 25px, 22px);
+    }
+    .autoacceso-body #aaRegistros .aa-kiosco-ayuda {
+        margin-top: clamp(10px, 7dvh - 46px, 24px);
+    }
+}
 @media (max-width: 700px) {
 .autoacceso-body #aaRegistros .aa-kiosco-contenido {
         padding: 25px 18px;
     }
 }
+/* El selector sigue el ancho de cada pantalla del kiosco. */
+.autoacceso-body .aa-page:has(#aaRegistros:not(.aa-oculto)) .aa-idioma-barra,
+.autoacceso-body .aa-page:has(#aaTipoEntrada:not(.aa-oculto)) .aa-idioma-barra {
+    max-width: 1150px;
+    margin-inline: auto;
+}
+.autoacceso-body.aa-vista-clase .aa-idioma-barra {
+    max-width: 1180px;
+    margin-inline: auto;
+}
+
+/* Selección de entrada, independiente de los formularios. */
+#aaTipoEntrada {
+    --aa-tipo-margen: clamp(16px, 4vw, 56px);
+    box-sizing: border-box;
+    max-width: 1150px;
+    margin: 0 auto;
+    padding-bottom: clamp(18px, 12dvh - 72px, 70px);
+    background: white;
+    border: 1px solid var(--aa-border);
+    border-radius: 20px;
+    box-shadow: 0 15px 40px #3840331f;
+    text-align: center;
+    color: #3e5040;
+}
+#aaTipoEntrada .aa-kiosco-header {
+    padding: 14px clamp(12px, 2vw, 24px);
+    border-radius: 19px 19px 0 0;
+    border-bottom: 3px solid var(--aa-gold);
+    gap: 8px;
+    flex-wrap: wrap;
+}
+#aaTipoEntrada .aa-kiosco-identidad-icono {
+    width: 38px;
+    height: 38px;
+}
+.aa-tipo-intro {
+    position: relative;
+    margin: clamp(16px, 8dvh - 40px, 48px) var(--aa-tipo-margen) clamp(20px, 10dvh - 48px, 54px);
+}
+.aa-tipo-distintivo {
+    display: block;
+    color: var(--aa-gold);
+    font-size: .9rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+}
+#aaTipoEntrada h2 {
+    margin: 8px 0;
+    font-size: clamp(1.45rem, 2.3vw, 1.75rem);
+}
+.aa-tipo-intro p, .aa-tipo-indicacion {
+    margin: 0;
+    color: #4b5563;
+}
+.aa-tipo-panel {
+    margin-inline: var(--aa-tipo-margen);
+    padding: clamp(14px, 6dvh - 29px, 30px);
+    border: 1px solid var(--aa-border);
+    border-radius: 18px;
+}
+#aaTipoEntrada .aa-tipo-indicacion {
+    margin-top: 14px;
+    font-size: .9rem;
+}
+.aa-tipo-opciones {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin: auto;
+}
+.aa-entrada-opcion {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    justify-items: center;
+    align-content: space-evenly;
+    gap: 2px;
+    min-height: 145px;
+    padding: 2px 16px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--color-green-hover, #3e5040);
+    font: inherit;
+    cursor: pointer;
+}
+/* Solo se eleva el fondo. El contenido y el área de pulsación permanecen fijos. */
+.aa-entrada-opcion::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    pointer-events: none;
+    border: 1px solid rgba(82, 104, 85, .16);
+    border-radius: inherit;
+    background: white;
+    transition: transform .28s cubic-bezier(.2, .8, .2, 1), box-shadow .28s ease;
+}
+.aa-entrada-opcion:is(:hover, :focus-visible)::before {
+    transform: translateY(-6px) scale(1.015);
+    box-shadow: 0 18px 30px rgba(62, 80, 64, .18);
+}
+.aa-entrada-opcion:active::before {
+    transform: translateY(-1px) scale(.99);
+    box-shadow: 0 6px 12px rgba(62, 80, 64, .14);
+}
+.aa-entrada-opcion .aa-tipo-icono {
+    display: grid;
+    place-items: center;
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    background: rgba(202, 158, 82, .16);
+    color: #846328;
+    font-size: 42px;
+}
+.aa-entrada-opcion .fa-chalkboard-user { font-size: calc(42px * 4 / 5); }
+.aa-entrada-opcion strong { font-size: 1rem; }
+.aa-entrada-opcion span { font-size: .8rem; color: var(--muted, #4b5563); }
+@media (prefers-reduced-motion: reduce) {
+    .aa-entrada-opcion::before,
+    .aa-entrada-opcion:is(:hover, :focus-visible, :active)::before {
+        transition: none;
+        transform: none;
+    }
+}
+.aa-tipo-volver {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    border: 1px solid var(--aa-border);
+    border-radius: 999px;
+    background: white;
+    color: var(--aa-dark);
+    box-shadow: 0 3px 8px #3e504012;
+    font: 700 .85rem "DM Sans", sans-serif;
+}
+.aa-tipo-volver { cursor: pointer; margin-bottom: 16px; padding-left: 8px; }
+.aa-tipo-volver i {
+    display: grid;
+    place-items: center;
+    width: 27px;
+    height: 27px;
+    border-radius: 50%;
+    background: var(--aa-gold);
+}
+.aa-tipo-volver i { background: #edf0ed; }
+.aa-tipo-volver:hover { border-color: var(--aa-green); background: #f5f8f3; }
+.aa-tipo-volver:focus-visible, .aa-entrada-opcion:focus-visible {
+    outline: 3px solid var(--aa-gold);
+    outline-offset: 3px;
+}
+.aa-tipo-intro .aa-tipo-volver {
+    display: flex;
+    margin-right: auto;
+}
+@media (min-width: 960px) {
+    .aa-tipo-intro { padding: clamp(6px, 5dvh - 30px, 22px) 195px 0; }
+    .aa-tipo-intro .aa-tipo-volver { position: absolute; top: 0; left: 0; }
+}
+@media (max-width: 700px) {
+    .aa-tipo-opciones { grid-template-columns: 1fr; }
+    .aa-entrada-opcion { min-height: 115px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .autoacceso-body .aa-kiosco-tarjeta:active {
+        transform: translateY(-1px) scale(.99);
+        box-shadow: 0 6px 12px rgba(62, 80, 64, .14);
+    }
+    .autoacceso-body :is(#aaEntrada, #aaClase, #aaSalida)
+    :is(.sala-form-submit, .aa-cuenta-buscar, .aa-salida-primary):enabled:active {
+        transform: scale(.98);
+    }
+}
+
 .autoacceso-body #aaEntrada .aa-contenedor-formulario,
 .autoacceso-body #aaClase .aa-contenedor-formulario {
     width: 100%;
@@ -888,18 +1113,10 @@
 @media (max-width:460px) {
 #aaEntrada .checkgrid {grid-template-columns:1fr}
 }
-#aaEntrada .type-switch {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 20px}
-#aaEntrada .type-card {font:inherit;background:#fff;color:#526855;border:1px solid #d7dfd7;border-radius:12px;padding:16px;display:flex;align-items:flex-start;gap:7px;flex-direction:column;cursor:pointer}
-#aaEntrada .type-card.chosen {background:#eef3ed;border:2px solid #526855;padding:15px}
-#aaEntrada .type-card .icon {font-size:1.4rem}
-#aaEntrada .type-card small {color:#657364}
 #aaEntrada .sala-form-control[readonly] {background:#edf0ed}
 #aaEntrada .sala-registration-form h3 {margin:10px 0 15px;color:#3e5040}
 #aaEntrada .sala-form-panel {width:100%}
 #aaEntrada .sala-form-actions {flex-wrap:wrap}
-@media (max-width:550px) {
-#aaEntrada .type-switch {grid-template-columns:1fr}
-}
 #aaEntrada .aa-cuenta-busqueda {
     display: flex;
     align-items: stretch;
@@ -1184,18 +1401,10 @@
 @media (max-width:460px) {
 #aaClase .checkgrid {grid-template-columns:1fr}
 }
-#aaClase .type-switch {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 20px}
-#aaClase .type-card {font:inherit;background:#fff;color:#526855;border:1px solid #d7dfd7;border-radius:12px;padding:16px;display:flex;align-items:flex-start;gap:7px;flex-direction:column;cursor:pointer}
-#aaClase .type-card.chosen {background:#eef3ed;border:2px solid #526855;padding:15px}
-#aaClase .type-card .icon {font-size:1.4rem}
-#aaClase .type-card small {color:#657364}
 #aaClase .sala-form-control[readonly] {background:#edf0ed}
 #aaClase .sala-registration-form h3 {margin:10px 0 15px;color:#3e5040}
 #aaClase .sala-form-panel {width:100%}
 #aaClase .sala-form-actions {flex-wrap:wrap}
-@media (max-width:550px) {
-#aaClase .type-switch {grid-template-columns:1fr}
-}
 #aaClase .aa-cuenta-busqueda {
     display: flex;
     align-items: stretch;
@@ -1366,6 +1575,7 @@
     outline: 3px solid #ca9e52;
     outline-offset: 3px;
 }
+.autoacceso-body #aaTipoEntrada .aa-kiosco-salir,
 .autoacceso-body #aaRegistros .aa-kiosco-salir,
 .autoacceso-body #aaEntrada .aa-formulario-institucional-salir,
 .autoacceso-body #aaClase .aa-formulario-institucional-salir {
@@ -1383,6 +1593,7 @@
     cursor: pointer;
     transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
+.autoacceso-body #aaTipoEntrada .aa-kiosco-salir:hover,
 .autoacceso-body #aaRegistros .aa-kiosco-salir:hover,
 .autoacceso-body #aaEntrada .aa-formulario-institucional-salir:hover,
 .autoacceso-body #aaClase .aa-formulario-institucional-salir:hover {
@@ -1391,6 +1602,7 @@
     background: #f0e2c3;
     box-shadow: 0 5px 14px rgba(20, 35, 23, 0.18);
 }
+.autoacceso-body #aaTipoEntrada .aa-kiosco-salir,
 .autoacceso-body #aaClase .aa-formulario-institucional-salir { width:auto; height:auto; }
 .autoacceso-body #aaEntrada .aa-formulario-institucional-salir,
 .autoacceso-body #aaRegistros .aa-kiosco-salir { height:auto; }
@@ -2141,6 +2353,12 @@ body.autoacceso-body #aaSalida .aa-salida-busqueda button{width:100%;}
 .autoacceso-body #aaClase .aa-modalidades button i {
     color: #526855;
     font-size: .95em;
+}
+#aaClase .aa-modalidades button[aria-pressed="false"] > i::before {
+    content: "\f111"; /* Font Awesome: círculo vacío */
+}
+#aaClase .aa-modalidades button[aria-pressed="true"] > i::before {
+    content: "\f192"; /* Font Awesome: círculo con punto */
 }
 .autoacceso-body #aaClase .aa-modalidades button:focus-visible {
     outline: 2px solid #526855;

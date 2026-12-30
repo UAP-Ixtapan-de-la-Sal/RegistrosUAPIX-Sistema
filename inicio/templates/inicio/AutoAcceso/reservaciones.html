@@ -38,14 +38,9 @@
                     </button>
                 </div>
             </div>
-            <!-- Subpantallas provisionales: desarrollar cada formulario después de su aprobación. -->
             {% include 'inicio/AutoAcceso/agendar_visita.html' %}
             {% include 'inicio/AutoAcceso/agendar_clase.html' %}
-            <section class="aa-res-pendiente" data-res-panel="consulta" hidden>
-                <h2 tabindex="-1"><span data-res-es="Consultar reservaciones" data-res-en="View reservations">Consultar reservaciones</span></h2>
-                <p><span data-res-es="Este apartado está pendiente de desarrollo." data-res-en="This section is pending development.">Este apartado está pendiente de desarrollo.</span></p>
-
-            </section>
+            {% include 'inicio/AutoAcceso/consultar_reservaciones.html' %}
         </div>
     </div>
 </div>

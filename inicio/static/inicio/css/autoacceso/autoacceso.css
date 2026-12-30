@@ -286,4 +286,70 @@ body.autoacceso-body.aa-vista-salida .aa-idioma-barra { width:100%; max-width:60
     display: none !important;
 }
 
+/* Selección de entrada y reservaciones: misma respuesta visual que Sala de Cómputo. */
+.autoacceso-body :is(#aaTipoEntrada, #aaReservaciones)
+:is(.aa-tipo-tarjeta, .aa-res-tarjeta):is(:hover, :focus-visible) {
+    border-color: rgba(202, 158, 82, .72);
+    box-shadow: 0 22px 44px rgba(62, 80, 64, .16);
+}
+.autoacceso-body :is(#aaTipoEntrada, #aaReservaciones)
+:is(.aa-tipo-tarjeta, .aa-res-tarjeta):is(:hover, :focus-visible)
+:is(.aa-tipo-accion, .aa-res-seleccionar) {
+    background: var(--aa-green);
+    border-color: var(--aa-green);
+    color: white;
+    box-shadow: 0 8px 16px rgba(62, 80, 64, .17);
+}
+.autoacceso-body :is(#aaTipoEntrada, #aaReservaciones)
+:is(.aa-tipo-tarjeta, .aa-res-tarjeta):is(:hover, :focus-visible)
+:is(.aa-tipo-accion, .aa-res-seleccionar) i {
+    background: white;
+    color: var(--aa-green);
+}
+.autoacceso-body :is(.aa-tipo-volver, .aa-res-regresar):is(:hover, :focus-visible) {
+    box-shadow: 0 6px 14px rgba(62, 80, 64, .14);
+}
+.autoacceso-body .aa-tipo-volver:is(:hover, :focus-visible) i {
+    background: var(--aa-green);
+    color: white;
+}
+.autoacceso-body :is(.aa-idioma, .aa-modalidades, .aa-agenda-tabs)
+button:enabled:not([aria-pressed="true"]):hover {
+    box-shadow: inset 0 0 0 2px var(--aa-green);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .autoacceso-body :is(.aa-tipo-tarjeta, .aa-tipo-icono, .aa-res-icono,
+        .aa-kiosco-tarjeta-icono, .aa-tipo-accion, .aa-res-seleccionar,
+        .aa-tipo-volver, .aa-res-regresar, .av-primary),
+    .autoacceso-body :is(.aa-tipo-accion, .aa-res-seleccionar, .aa-tipo-volver) i {
+        transition: transform .25s, box-shadow .25s, border-color .25s,
+                    background-color .25s, color .25s;
+    }
+    .autoacceso-body :is(.aa-tipo-tarjeta, .aa-res-tarjeta):hover {
+        transform: translateY(-8px);
+    }
+    .autoacceso-body :is(.aa-tipo-tarjeta, .aa-res-tarjeta, .aa-kiosco-tarjeta):hover
+    :is(.aa-tipo-icono, .aa-res-icono, .aa-kiosco-tarjeta-icono) {
+        transform: translateY(-3px) rotate(-7deg) scale(1.08);
+    }
+    .autoacceso-body :is(.aa-tipo-tarjeta, .aa-res-tarjeta):is(:hover, :focus-visible)
+    :is(.aa-tipo-accion, .aa-res-seleccionar),
+    .autoacceso-body :is(.aa-tipo-volver, .aa-res-regresar, .av-primary):enabled:hover {
+        transform: translateY(-2px);
+    }
+    .autoacceso-body :is(.aa-tipo-tarjeta, .aa-res-tarjeta):is(:hover, :focus-visible)
+    :is(.aa-tipo-accion, .aa-res-seleccionar) i {
+        transform: translateX(3px);
+    }
+    .autoacceso-body .aa-tipo-volver:hover i { transform: translateX(-2px); }
+    .autoacceso-body :is(.aa-tipo-tarjeta, .aa-res-tarjeta):active {
+        transform: translateY(-3px) scale(.99);
+    }
+    .autoacceso-body :is(.aa-tipo-tarjeta, .aa-res-tarjeta):active
+    :is(.aa-tipo-accion, .aa-res-seleccionar) { transform: scale(.96); }
+    .autoacceso-body :is(.aa-tipo-volver, .aa-res-regresar, .av-primary):enabled:active {
+        transform: scale(.98);
+    }
+}
+
 /* FIN | ESTILOS COMUNES DE AUTOACCESO */
