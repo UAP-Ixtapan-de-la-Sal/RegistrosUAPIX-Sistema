@@ -128,24 +128,26 @@
             background: var(--color-light-gray);
         }
 
-        .history-close {
-            width: 38px;
-            height: 38px;
-
-            display: grid;
-            place-items: center;
+        .history-back {
+            min-height: 38px;
+            padding: 6px 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
 
             border: 1px solid var(--border-main);
             border-radius: 9px;
 
             background: white;
             color: var(--color-green);
+            font: inherit;
+            font-weight: 700;
 
             cursor: pointer;
             transition: .2s ease;
         }
 
-        .history-close:hover {
+        .history-back:is(:hover, :focus-visible) {
             background: var(--color-green);
             color: white;
         }
@@ -657,9 +659,9 @@
                     <i class="fa-solid fa-bars"></i>
                 </button>
 
-                <button type="button" class="history-close"
-                        aria-label="Cerrar">
-                    <i class="fa-solid fa-xmark"></i>
+                <button type="button" class="history-back" onclick="aaMostrar('dashboard')">
+                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                    Volver al panel
                 </button>
 
             </header>

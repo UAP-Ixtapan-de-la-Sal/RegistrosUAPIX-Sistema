@@ -1,21 +1,187 @@
 
 <div class="ar-shell">
   <header class="ar-header">
-    <div class="ar-title"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i><div><strong>Reporte de Observaciones</strong><small>Incidencias y reportes · Autoacceso UAPIX</small></div></div>
-    <button type="button" class="ar-back" onclick="aaMostrar('dashboard')" aria-label="Volver al panel principal"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver</button>
+    <div class="ar-title">
+      <p class="ar-eyebrow">Registro de observaciones</p>
+      <h1>Bitácora de fallas</h1>
+      <p class="ar-intro">Registra las fallas detectadas en las computadoras de Autoacceso.</p>
+    </div>
+    <button type="button" class="ar-back" onclick="aaMostrar('dashboard')" aria-label="Volver al panel principal"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver al panel</button>
   </header>
-  <div class="ar-body">
-    <p class="ar-intro">Registra las observaciones detectadas durante el uso de las instalaciones.</p>
-    <form id="arFormulario" novalidate>
-      <div class="ar-grid">
-        <div class="ar-field"><label for="arCuenta">Número de cuenta</label><div class="ar-search"><input id="arCuenta" name="numero_cuenta" class="ar-input" type="text" inputmode="numeric" autocomplete="off" placeholder="Ingresa el número de cuenta" required><button class="ar-search-btn" id="arBuscar" type="button" aria-label="Buscar número de cuenta"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button></div></div>
-        <div class="ar-field"><label for="arMotivo">Motivo de uso</label><select id="arMotivo" name="motivo_uso" class="ar-select" required><option value="">Selecciona un motivo</option><option value="clase">Clase</option><option value="visita">Visita (uso de PC)</option><option value="conversacion">Conversación (sala de estar)</option></select></div>
+  <div class="ar-layout">
+    <aside class="ar-sidebar" aria-labelledby="arSidebarTitle">
+      <h2 id="arSidebarTitle">Bitácora</h2>
+      <div class="ar-menu" role="group" aria-labelledby="arSidebarTitle">
+        <label class="ar-menu-item">
+          <input id="arVistaCaptura" type="radio" name="arVistaBitacora" aria-controls="arCaptura" checked>
+          <i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> Registrar incidencia
+        </label>
+        <label class="ar-menu-item">
+          <input id="arVistaHistorial" type="radio" name="arVistaBitacora" aria-controls="arHistorialFallas">
+          <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historial de fallas
+        </label>
       </div>
-      <div class="ar-readonly"><h2 class="ar-subtitle"><i class="fa-solid fa-lock" aria-hidden="true"></i> Datos de solo lectura</h2><div class="ar-details"><div class="ar-detail"><span>Nombre</span><strong id="arNombre">—</strong></div><div class="ar-detail"><span>Equipo asignado</span><strong id="arEquipo">—</strong></div><div class="ar-detail"><span>No. de cuenta</span><strong id="arCuentaLectura">—</strong></div><div class="ar-detail"><span>Hora de entrada</span><strong id="arHora">—</strong></div></div></div>
-      <div class="ar-observation"><h2 class="ar-subtitle"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Reporte de observaciones</h2><p>¿Se detectó alguna incidencia al finalizar el uso del equipo o de las instalaciones?</p><div class="ar-field"><label for="arDescripcion">Descripción detallada</label><textarea id="arDescripcion" name="descripcion" class="ar-textarea" placeholder="Describe qué ocurrió, el equipo involucrado y cualquier detalle relevante..." required maxlength="2000"></textarea></div></div>
-      <div class="ar-actions"><button type="submit" class="ar-save"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Registrar observación</button></div>
+      <details class="ar-guide">
+        <summary><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Guía de la bitácora <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+        <p><strong>Registrar incidencia.</strong> Identifica la computadora afectada y describe la falla.</p>
+        <p><strong>Historial de fallas.</strong> Consulta los reportes por fecha, equipo o texto.</p>
+      </details>
+    </aside>
+    <section id="arCaptura" class="ar-body" aria-label="Registrar incidencia">
+    <p class="ar-capture-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Selecciona la PC afectada, revisa su historial de uso y describe la falla.</p>
+    <form id="arFormulario" class="ar-capture-form" novalidate>
+      <details class="ar-step" open>
+        <summary><span class="ar-step-number" aria-hidden="true">1</span><span>Equipo afectado</span><small id="arResumenPc">Selecciona una PC</small></summary>
+        <div class="ar-step-body">
+          <div class="ar-field ar-computer-picker">
+            <label for="arNumeroPc">Número de PC</label>
+            <details id="arListaPc">
+              <summary class="ar-select"><span id="arSeleccionPc">Selecciona una PC</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+              <select id="arNumeroPc" class="ar-select ar-computer-options" size="5" aria-controls="arHistorialPc arDetallePc">
+              <option value="" selected hidden>Selecciona una PC</option>
+              <option value="1">Computadora 1</option>
+              <option value="2">Computadora 2</option>
+              <option value="3">Computadora 3</option>
+              <option value="4">Computadora 4</option>
+              <option value="5">Computadora 5</option>
+              <option value="6">Computadora 6</option>
+              <option value="7">Computadora 7</option>
+              <option value="8">Computadora 8</option>
+              <option value="9">Computadora 9</option>
+              <option value="10">Computadora 10</option>
+              <option value="11">Computadora 11</option>
+              <option value="12">Computadora 12</option>
+              <option value="13">Computadora 13</option>
+              <option value="14">Computadora 14</option>
+              </select>
+            </details>
+          </div>
+          <div hidden>
+            <div class="ar-grid">
+              <div class="ar-field"><label for="arCuenta">Número de cuenta</label><div class="ar-search"><input id="arCuenta" name="numero_cuenta" class="ar-input" type="text" inputmode="numeric" autocomplete="off" placeholder="Ingresa el número de cuenta" required><button class="ar-search-btn" id="arBuscar" type="button" aria-label="Buscar número de cuenta"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button></div></div>
+              <div class="ar-field"><label for="arMotivo">Motivo de uso</label><select id="arMotivo" name="motivo_uso" class="ar-select" required><option value="">Selecciona un motivo</option><option value="clase">Clase</option><option value="visita">Visita (uso de PC)</option><option value="conversacion">Conversación (sala de estar)</option></select></div>
+            </div>
+            <div class="ar-readonly"><div class="ar-details"><div class="ar-detail"><span>Nombre</span><strong id="arNombre">—</strong></div><div class="ar-detail"><span>Equipo asignado</span><strong id="arEquipo">—</strong></div><div class="ar-detail"><span>No. de cuenta</span><strong id="arCuentaLectura">—</strong></div><div class="ar-detail"><span>Hora de entrada</span><strong id="arHora">—</strong></div></div></div>
+          </div>
+        </div>
+      </details>
+      <details id="arHistorialPc" class="ar-step" hidden>
+        <summary><span class="ar-step-number" aria-hidden="true">2</span><span>Historial de uso</span><small>Consulta los registros de la PC</small></summary>
+        <div class="ar-step-body">
+          <div class="ar-usage-fields">
+            <label for="arFechaUso">Fecha</label>
+            <div class="ar-usage-date">
+              <input id="arFechaUso" class="ar-input" type="date" value="{% now 'Y-m-d' %}">
+              <button id="arAbrirCalendario" class="ar-search-btn" type="button" aria-label="Abrir calendario" aria-controls="arFechaUso" hidden><i class="fa-regular fa-calendar-days" aria-hidden="true"></i></button>
+            </div>
+            <button id="arConsultarUso" type="button" class="ar-search-btn" aria-controls="arResultadoUso"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Consultar</button>
+          </div>
+          <div id="arResultadoUso" class="ar-usage-result" hidden>
+            <p class="ar-usage-count" role="status">0 registros encontrados</p>
+            <div class="ar-table-wrap" tabindex="0" role="region" aria-label="Resultados del historial de uso">
+              <table class="ar-usage-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Hora</th>
+                    <th scope="col">Tipo</th>
+                    <th scope="col">Persona registrada</th>
+                    <th scope="col">No. de cuenta</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td colspan="5">No hay registros coincidentes. Puedes continuar sin identificar al usuario.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <button id="arContinuarReporte" type="button" class="ar-back" aria-controls="arDetallePc">Continuar sin identificar usuario</button>
+          </div>
+        </div>
+      </details>
+      <details id="arDetallePc" class="ar-step" hidden>
+        <summary><span class="ar-step-number" aria-hidden="true">3</span><span>Reporte de incidencia</span><small>Completa el reporte</small></summary>
+        <div class="ar-step-body">
+            <fieldset class="ar-computer-result">
+              <legend>Resumen del reporte</legend>
+              <span><small>PC afectada</small><strong id="arNombrePc"></strong></span>
+              <span><small>Bien patrimonial</small><strong>—</strong></span>
+              <span><small>Persona usuaria</small><span>No identificada</span></span>
+              <span><small>Número de cuenta</small><span>—</span></span>
+              <span><small>Responsable</small><span>—</span></span>
+              <span><small>Fecha y hora de uso</small><span>—</span></span>
+            </fieldset>
+            <div class="ar-fault-fields">
+            <label class="ar-field">
+              <span>¿Cuándo se detectó?</span>
+              <select class="ar-select">
+                <option value="">Selecciona</option>
+                <option>Durante el uso</option>
+                <option>Al finalizar el uso</option>
+                <option>Después del evento o visita</option>
+              </select>
+            </label>
+            <label class="ar-field" for="arDescripcion">
+              <span>Descripción</span>
+              <textarea id="arDescripcion" name="descripcion" class="ar-textarea" placeholder="Describe qué falla observó el encargado." required maxlength="2000"></textarea>
+            </label>
+            </div>
+            <div class="ar-actions"><button type="submit" class="ar-save" disabled><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> Registrar incidencia</button></div>
+        </div>
+      </details>
       <p id="arMensaje" class="ar-message" role="status" hidden></p>
     </form>
+    </section>
+    <section id="arHistorialFallas" class="ar-body ar-history" aria-labelledby="arHistoryTitle">
+      <h2 id="arHistoryTitle">Historial de fallas</h2>
+      <p class="ar-history-intro">Consulta los reportes registrados y filtra por fecha, equipo o texto.</p>
+      <section class="ar-filter-panel" aria-labelledby="arFilterTitle">
+        <header class="ar-filter-header">
+          <h3 id="arFilterTitle"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Filtros de búsqueda</h3>
+          <button type="button" class="ar-filter-clear" disabled><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Limpiar filtros</button>
+        </header>
+        <div class="ar-filters">
+          <label class="ar-field">
+            <span>Rango de fechas</span>
+            <span class="ar-range">
+              <input class="ar-input" type="text" placeholder="Selecciona un rango" disabled>
+              <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            </span>
+          </label>
+          <label class="ar-field">
+            <span>Equipo</span>
+            <select class="ar-select" disabled><option>Todos los equipos</option></select>
+          </label>
+          <label class="ar-field">
+            <span>Buscar reporte</span>
+            <input class="ar-input" type="search" placeholder="Folio, bien patrimonial o descripción" disabled>
+          </label>
+        </div>
+      </section>
+      <div class="ar-history-toolbar">
+        <button class="ar-export" type="button" disabled><i class="fa-solid fa-file-export" aria-hidden="true"></i> Exportar</button>
+        <p>0 reportes encontrados</p>
+      </div>
+      <div class="ar-table-wrap" tabindex="0" role="region" aria-labelledby="arHistoryTitle">
+        <table class="ar-history-table">
+          <thead>
+            <tr>
+              <th scope="col">Fecha y hora</th>
+              <th scope="col">Equipo afectado</th>
+              <th scope="col">Bien patrimonial</th>
+              <th scope="col">Descripción de la falla</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="4">No hay reportes que mostrar.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div id="arAccionesReporte" class="ar-report-menu" popover>
+        <button type="button" data-ar-report-action="detalle"><i class="fa-solid fa-eye" aria-hidden="true"></i> Ver detalle</button>
+        <button type="button" data-ar-report-action="editar"><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar reporte</button>
+        <button type="button" data-ar-report-action="eliminar"><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Eliminar reporte</button>
+      </div>
+    </section>
   </div>
 </div>
 <div id="arModal" class="ar-modal" hidden>
@@ -27,6 +193,56 @@
     const raiz = document.getElementById('aaReportes');
     if (!raiz || raiz.dataset.arIniciado === '1') return;
     raiz.dataset.arIniciado = '1';
+    const numeroPc = raiz.querySelector('#arNumeroPc');
+    const listaPc = raiz.querySelector('#arListaPc');
+    const seleccionPc = raiz.querySelector('#arSeleccionPc');
+    const resumenPc = raiz.querySelector('#arResumenPc');
+    const historialPc = raiz.querySelector('#arHistorialPc');
+    const resultadoUso = raiz.querySelector('#arResultadoUso');
+    const detallePc = raiz.querySelector('#arDetallePc');
+    const nombrePc = raiz.querySelector('#arNombrePc');
+    function actualizarVistaPc() {
+      historialPc.hidden = !numeroPc.value;
+      resultadoUso.hidden = true;
+      detallePc.hidden = true;
+      detallePc.open = false;
+      nombrePc.textContent = numeroPc.value ? 'PC ' + numeroPc.value : '';
+      seleccionPc.textContent = numeroPc.selectedOptions[0]?.textContent || 'Selecciona una PC';
+      resumenPc.textContent = seleccionPc.textContent;
+    }
+    function cerrarListaPc() {
+      listaPc.open = false;
+      seleccionPc.parentElement.focus();
+      if (numeroPc.value) historialPc.open = true;
+    }
+    numeroPc.addEventListener('change', actualizarVistaPc);
+    numeroPc.addEventListener('click', (evento) => {
+      if (evento.target.matches('option') && numeroPc.value) cerrarListaPc();
+    });
+    listaPc.addEventListener('keydown', (evento) => {
+      if (listaPc.open && (evento.key === 'Escape' || (evento.key === 'Enter' && evento.target === numeroPc))) {
+        evento.preventDefault();
+        cerrarListaPc();
+      }
+    });
+    actualizarVistaPc();
+    const fechaUso = raiz.querySelector('#arFechaUso');
+    const abrirCalendario = raiz.querySelector('#arAbrirCalendario');
+    if (typeof fechaUso.showPicker === 'function') {
+      abrirCalendario.hidden = false;
+      abrirCalendario.addEventListener('click', () => {
+        fechaUso.focus();
+        fechaUso.showPicker();
+      });
+    }
+    raiz.querySelector('#arConsultarUso').addEventListener('click', () => {
+      resultadoUso.hidden = false;
+    });
+    raiz.querySelector('#arContinuarReporte').addEventListener('click', () => {
+      detallePc.hidden = false;
+      detallePc.open = true;
+      detallePc.querySelector('summary').focus();
+    });
     const formulario = raiz.querySelector('#arFormulario');
     const cuenta = raiz.querySelector('#arCuenta');
     const motivo = raiz.querySelector('#arMotivo');
