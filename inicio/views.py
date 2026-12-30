@@ -2512,6 +2512,8 @@ def autoacceso_view(request):
         'inicio/AutoAcceso/autoacceso.html',
         {
             'equipos_autoacceso': equipos_disponibles,
+            'equipos_bitacora': _ordenar_equipos_por_numero(equipos_autoacceso),
+            'fecha_hoy': timezone.localdate().isoformat(),
             'carreras': Carrera.objects.order_by('nombre_carrera'),
             'materias': Materia.objects.select_related('carrera').order_by('nombre_materia'),
             'grupos': Grupo.objects.order_by(

@@ -6,7 +6,7 @@
 /* ===== 02 | KIOSCO Y COMPONENTES GENERALES (PROTEGIDOS) ===== */
 .autoacceso-body .aa-kiosco {
     width: 100%;
-    max-width: 1150px;
+    max-width: 100%;
     margin: 15px auto 35px;
     border: 1px solid #dce4dc;
     border-radius: 22px;
@@ -93,7 +93,7 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 26px;
-    max-width: 950px;
+    max-width: 100%;
     margin: 0 auto;
 }
 .autoacceso-body .aa-kiosco-tarjeta {
@@ -461,7 +461,7 @@
 }
 .autoacceso-body #aaRegistros .aa-kiosco {
     width: 100%;
-    max-width: 1150px;
+    max-width: 100%;
     margin: 0 auto;
     background: #FFFFFF;
     border: 1px solid #DCE4DC;
@@ -489,7 +489,7 @@
 .autoacceso-body #aaEntrada .aa-contenedor-formulario,
 .autoacceso-body #aaClase .aa-contenedor-formulario {
     width: 100%;
-    max-width: 1180px;
+    max-width: 100%;
     margin: 15px auto 35px;
 }
 .autoacceso-body .aa-clase-horario {
@@ -736,7 +736,7 @@
   --muted: #4b5563;
 }
 #aaEntrada .sala-form-panel {
-    max-width: 960px;
+    max-width: 100%;
     margin: 0 auto;
     padding: clamp(18px, 3vw, 34px);
     border: 1px solid rgba(82, 104, 85, 0.16);
@@ -871,7 +871,7 @@
 #aaEntrada .secondary {border-color:#c8d3c9;background:white}
 #aaEntrada .full {grid-column:1/-1}
 #aaEntrada .hint {font-size:.83rem;color:#617064;margin:4px 0}
-#aaEntrada .sala-form-panel {max-width:1050px}
+#aaEntrada .sala-form-panel {max-width:100%}
 #aaEntrada .sala-form-heading {justify-content:flex-start}
 #aaEntrada .sala-form-actions {gap:10px}
 #aaEntrada .sala-form-control:disabled {background:#edf0ed}
@@ -1032,7 +1032,7 @@
   --muted: #4b5563;
 }
 #aaClase .sala-form-panel {
-    max-width: 960px;
+    max-width: 100%;
     margin: 0 auto;
     padding: clamp(18px, 3vw, 34px);
     border: 1px solid rgba(82, 104, 85, 0.16);
@@ -1167,7 +1167,7 @@
 #aaClase .secondary {border-color:#c8d3c9;background:white}
 #aaClase .full {grid-column:1/-1}
 #aaClase .hint {font-size:.83rem;color:#617064;margin:4px 0}
-#aaClase .sala-form-panel {max-width:1050px}
+#aaClase .sala-form-panel {max-width:100%}
 #aaClase .sala-form-heading {justify-content:flex-start}
 #aaClase .sala-form-actions {gap:10px}
 #aaClase .sala-form-control:disabled {background:#edf0ed}
@@ -1680,7 +1680,7 @@
    REGISTRO DE SALIDA | Hora automática y confirmación
    ========================================================== */
 #aaSalida [hidden] { display:none !important; }
-#aaSalida .aa-salida-panel { max-width:1050px; width:100%; box-sizing:border-box; margin:0 auto; padding:clamp(18px,3vw,34px); border:1px solid rgba(82,104,85,.16); border-radius:20px; background:linear-gradient(145deg,#fff,#fcfcf9); box-shadow:0 12px 34px rgba(62,80,64,.09); color:#384033; font-family:'DM Sans',sans-serif; }
+#aaSalida .aa-salida-panel { max-width:100%; width:100%; box-sizing:border-box; margin:0 auto; padding:clamp(18px,3vw,34px); border:1px solid rgba(82,104,85,.16); border-radius:20px; background:linear-gradient(145deg,#fff,#fcfcf9); box-shadow:0 12px 34px rgba(62,80,64,.09); color:#384033; font-family:'DM Sans',sans-serif; }
 #aaSalida .aa-salida-heading { display:flex; align-items:center; gap:17px; padding-bottom:26px; margin-bottom:24px; border-bottom:1px solid rgba(82,104,85,.13); }
 #aaSalida .aa-salida-heading h2 { margin:0; color:#3e5040; font-size:clamp(1.45rem,2.3vw,1.9rem); }
 #aaSalida .aa-salida-heading p { margin:5px 0 0; color:#4b5563; line-height:1.5; }
@@ -1717,7 +1717,7 @@
 
 /* Adaptación directa de salacomputo(2).css: controles y acciones de los tres registros. */
 #aaSalida .aa-salida-panel {
-max-width: 960px;
+max-width: 100%;
     margin: 0 auto;
     padding: clamp(18px, 3vw, 34px);
     border: 1px solid rgba(82, 104, 85, 0.16);
@@ -1865,7 +1865,7 @@ width:auto;height:auto;flex-shrink:0;white-space:nowrap;
     box-shadow: 0 10px 28px rgba(62, 80, 64, 0.08);
     scroll-margin-top: 20px;
 
-max-width:960px;margin:0 auto;box-shadow:none;
+max-width:100%;margin:0 auto;box-shadow:none;
 }
 #aaSalida .aa-salida-heading {
     margin-bottom: 20px;
@@ -1896,7 +1896,7 @@ justify-content:center;align-items:center;text-align:center;padding-bottom:0;bor
     align-items: end;
     gap: 12px;
 
-display:block;max-width:600px;margin:26px auto 0;
+display:block;max-width:100%;margin:26px auto 0;
 }
 #aaSalida .aa-salida-busqueda {
     display: flex;
@@ -1981,7 +1981,7 @@ body.autoacceso-body .aa-clave-fila input{width:100%;min-height:42px;padding:8px
 body.autoacceso-body .aa-clave-fila button{width:40px;height:40px;border-radius:50%;border:1px solid #c5d1c4;background:#e2ebdf;color:#3e5040;cursor:pointer;}
 body.autoacceso-body #aaSalidaKioscoModal .app-confirm-actions button{flex:1 1 auto;}
 /* Salida compacta: decisión de distribución exclusiva de esta vista. */
-body.autoacceso-body #aaSalidaVista{max-width:600px;width:100%;margin-inline:auto;}
+body.autoacceso-body #aaSalidaVista{max-width:max(600px, 45%);width:100%;margin-inline:auto;}
 body.autoacceso-body #aaSalida .aa-salida-heading{flex-direction:column;align-items:center;text-align:center;}
 body.autoacceso-body #aaSalida .aa-salida-busqueda{flex-direction:column;}
 body.autoacceso-body #aaSalida .aa-salida-busqueda button{width:100%;}
