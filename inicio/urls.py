@@ -1,6 +1,6 @@
 from django.urls import path
 from django.views.generic import RedirectView
-from . import views, views_listas
+from . import views, views_listas, bitacora_autoacceso
 
 urlpatterns = [
     # Redirige el favicon directamente a la ruta estática compilada
@@ -67,6 +67,10 @@ urlpatterns = [
     # MÓDULO AUTOACCESO
     # ==================================================
 
+    path('autoacceso/bitacora/usos/', bitacora_autoacceso.historial_equipo_view, name='historial_equipo_autoacceso'),
+    path('autoacceso/bitacora/registrar/', bitacora_autoacceso.registrar_incidencia_view, name='registrar_incidencia_autoacceso'),
+    path('autoacceso/bitacora/historial/', bitacora_autoacceso.historial_incidencias_autoacceso_view, name='historial_incidencias_autoacceso'),
+    path('autoacceso/bitacora/<int:falla_id>/editar/', bitacora_autoacceso.editar_incidencia_autoacceso_view, name='editar_incidencia_autoacceso'),
     path(
         'autoacceso/',
         views.autoacceso_view,

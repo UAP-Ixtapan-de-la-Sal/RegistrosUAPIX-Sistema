@@ -66,16 +66,24 @@
            2. CONTENEDOR GENERAL
            ===================================================== */
 
+        .autoacceso-body .aa-page:has(#aaHistorial:not(.aa-oculto)),
+        #aaHistorial:not(.aa-oculto),
+        #aaHistorial .history-page {
+            display: flex;
+            flex-direction: column;
+            flex: 1 0 auto;
+            min-width: 0;
+        }
+
         .history-page {
             width: 100%;
-            min-height: 100vh;
             padding: 25px 30px;
         }
 
         .history-container {
             width: 100%;
-            max-width: 1450px;
-            min-height: calc(100vh - 50px);
+            min-width: 0;
+            flex: 1 0 auto;
             margin: 0 auto;
 
             padding: 22px 28px 30px;
@@ -129,24 +137,26 @@
             background: var(--color-light-gray);
         }
 
-        .history-close {
-            width: 38px;
-            height: 38px;
-
-            display: grid;
-            place-items: center;
+        .history-back {
+            min-height: 38px;
+            padding: 6px 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
 
             border: 1px solid var(--border-main);
             border-radius: 9px;
 
             background: white;
             color: var(--color-green);
+            font: inherit;
+            font-weight: 700;
 
             cursor: pointer;
             transition: .2s ease;
         }
 
-        .history-close:hover {
+        .history-back:is(:hover, :focus-visible) {
             background: var(--color-green);
             color: white;
         }
@@ -406,7 +416,8 @@
 
         .history-table-wrapper {
             width: 100%;
-            max-height: 390px;
+            max-height: 45vh;
+            max-height: 45dvh;
             overflow: auto;
 
             border: 1px solid var(--border-main);
@@ -658,9 +669,9 @@
                     <i class="fa-solid fa-bars"></i>
                 </button>
 
-                <button type="button" class="history-close"
-                        aria-label="Cerrar">
-                    <i class="fa-solid fa-xmark"></i>
+                <button type="button" class="history-back" onclick="aaMostrar('dashboard')">
+                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                    Volver al panel
                 </button>
 
             </header>

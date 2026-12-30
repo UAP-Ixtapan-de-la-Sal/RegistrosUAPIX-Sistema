@@ -6,16 +6,25 @@
 
 {% block extra_css %}
 <link rel="stylesheet"
-      href="{% static 'inicio/css/autoacceso/autoacceso.css' %}?v=97-css-organizado">
+      href="{% static 'inicio/css/autoacceso/autoacceso.css' %}?v=103-viewport">
 <link rel="stylesheet"
       href="{% static 'inicio/css/autoacceso/vistas/panel.css' %}?v=106-animaciones-panel">
 <link rel="stylesheet"
       href="{% static 'inicio/css/autoacceso/vistas/registros.css' %}?v=109-volver-registros">
 <link rel="stylesheet"
       href="{% static 'inicio/css/autoacceso/vistas/reservaciones.css' %}?v=119-eliminar-reservacion">
+<link rel="stylesheet" id="aaEstilosBitacora" media="not all"
+      href="{% static 'inicio/css/autoacceso/vistas/bitacora-fallas.css' %}?v=103-viewport">
+<link rel="stylesheet" href="{% static 'inicio/vendor/flatpickr/flatpickr.min.css' %}">
+<script src="{% static 'inicio/vendor/flatpickr/flatpickr.min.js' %}" defer></script>
+<script src="{% static 'inicio/vendor/flatpickr/es.js' %}" defer></script>
+<script src="{% static 'inicio/js/date_range_picker.js' %}" defer></script>
+{% include 'inicio/Sala_Computo/toast_assets.html' %}
+<script src="{% static 'inicio/js/autoacceso_bitacora.js' %}?v=104-toast" defer></script>
 {% endblock %}
 
 {% block content %}
+{% include 'inicio/Sala_Computo/toasts.html' only %}
 
 <main class="aa-page"><script>
 // TODO BACKEND: sustituir este almacén temporal por servicios autorizados.
@@ -479,7 +488,7 @@ window.aaDemo = { alumnos: new Map([['DEMO001',['María','García López']],['DE
     </section>
 
     <!-- REPORTE DE OBSERVACIONES: vista frontend integrada -->
-    <section id="aaReportes" class="aa-oculto">
+    <section id="aaReportes" class="aa-oculto sala-computo-page">
         {% include 'inicio/AutoAcceso/reportes.html' %}
     </section>
 
@@ -575,7 +584,7 @@ function aaActualizarEnlaceInicio() {
     document.body.classList.toggle('aa-nav-kiosco', aaEsKiosco(vista));
     document.body.classList.toggle('aa-nav-superior-activa', encontrado);
     // Solo se ocultan retornos administrativos que duplican el destino superior.
-    document.querySelectorAll('#aaHistorial button, #aaHistorial a, #aaReportes button, #aaReportes a, #aaEstadisticas button, #aaEstadisticas a').forEach(el => {
+    document.querySelectorAll('#aaHistorial button, #aaHistorial a, #aaEstadisticas button, #aaEstadisticas a').forEach(el => {
         const texto = el.textContent.trim().replace(/\s+/g,' ');
         const retorno = /^aaMostrar\(\s*['"]dashboard['"]\s*\);?$/.test(el.getAttribute('onclick') || '') || /^(Volver al panel|Volver a Autoacceso|Back to dashboard|Back to Autoacceso)$/i.test(texto);
         if (retorno) el.classList.add('aa-nav-retorno-duplicado');
@@ -619,6 +628,8 @@ function aaMostrar(pantalla) {
         destino.querySelector('[data-aa-foco-entrada]')?.focus({ preventScroll: true });
     }
 
+    document.getElementById('aaEstilosBitacora').media = pantalla === 'reportes' ? 'all' : 'not all';
+    document.getElementById('incidenciasView').classList.toggle('sala-view-hidden', pantalla !== 'reportes');
     document.body.classList.toggle('aa-vista-salida', pantalla === 'salida');
     if(pantalla === 'clase') window.aaClaseModalidadReset?.();
     document.dispatchEvent(new Event('aa-demo-refresh'));
@@ -1678,8 +1689,12 @@ Object.assign(dic, {
 const inverso = Object.fromEntries(Object.entries(dic).map(([a,b])=>[b,a]));
 let idioma='es'; try { idioma=sessionStorage.getItem('aaIdioma')==='en'?'en':'es'; } catch(e) {}
 const originales=new WeakMap();
-function traducir(t){const k=t.trim().replace(/\s+/g,' '); if(idioma==='es')return inverso[k]||k;
+function traducir(t, el){const k=t.trim().replace(/\s+/g,' '); if(idioma==='es')return inverso[k]||k;
+if (el.closest('#aaReportes') && typeof aaBitacoraTextos !== 'undefined' && aaBitacoraTextos[k]) return aaBitacoraTextos[k];
 if(dic[k])return dic[k];
+if (/^Página /.test(k)) return k.replace(/^Página (\d+) de (\d+)$/, 'Page $1 of $2');
+if (/^\d+ (registro|reporte)/.test(k)) return k.replace(/registros encontrados/, 'records found').replace(/registro encontrado/, 'record found').replace(/reportes encontrados/, 'reports found').replace(/reporte encontrado/, 'report found');
+if (k.startsWith('Acciones del reporte de ')) return k.replace('Acciones del reporte de ', 'Report actions for ').replace(' del ', ' on ');
 return k.replace(/^Equipos disponibles: (\d+) de 12$/, 'Available computers: $1 of 12').replace(/^(\d+) alumnos registrados$/, '$1 students registered').replace(/^(\d+) alumnos$/, '$1 students').replace(/^Alumno de ejemplo (\d+)$/, 'Example student $1').replace(/^Se retirará el registro de (.+) para buscar la cuenta correcta\.$/, 'The record for $1 will be removed so you can find the correct account.').replace(/^Se retirará a (.+) de la lista y se liberará su equipo, si tiene uno asignado\.$/, '$1 will be removed from the list and their computer released, if assigned.');}
 const root=document.querySelector('.aa-page');
 function aplicar(){
@@ -1687,10 +1702,10 @@ function aplicar(){
  while(n=walker.nextNode()){
  const el=n.parentElement;if(!el||el.closest('script,style,textarea,[data-aa-lang],[data-aa-localized]')||!n.nodeValue.trim())continue;
  let r=originales.get(n);if(!r||n.nodeValue!==r.ultimo)r={base:n.nodeValue,ultimo:n.nodeValue};
- const base=r.base.trim().replace(/\s+/g,' '), tr=idioma==='es'?base:traducir(base);
+ const base=r.base.trim().replace(/\s+/g,' '), tr=idioma==='es'?base:traducir(base, el);
  if(tr!==base||r.ultimo!==r.base){const nuevo=r.base.replace(/\S[\s\S]*\S|\S/,tr);if(n.nodeValue!==nuevo)n.nodeValue=nuevo;r.ultimo=nuevo;originales.set(n,r);}
  }
- root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(el=>{if(el.closest('[data-aa-localized]'))return;for(const a of ['placeholder','title','aria-label']){if(!el.hasAttribute(a))continue;const k='aaOriginal'+a.replace('-','');if(!(k in el.dataset))el.dataset[k]=el.getAttribute(a);const v=idioma==='es'?el.dataset[k]:traducir(el.dataset[k]);if(el.getAttribute(a)!==v)el.setAttribute(a,v);}});
+ root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(el=>{if(el.closest('[data-aa-localized]'))return;for(const a of ['placeholder','title','aria-label']){if(!el.hasAttribute(a))continue;const k='aaOriginal'+a.replace('-','');if(!(k in el.dataset))el.dataset[k]=el.getAttribute(a);const v=idioma==='es'?el.dataset[k]:traducir(el.dataset[k], el);if(el.getAttribute(a)!==v)el.setAttribute(a,v);}});
  // Evitar que el redibujado de la tabla vuelva a notificar el mismo idioma.
  root.querySelectorAll('[data-aa-lang]').forEach(b => {
      const activo = String(b.dataset.aaLang === idioma);
@@ -1707,6 +1722,7 @@ root.addEventListener('click', event => {
 }, true);
 // Conservar valores de opciones que no tengan value explícito.
 function preparar(){root.querySelectorAll('option:not([value])').forEach(o=>o.value=o.textContent);}
+document.addEventListener('DOMContentLoaded', aplicar);
 preparar();aplicar();new MutationObserver(()=>{preparar();aplicar();}).observe(root,{subtree:true,childList:true,characterData:true});
 })();
 </script>
@@ -1715,7 +1731,7 @@ preparar();aplicar();new MutationObserver(()=>{preparar();aplicar();}).observe(r
 function iniciar(){
  document.querySelectorAll('#aaEntrada select.sala-form-control, #aaClase select.sala-form-control').forEach(aaInicializarSelectorPersonalizado);
  const lang=()=>document.querySelector('[data-aa-lang="en"]')?.getAttribute('aria-pressed')==='true'?'en':'es';
- document.querySelectorAll('#aaEntrada input[type=date], #aaClase input[type=date], #aaReservaciones input[type=date]').forEach(input=>{
+ document.querySelectorAll('#aaEntrada input[type=date], #aaClase input[type=date], #aaReservaciones input[type=date], #incidentDateFrom').forEach(input=>{
  if(input.classList.contains('aa-fecha-original'))return; const wrap=document.createElement('div');wrap.className='aa-calendario';input.after(wrap);
  const trigger=document.createElement('button');trigger.type='button';trigger.className='aa-fecha-boton';trigger.setAttribute('aria-expanded','false');
  const label=document.createElement('span');label.setAttribute('data-aa-localized',''); const icon=document.createElement('i');icon.className='fa-regular fa-calendar';icon.setAttribute('aria-hidden','true');trigger.append(label,icon);

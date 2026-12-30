@@ -1,73 +1,389 @@
+    <div id="incidenciasView" class="sala-view-hidden" data-history-url="{% url 'historial_incidencias_autoacceso' %}">
+        <header class="sala-computo-heading sala-view-heading">
+            <div>
+                <p class="sala-computo-eyebrow">Registro de observaciones</p>
+                <h1 id="incidentTitle" tabindex="-1">Bitácora de fallas</h1>
+                <p class="sala-computo-subtitle">Identifica el equipo afectado y registra la falla. Si encuentras el registro de uso, puedes vincularlo al reporte.</p>
+            </div>
+            <button class="sala-back-btn" type="button" onclick="aaMostrar('dashboard')" aria-label="Volver a Autoacceso">
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver al panel
+            </button>
+        </header>
+        <div class="sala-incident-layout">
+            {% include "inicio/Sala_Computo/bitacora_menu.html" %}
+            <div class="sala-incident-content">
+        <section id="incidentCapture" class="sala-sessions-panel sala-incident-panel" aria-labelledby="incidentTitle" data-incident-pane>
 
-<div class="ar-shell">
-  <header class="ar-header">
-    <div class="ar-title"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i><div><strong>Reporte de Observaciones</strong><small>Incidencias y reportes · Autoacceso UAPIX</small></div></div>
-    <button type="button" class="ar-back" onclick="aaMostrar('dashboard')" aria-label="Volver al panel principal"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver</button>
-  </header>
-  <div class="ar-body">
-    <p class="ar-intro">Registra las observaciones detectadas durante el uso de las instalaciones.</p>
-    <form id="arFormulario" novalidate>
-      <div class="ar-grid">
-        <div class="ar-field"><label for="arCuenta">Número de cuenta</label><div class="ar-search"><input id="arCuenta" name="numero_cuenta" class="ar-input" type="text" inputmode="numeric" autocomplete="off" placeholder="Ingresa el número de cuenta" required><button class="ar-search-btn" id="arBuscar" type="button" aria-label="Buscar número de cuenta"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button></div></div>
-        <div class="ar-field"><label for="arMotivo">Motivo de uso</label><select id="arMotivo" name="motivo_uso" class="ar-select" required><option value="">Selecciona un motivo</option><option value="clase">Clase</option><option value="visita">Visita (uso de PC)</option><option value="conversacion">Conversación (sala de estar)</option></select></div>
-      </div>
-      <div class="ar-readonly"><h2 class="ar-subtitle"><i class="fa-solid fa-lock" aria-hidden="true"></i> Datos de solo lectura</h2><div class="ar-details"><div class="ar-detail"><span>Nombre</span><strong id="arNombre">—</strong></div><div class="ar-detail"><span>Equipo asignado</span><strong id="arEquipo">—</strong></div><div class="ar-detail"><span>No. de cuenta</span><strong id="arCuentaLectura">—</strong></div><div class="ar-detail"><span>Hora de entrada</span><strong id="arHora">—</strong></div></div></div>
-      <div class="ar-observation"><h2 class="ar-subtitle"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Reporte de observaciones</h2><p>¿Se detectó alguna incidencia al finalizar el uso del equipo o de las instalaciones?</p><div class="ar-field"><label for="arDescripcion">Descripción detallada</label><textarea id="arDescripcion" name="descripcion" class="ar-textarea" placeholder="Describe qué ocurrió, el equipo involucrado y cualquier detalle relevante..." required maxlength="2000"></textarea></div></div>
-      <div class="ar-actions"><button type="submit" class="ar-save"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Registrar observación</button></div>
-      <p id="arMensaje" class="ar-message" role="status" hidden></p>
-    </form>
-  </div>
-</div>
-<div id="arModal" class="ar-modal" hidden>
-  <div class="ar-dialog" role="dialog" aria-modal="true" aria-labelledby="arModalTitulo" aria-describedby="arModalTexto"><div class="ar-modal-icon"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></div><h2 id="arModalTitulo">Confirmar observación</h2><p id="arModalTexto">¿Confirmas que deseas registrar este reporte de observaciones?</p><div class="ar-modal-actions"><button type="button" id="arCancelar" class="ar-cancel">Cancelar</button><button type="button" id="arConfirmar" class="ar-confirm">Confirmar</button></div></div>
-</div>
+            <p class="sala-demo-note sala-session-demo-note">
+                <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                Los reportes se guardan y quedan relacionados con el equipo y, si se identifica, con su registro de uso.
+            </p>
+
+            <form id="incidentDemoForm" data-confirm-exempt class="sala-incident-form" method="post"
+                  action="{% url 'registrar_incidencia_autoacceso' %}">
+                {% csrf_token %}
+                <input id="incidentRelatedRecord" type="hidden" name="registro_id">
+                <section class="sala-incident-section is-active" data-incident-step="1">
+                    <h3 class="sala-incident-section-title">
+                        <button class="sala-incident-step-trigger" type="button" aria-expanded="true" aria-controls="incidentStepBody1">
+                            <span class="sala-incident-step-number">1</span>
+                            <span>Equipo afectado</span>
+                            <small data-incident-step-summary>Selecciona una PC</small>
+                        </button>
+                    </h3>
+                    <div id="incidentStepBody1" class="sala-incident-step-body">
+                        <div class="sala-incident-search">
+                            <div class="sala-history-field sala-incident-equipment-field">
+                                <span id="incidentEquipmentLabel">Número de PC</span>
+                                <select id="incidentEquipment" name="equipo_id" class="sala-form-control" aria-labelledby="incidentEquipmentLabel" data-sala-select data-sala-viewport-select required>
+                                    <option value="">Selecciona una PC</option>
+                                {% for equipo in equipos_bitacora %}
+                                    <option value="{{ equipo.pk }}" data-asset="{{ equipo.no_bien_patrimonial|default:'' }}">{{ equipo.no_equipo }}</option>
+                                {% endfor %}
+                                </select>
+                                {% if not equipos_bitacora %}<p role="status">No hay equipos registrados.</p>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="sala-incident-section" data-incident-step="2" hidden>
+                    <h3 class="sala-incident-section-title">
+                        <button class="sala-incident-step-trigger" type="button" aria-expanded="false" aria-controls="incidentStepBody2" disabled>
+                            <span class="sala-incident-step-number">2</span>
+                            <span>Historial de uso</span>
+                            <small data-incident-step-summary>Se habilita al elegir PC</small>
+                        </button>
+                    </h3>
+                    <div id="incidentStepBody2" class="sala-incident-step-body" hidden>
+                        <p class="sala-incident-history-help">Filtra los registros de esa PC. El historial orienta, pero no confirma quién causó la falla.</p>
+                        <div class="sala-incident-search sala-incident-history-search">
+                            <div class="sala-history-field sala-form-field">
+                                <label for="incidentDateFrom">Fecha de uso</label>
+                                <input type="date" class="sala-form-control" id="incidentDateFrom" value="{{ fecha_hoy }}">
+                            </div>
+                            <button id="incidentLookupButton" class="sala-form-submit sala-incident-lookup" type="button">
+                                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Consultar
+                            </button>
+                        </div>
+                        <div id="incidentHistoryPanel" class="sala-incident-history-panel" hidden>
+                            <p id="incidentHistoryStatus" class="sala-incident-history-status" role="status" aria-live="polite"></p>
+                            <div class="sala-incident-history-table-wrap">
+                                <table class="sala-incident-history-table">
+                                    <thead>
+                                        <tr><th>Fecha</th><th>Hora</th><th>Tipo</th><th>Persona registrada</th><th>No. de cuenta</th><th scope="col" aria-label="Acción"></th></tr>
+                                    </thead>
+                                    <tbody id="incidentHistoryResults">
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p id="incidentNoHistory" class="sala-incident-no-history" hidden>
+                                No hay registros coincidentes. Puedes continuar sin identificar al usuario.
+                            </p>
+                            <button id="incidentContinueUnknown" class="sala-incident-continue-unknown" type="button" hidden>
+                                Continuar sin identificar usuario
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="sala-incident-section" data-incident-step="3" hidden>
+                    <h3 class="sala-incident-section-title">
+                        <button class="sala-incident-step-trigger" type="button" aria-expanded="false" aria-controls="incidentStepBody3" disabled>
+                            <span class="sala-incident-step-number">3</span>
+                            <span>Reporte de incidencia</span>
+                            <small data-incident-step-summary>Completa el reporte</small>
+                        </button>
+                    </h3>
+                    <div id="incidentStepBody3" class="sala-incident-step-body" hidden>
+                        <fieldset class="sala-incident-readonly">
+                            <legend>Resumen del reporte</legend>
+                            <div><span>PC afectada</span><strong id="incidentReadonlyEquipment">Selecciona una PC</strong></div>
+                            <div><span>Bien patrimonial</span><strong data-aa-localized id="incidentReadonlyAsset">—</strong></div>
+                            <div><span>Persona usuaria</span><strong id="incidentReadonlyIdentity">No identificada</strong></div>
+                            <div><span>Responsable</span><strong data-aa-localized>{% if request.user.is_authenticated %}{{ request.user.username }}{% else %}Encargado no identificado{% endif %}</strong></div>
+                            <div><span>No. de cuenta</span><strong id="incidentReadonlyAccount">—</strong></div>
+                            <div><span>Fecha y hora de uso</span><strong id="incidentReadonlyTime">—</strong></div>
+                        </fieldset>
+                        <div class="sala-incident-report-fields">
+                            <fieldset class="sala-incident-use-impact">
+                                <legend>¿Impide usar el equipo?</legend>
+                                <label><input type="radio" name="impide_uso" value="si" required> Sí, retirarlo temporalmente de los selectores</label>
+                                <label><input type="radio" name="impide_uso" value="no" required> No, esta incidencia no lo bloqueará</label>
+                            </fieldset>
+                            <label class="sala-history-field" for="incidentDescription">
+                                <span>Descripción</span>
+                                <textarea id="incidentDescription" name="descripcion" class="sala-form-control" rows="3" placeholder="Describe qué falla observó el encargado." required></textarea>
+                            </label>
+                        </div>
+                        <div class="sala-incident-submit">
+                            <button class="sala-form-submit" type="submit">
+                                <i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> Registrar incidencia
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </form>
+        </section>
+                {% include "inicio/Sala_Computo/bitacora_paneles.html" %}
+            </div>
+        </div>
+        {% include "inicio/Sala_Computo/bitacora_dialogo.html" %}
+    </div>
 <script>
-(function () {
-  function iniciarReportes() {
-    const raiz = document.getElementById('aaReportes');
-    if (!raiz || raiz.dataset.arIniciado === '1') return;
-    raiz.dataset.arIniciado = '1';
-    const formulario = raiz.querySelector('#arFormulario');
-    const cuenta = raiz.querySelector('#arCuenta');
-    const motivo = raiz.querySelector('#arMotivo');
-    const descripcion = raiz.querySelector('#arDescripcion');
-    const mensaje = raiz.querySelector('#arMensaje');
-    const modal = raiz.querySelector('#arModal');
-    const cancelar = raiz.querySelector('#arCancelar');
-    const confirmar = raiz.querySelector('#arConfirmar');
-    const buscar = raiz.querySelector('#arBuscar');
-    let focoAnterior = null;
-    function aviso(texto) { mensaje.textContent = texto; mensaje.hidden = false; }
-    function limpiarDatos() { ['arNombre','arEquipo','arCuentaLectura','arHora'].forEach(id => { raiz.querySelector('#' + id).textContent = '—'; }); }
-    cuenta.addEventListener('input', () => { limpiarDatos(); mensaje.hidden = true; });
-    motivo.addEventListener('change', () => { limpiarDatos(); mensaje.hidden = true; });
-    buscar.addEventListener('click', () => {
-      limpiarDatos();
-      if (!cuenta.value.trim()) { aviso('Ingresa un número de cuenta para realizar la búsqueda.'); cuenta.focus(); return; }
-      if (!motivo.value) { aviso('Selecciona el motivo de uso.'); motivo.focus(); return; }
-      aviso('La búsqueda de sesiones todavía no está conectada al backend. No se muestran datos de otros usuarios.');
+(() => {
+    const incidentForm = document.getElementById('incidentDemoForm');
+    const incidentReadonlyIdentity = document.getElementById('incidentReadonlyIdentity');
+    const incidentReadonlyAccount = document.getElementById('incidentReadonlyAccount');
+    const incidentReadonlyTime = document.getElementById('incidentReadonlyTime');
+    const incidentDescription = document.getElementById('incidentDescription');
+    const incidentUseImpact = Array.from(incidentForm.querySelectorAll('[name="impide_uso"]'));
+    const incidentEquipment = document.getElementById('incidentEquipment');
+    const incidentReadonlyEquipment = document.getElementById('incidentReadonlyEquipment');
+    const incidentReadonlyAsset = document.getElementById('incidentReadonlyAsset');
+    const incidentDateFrom = document.getElementById('incidentDateFrom');
+    const incidentHistoryPanel = document.getElementById('incidentHistoryPanel');
+    const incidentHistoryStatus = document.getElementById('incidentHistoryStatus');
+    const incidentNoHistory = document.getElementById('incidentNoHistory');
+    const incidentHistoryResults = document.getElementById('incidentHistoryResults');
+    const incidentContinueUnknown = document.getElementById('incidentContinueUnknown');
+    const incidentRelatedRecord = document.getElementById('incidentRelatedRecord');
+    const incidentSteps = Array.from(document.querySelectorAll('[data-incident-step]'));
+    const incidentStepSummaries = incidentSteps.map((step) => step.querySelector('[data-incident-step-summary]'));
+    const incidentStepUnlocked = [true, false, false];
+
+    function updateIncidentReportStep() {
+        const isComplete = Boolean(incidentDescription.value.trim()) && incidentUseImpact.some(radio => radio.checked);
+        incidentStepSummaries[2].textContent = isComplete ? 'Listo para registrar' : 'Completa el reporte';
+        incidentSteps[2].classList.toggle('is-complete', isComplete);
+    }
+
+    function activateIncidentStep(stepNumber) {
+        incidentSteps.forEach((step, index) => {
+            const number = index + 1;
+            const isActive = number === stepNumber;
+            const trigger = step.querySelector('.sala-incident-step-trigger');
+            const body = step.querySelector('.sala-incident-step-body');
+
+            step.classList.toggle('is-active', isActive);
+            step.hidden = !incidentStepUnlocked[index];
+            trigger.setAttribute('aria-expanded', String(isActive));
+            trigger.disabled = !incidentStepUnlocked[index];
+            body.hidden = !isActive;
+        });
+    }
+
+    incidentSteps.forEach((step, index) => {
+        step.querySelector('.sala-incident-step-trigger').addEventListener('click', () => {
+            if (!step.querySelector('.sala-incident-step-trigger').disabled) {
+                activateIncidentStep(index + 1);
+            }
+        });
     });
-    formulario.addEventListener('submit', evento => {
-      evento.preventDefault();
-      if (!cuenta.value.trim()) { aviso('Ingresa un número de cuenta.'); cuenta.focus(); return; }
-      if (!motivo.value) { aviso('Selecciona el motivo de uso.'); motivo.focus(); return; }
-      if (!descripcion.value.trim()) { aviso('Escribe la descripción de la observación.'); descripcion.focus(); return; }
-      mensaje.hidden = true;
-      focoAnterior = document.activeElement;
-      modal.hidden = false;
-      cancelar.focus();
+
+    incidentEquipment.addEventListener('change', () => {
+        const selectedOption = incidentEquipment.selectedOptions[0];
+        incidentReadonlyEquipment.textContent = selectedOption.value ? selectedOption.textContent : 'Selecciona una PC arriba';
+        incidentReadonlyAsset.textContent = selectedOption.dataset.asset || '—';
+        clearIncidentUser();
+        incidentHistoryResults.replaceChildren();
+        incidentHistoryPanel.hidden = true;
+        incidentContinueUnknown.hidden = true;
+        incidentRelatedRecord.value = '';
+        incidentDescription.value = '';
+        incidentUseImpact.forEach(radio => { radio.checked = false; });
+        incidentSteps[1].classList.remove('is-complete');
+        incidentSteps[2].classList.remove('is-complete');
+        incidentStepUnlocked[1] = Boolean(incidentEquipment.value);
+        incidentStepUnlocked[2] = false;
+        incidentStepSummaries[1].textContent = 'Filtra por fecha';
+        incidentStepSummaries[2].textContent = 'Completa el reporte';
+        updateIncidentReportStep();
+        if (incidentEquipment.value) {
+            incidentSteps[0].classList.add('is-complete');
+            incidentStepSummaries[0].textContent = selectedOption.textContent;
+            activateIncidentStep(2);
+            incidentSteps[1].querySelector('.sala-incident-step-trigger').focus();
+        } else {
+            incidentSteps[0].classList.remove('is-complete');
+            incidentStepSummaries[0].textContent = 'Selecciona una PC';
+            activateIncidentStep(1);
+        }
     });
-    function cerrar() { modal.hidden = true; focoAnterior?.focus(); }
-    cancelar.addEventListener('click', cerrar);
-    modal.addEventListener('click', evento => { if (evento.target === modal) cerrar(); });
-    document.addEventListener('keydown', evento => { if (evento.key === 'Escape' && !modal.hidden) cerrar(); });
-    confirmar.addEventListener('click', () => {
-      cerrar();
-      aviso('Reporte preparado. El registro en la base de datos estará disponible cuando se conecte el backend.');
-      formulario.dispatchEvent(new CustomEvent('uapix:confirmar-observacion', {bubbles:true, detail:{numeroCuenta:cuenta.value.trim(), motivo:motivo.value, descripcion:descripcion.value.trim()}}));
+
+    function clearIncidentUser() {
+        incidentReadonlyIdentity.textContent = 'No identificada';
+        incidentReadonlyAccount.textContent = '—';
+        incidentReadonlyTime.textContent = '—';
+        incidentRelatedRecord.value = '';
+        incidentHistoryResults.querySelectorAll('tr').forEach((row) => row.classList.remove('is-selected'));
+    }
+
+    document.getElementById('incidentLookupButton').addEventListener('click', async () => {
+        const selectedEquipment = incidentEquipment.value;
+        const usageDate = incidentDateFrom.value;
+
+        clearIncidentUser();
+        incidentSteps[1].classList.remove('is-complete');
+        incidentSteps[2].classList.remove('is-complete');
+        incidentStepUnlocked[2] = false;
+        incidentStepSummaries[1].textContent = 'Filtra por fecha';
+        updateIncidentReportStep();
+        activateIncidentStep(2);
+        incidentHistoryPanel.hidden = false;
+        if (!selectedEquipment || !usageDate) {
+            incidentHistoryStatus.textContent = 'Selecciona primero la PC y la fecha para consultar el historial.';
+            incidentNoHistory.hidden = true;
+            incidentContinueUnknown.hidden = true;
+            incidentHistoryResults.replaceChildren();
+            return;
+        }
+
+        const url = new URL('{% url "historial_equipo_autoacceso" %}', window.location.origin);
+        url.searchParams.set('equipo_id', selectedEquipment);
+        url.searchParams.set('fecha_desde', usageDate);
+        url.searchParams.set('fecha_hasta', usageDate);
+        incidentHistoryStatus.textContent = 'Consultando el historial...';
+        incidentNoHistory.hidden = true;
+        incidentContinueUnknown.hidden = true;
+        incidentHistoryResults.replaceChildren();
+        try {
+            const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            const resultado = await response.json();
+            if (incidentEquipment.value !== selectedEquipment || incidentDateFrom.value !== usageDate) return;
+            if (!response.ok) {
+                incidentHistoryStatus.textContent = resultado.error || 'No fue posible consultar el historial.';
+                return;
+            }
+            resultado.registros.forEach((registro) => {
+                const row = document.createElement('tr');
+                row.dataset.recordId = registro.id;
+                row.dataset.person = registro.persona;
+                row.dataset.account = registro.cuenta;
+                row.dataset.time = registro.hora;
+                const dateLabel = registro.fecha.split('-').reverse().join('/');
+                [
+                    dateLabel,
+                    registro.hora,
+                    registro.tipo,
+                    registro.persona,
+                    registro.cuenta || 'Sin cuenta',
+                ].forEach((value) => {
+                    const cell = document.createElement('td');
+                    if (value === registro.persona || value === registro.cuenta) cell.dataset.aaLocalized = '';
+                    cell.textContent = value;
+                    row.appendChild(cell);
+                });
+                const actionCell = document.createElement('td');
+                const selectButton = document.createElement('button');
+                selectButton.type = 'button';
+                selectButton.className = 'sala-incident-select-record';
+                selectButton.textContent = 'Usó esta PC';
+                actionCell.appendChild(selectButton);
+                row.appendChild(actionCell);
+                selectButton.addEventListener('click', () => {
+                    incidentReadonlyIdentity.textContent = registro.persona || 'No identificada';
+                    incidentReadonlyAccount.textContent = registro.cuenta || 'Sin cuenta';
+                    incidentReadonlyTime.textContent = dateLabel + ' ' + registro.hora;
+                    incidentRelatedRecord.value = registro.id;
+                    incidentHistoryResults.querySelectorAll('tr').forEach((otherRow) => {
+                        otherRow.classList.toggle('is-selected', otherRow === row);
+                    });
+                    incidentStepSummaries[1].textContent = `${dateLabel} ${registro.hora} · ${registro.persona}`;
+                    incidentSteps[1].classList.add('is-complete');
+                    incidentStepUnlocked[2] = true;
+                    activateIncidentStep(3);
+                    incidentSteps[2].querySelector('.sala-incident-step-trigger').focus();
+                });
+                incidentHistoryResults.appendChild(row);
+            });
+            const total = resultado.registros.length;
+            incidentHistoryStatus.textContent = `${total} ${total === 1 ? 'registro encontrado' : 'registros encontrados'}`;
+            incidentNoHistory.hidden = total > 0;
+            incidentContinueUnknown.hidden = false;
+        } catch (error) {
+            incidentHistoryStatus.textContent = 'No fue posible consultar el historial. Intenta nuevamente.';
+        }
     });
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciarReportes);
-  else iniciarReportes();
+
+    incidentContinueUnknown.addEventListener('click', () => {
+        clearIncidentUser();
+        incidentStepSummaries[1].textContent = 'Usuario no identificado';
+        incidentSteps[1].classList.add('is-complete');
+        incidentStepUnlocked[2] = true;
+        activateIncidentStep(3);
+        incidentSteps[2].querySelector('.sala-incident-step-trigger').focus();
+    });
+
+    incidentDateFrom.addEventListener('change', () => {
+        clearIncidentUser();
+        incidentHistoryPanel.hidden = true;
+        incidentContinueUnknown.hidden = true;
+        incidentSteps[1].classList.remove('is-complete');
+        incidentSteps[2].classList.remove('is-complete');
+        incidentStepUnlocked[2] = false;
+        incidentStepSummaries[1].textContent = 'Filtra por fecha';
+        activateIncidentStep(2);
+    });
+
+    incidentDescription.addEventListener('input', updateIncidentReportStep);
+    incidentDescription.addEventListener('change', updateIncidentReportStep);
+    incidentUseImpact.forEach(radio => radio.addEventListener('change', updateIncidentReportStep));
+
+    incidentForm.addEventListener('submit', async (event) => {
+        if (event.defaultPrevented) return;
+        event.preventDefault();
+        if (!incidentForm.reportValidity()) return;
+
+        const submitButton = incidentForm.querySelector('button[type="submit"]');
+        if (submitButton.disabled) return;
+        submitButton.disabled = true;
+        try {
+            const en = aaEsIngles();
+            const accepted = await window.confirmarAccion(
+                aaTexto('¿Confirmas que deseas registrar esta incidencia?'),
+                {
+                    title: en ? 'Confirm registration' : 'Confirmar registro',
+                    acceptText: en ? 'Confirm' : 'Confirmar',
+                    cancelText: en ? 'Cancel' : 'Cancelar',
+                }
+            );
+            if (!accepted) return;
+
+            const response = await fetch(incidentForm.action, {
+                method: 'POST',
+                body: new FormData(incidentForm),
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            const resultado = await response.json();
+            if (!response.ok || resultado.guardado !== true) {
+                aaAvisoBitacora('error', resultado.error || 'No fue posible guardar la incidencia.');
+                return;
+            }
+            aaAvisoBitacora('success', 'La incidencia se guardó correctamente.', 'Incidencia registrada');
+            window.loadIncidentReports();
+            incidentForm.reset();
+            incidentEquipment.dispatchEvent(new Event('input'));
+            incidentHistoryResults.replaceChildren();
+            incidentHistoryPanel.hidden = true;
+            incidentReadonlyEquipment.textContent = 'Selecciona una PC arriba';
+            incidentReadonlyAsset.textContent = '—';
+            incidentReadonlyIdentity.textContent = 'No identificada';
+            incidentReadonlyAccount.textContent = '—';
+            incidentReadonlyTime.textContent = '—';
+            incidentRelatedRecord.value = '';
+            incidentStepUnlocked[1] = false;
+            incidentStepUnlocked[2] = false;
+            incidentSteps.forEach((step) => step.classList.remove('is-complete'));
+            incidentStepSummaries[0].textContent = 'Selecciona una PC';
+            incidentStepSummaries[1].textContent = 'Se habilita al elegir PC';
+            incidentStepSummaries[2].textContent = 'Completa el reporte';
+            activateIncidentStep(1);
+        } catch (error) {
+            aaAvisoBitacora('error', 'No fue posible guardar la incidencia. Intenta nuevamente.');
+        } finally {
+            submitButton.disabled = false;
+        }
+    });
 })();
 </script>

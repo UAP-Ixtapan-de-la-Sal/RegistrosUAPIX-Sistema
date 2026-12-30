@@ -23,6 +23,7 @@
 
 .autoacceso-body {
     min-height: 100vh;
+    min-height: 100dvh;
     font-family: "DM Sans", sans-serif;
     background:
         linear-gradient(
@@ -42,7 +43,8 @@
 }
 .autoacceso-body .aa-page {
     width: 100%;
-    max-width: 1450px;
+    min-width: 0;
+    max-width: none;
     margin: 0 auto;
 }
 .autoacceso-body .aa-oculto {
@@ -260,7 +262,7 @@
 .autoacceso-body .aa-idioma button[aria-pressed="true"] { background:#526855; color:#fff; }
 .autoacceso-body .aa-idioma button:focus-visible { outline:2px solid #CA9E52; outline-offset:2px; }
 /* Selector compartido: mismo borde derecho del contenedor activo. */
-body.autoacceso-body.aa-vista-salida .aa-idioma-barra { width:100%; max-width:600px; margin-inline:auto; }
+body.autoacceso-body.aa-vista-salida .aa-idioma-barra { width:100%; max-width:max(600px, 45%); margin-inline:auto; }
 
 /* ===== 06 | NAVEGACIÓN INSTITUCIONAL ===== */
 

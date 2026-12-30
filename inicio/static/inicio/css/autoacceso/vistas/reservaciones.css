@@ -9,7 +9,7 @@
    Estilos aislados: no afectan al kiosco ni a otras vistas.
    ========================================================== */
 .autoacceso-body #aaReservaciones .aa-res-contenedor {
-    width: 100%; max-width: 1450px; margin: 15px auto 35px;
+    width: 100%; max-width: 100%; margin: 15px auto 35px;
 }
 .autoacceso-body #aaReservaciones [hidden] { display: none !important; }
 .autoacceso-body #aaReservaciones .aa-res-contenido {
@@ -28,7 +28,7 @@
 }
 .autoacceso-body #aaReservaciones .aa-res-grid {
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2.5vw, 34px);
-    max-width: 1200px; margin: 0 auto;
+    max-width: 100%; margin: 0 auto;
 }
 .autoacceso-body #aaReservaciones .aa-res-tarjeta {
     position: relative; overflow: hidden; box-sizing: border-box; width: 100%; min-width: 0;
@@ -626,7 +626,7 @@
 
 /* ===== 10 | RESERVACIONES: AGENDAR VISITA ===== */
 /* Componentes visuales de los formularios de reservaciones. */
-.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) { max-width: 1060px; margin: 0 auto; color: #384033; }
+.autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) { max-width: 100%; margin: 0 auto; color: #384033; }
 .autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) * { box-sizing: border-box; }
 .autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-heading { display:flex; align-items:center; gap:17px; margin:0 0 22px; }
 .autoacceso-body :is(#aaAgendarVisita, #aaAgendarClase) .av-heading h2 { color:#3e5040; margin:0; font-size:clamp(1.45rem,2.3vw,1.9rem); }
