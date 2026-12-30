@@ -12,7 +12,7 @@
 </span>
 </span>
 <div>
-<h2>
+<h2 tabindex="-1" data-aa-foco-entrada>
     Registrar entrada
    </h2>
 <p>
@@ -20,44 +20,9 @@
    </p>
 </div>
 </div>
-<div class="type-switch">
-<button class="type-card chosen" onclick="return false;" type="button">
-<span class="icon">
-<svg aria-hidden="true" viewbox="0 0 24 24">
-<circle cx="9" cy="7" r="3">
-</circle>
-<path d="M3 20v-3a6 6 0 0 1 12 0v3m4-12v6m-3-3h6">
-</path>
-</svg>
-</span>
-<b>
-    Visita individual
-   </b>
-<small>
-    Registro de un alumno
-   </small>
+<button type="button" class="aa-tipo-volver" onclick="aaMostrar('tipoEntrada')">
+    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver a opciones
 </button>
-<button class="type-card" onclick="aaMostrar('clase')" type="button">
-<span class="icon">
-<svg aria-hidden="true" viewbox="0 0 24 24">
-<rect height="7" rx="1" width="7" x="3" y="3">
-</rect>
-<rect height="7" rx="1" width="7" x="14" y="3">
-</rect>
-<rect height="7" rx="1" width="7" x="3" y="14">
-</rect>
-<rect height="7" rx="1" width="7" x="14" y="14">
-</rect>
-</svg>
-</span>
-<b>
-    Clase
-   </b>
-<small>
-    Docente y lista de alumnos
-   </small>
-</button>
-</div>
 <div class="aa-modalidades" role="group" aria-label="Modalidad de registro"><button type="button" id="aaVisitaAgendada" aria-pressed="true"><i class="fa-regular fa-circle-dot"></i> Visita agendada</button><button type="button" id="aaVisitaManual" aria-pressed="false"><i class="fa-regular fa-circle"></i> Captura manual</button></div>
 <div id="aaVisitaAgendaPanel" class="aa-agenda-lista"><label for="aaVisitaAgendaCuenta">Número de cuenta</label><div class="aa-cuenta-busqueda"><input class="sala-form-control" id="aaVisitaAgendaCuenta" placeholder="Ingresa tu número de cuenta"><button type="button" class="aa-cuenta-buscar" id="aaVisitaAgendaBuscar"><i class="fa-solid fa-magnifying-glass"></i> Buscar</button></div><div class="aa-agenda-tabs"><button type="button" id="aaVisitaAhora" aria-pressed="true">Disponibles ahora</button><button type="button" id="aaVisitaProximas" aria-pressed="false">Próximas visitas</button></div><p id="aaVisitaAviso" role="status">Busca tu número de cuenta para consultar tus visitas.</p><div id="aaVisitaDetalle" class="aa-entrada-resumen" hidden><strong>María García López · DEMO001</strong><p>Estudio independiente · Reading</p><p id="aaVisitaHorario"></p><p>No requiere equipo</p><button type="button" class="sala-form-submit" id="aaVisitaElegir">Registrar entrada</button></div></div>
 <form class="sala-registration-form" id="aaEntradaFormVisual" hidden><div class="aa-etapas-indicador" id="aaEntradaPaso" role="status"></div>

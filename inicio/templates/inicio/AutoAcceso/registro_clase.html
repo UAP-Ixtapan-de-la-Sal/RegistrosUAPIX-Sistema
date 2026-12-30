@@ -11,7 +11,7 @@
    </span>
   </span>
   <div>
-   <h2>
+   <h2 tabindex="-1" data-aa-foco-entrada>
     Registrar clase
    </h2>
    <p>
@@ -19,44 +19,9 @@
    </p>
   </div>
  </div>
- <div class="type-switch">
-  <button class="type-card" onclick="aaMostrar('entrada')" type="button">
-   <span class="icon">
-    <svg aria-hidden="true" viewbox="0 0 24 24">
-     <circle cx="9" cy="7" r="3">
-     </circle>
-     <path d="M3 20v-3a6 6 0 0 1 12 0v3m4-12v6m-3-3h6">
-     </path>
-    </svg>
-   </span>
-   <b>
-    Visita individual
-   </b>
-   <small>
-    Registro de un alumno
-   </small>
-  </button>
-  <button class="type-card chosen" onclick="return false;" type="button">
-   <span class="icon">
-    <svg aria-hidden="true" viewbox="0 0 24 24">
-     <rect height="7" rx="1" width="7" x="3" y="3">
-     </rect>
-     <rect height="7" rx="1" width="7" x="14" y="3">
-     </rect>
-     <rect height="7" rx="1" width="7" x="3" y="14">
-     </rect>
-     <rect height="7" rx="1" width="7" x="14" y="14">
-     </rect>
-    </svg>
-   </span>
-   <b>
-    Clase
-   </b>
-   <small>
-    Docente y lista de alumnos
-   </small>
-  </button>
- </div>
+ <button type="button" class="aa-tipo-volver" onclick="aaMostrar('tipoEntrada')">
+    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver a opciones
+</button>
 <div class="aa-modalidades" role="group" aria-label="Modalidad de registro"><button type="button" id="aaClaseAgendada" aria-pressed="true"><i class="fa-regular fa-circle-dot"></i> Clase agendada</button><button type="button" id="aaClaseManual" aria-pressed="false"><i class="fa-regular fa-circle"></i> Captura manual</button></div>
 <div id="aaClaseAgendaPanel" class="aa-agenda-lista"><label for="aaClaseAgendaCuenta">Número de cuenta del docente</label><div class="aa-cuenta-busqueda"><input class="sala-form-control" id="aaClaseAgendaCuenta" placeholder="Ingresa tu número de cuenta"><button type="button" class="aa-cuenta-buscar" id="aaClaseAgendaBuscar">Buscar</button></div><div class="aa-agenda-tabs"><button type="button" id="aaClaseAgendaAhora" aria-pressed="true">Disponibles ahora</button><button type="button" id="aaClaseAgendaProximas" aria-pressed="false">Próximas clases</button></div><p id="aaClaseAgendaAviso" role="status">Busca tu número de cuenta para consultar tus clases.</p><button type="button" class="sala-form-submit" id="aaClaseAgendaElegir" hidden>Seleccionar clase</button></div>
 <form id="aaClaseConfig" class="sala-registration-form" hidden>
