@@ -19,10 +19,12 @@
 <script src="{% static 'inicio/vendor/flatpickr/flatpickr.min.js' %}" defer></script>
 <script src="{% static 'inicio/vendor/flatpickr/es.js' %}" defer></script>
 <script src="{% static 'inicio/js/date_range_picker.js' %}" defer></script>
-<script src="{% static 'inicio/js/autoacceso_bitacora.js' %}" defer></script>
+{% include 'inicio/Sala_Computo/toast_assets.html' %}
+<script src="{% static 'inicio/js/autoacceso_bitacora.js' %}?v=104-toast" defer></script>
 {% endblock %}
 
 {% block content %}
+{% include 'inicio/Sala_Computo/toasts.html' only %}
 
 <main class="aa-page"><script>
 // TODO BACKEND: sustituir este almacén temporal por servicios autorizados.

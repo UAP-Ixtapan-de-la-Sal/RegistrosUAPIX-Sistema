@@ -19,7 +19,7 @@
                 Los reportes se guardan y quedan relacionados con el equipo y, si se identifica, con su registro de uso.
             </p>
 
-            <form id="incidentDemoForm" class="sala-incident-form" method="post"
+            <form id="incidentDemoForm" data-confirm-exempt class="sala-incident-form" method="post"
                   action="{% url 'registrar_incidencia_autoacceso' %}">
                 {% csrf_token %}
                 <input id="incidentRelatedRecord" type="hidden" name="registro_id">
@@ -337,9 +337,19 @@
 
         const submitButton = incidentForm.querySelector('button[type="submit"]');
         if (submitButton.disabled) return;
-        if (!window.confirm(aaTexto('¿Confirmas que deseas registrar esta incidencia?'))) return;
         submitButton.disabled = true;
         try {
+            const en = aaEsIngles();
+            const accepted = await window.confirmarAccion(
+                aaTexto('¿Confirmas que deseas registrar esta incidencia?'),
+                {
+                    title: en ? 'Confirm registration' : 'Confirmar registro',
+                    acceptText: en ? 'Confirm' : 'Confirmar',
+                    cancelText: en ? 'Cancel' : 'Cancelar',
+                }
+            );
+            if (!accepted) return;
+
             const response = await fetch(incidentForm.action, {
                 method: 'POST',
                 body: new FormData(incidentForm),
@@ -347,10 +357,10 @@
             });
             const resultado = await response.json();
             if (!response.ok || resultado.guardado !== true) {
-                aaAviso('error', resultado.error || 'No fue posible guardar la incidencia.');
+                aaAvisoBitacora('error', resultado.error || 'No fue posible guardar la incidencia.');
                 return;
             }
-            aaAviso('success', 'La incidencia se guardó correctamente.', 'Incidencia registrada');
+            aaAvisoBitacora('success', 'La incidencia se guardó correctamente.', 'Incidencia registrada');
             window.loadIncidentReports();
             incidentForm.reset();
             incidentEquipment.dispatchEvent(new Event('input'));
@@ -370,7 +380,7 @@
             incidentStepSummaries[2].textContent = 'Completa el reporte';
             activateIncidentStep(1);
         } catch (error) {
-            aaAviso('error', 'No fue posible guardar la incidencia. Intenta nuevamente.');
+            aaAvisoBitacora('error', 'No fue posible guardar la incidencia. Intenta nuevamente.');
         } finally {
             submitButton.disabled = false;
         }

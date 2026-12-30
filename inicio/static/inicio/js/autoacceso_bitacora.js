@@ -58,7 +58,9 @@ const aaBitacoraTextos = {
     "Usó esta PC": "Used this PC",
     "Usuario no identificado": "Unidentified user",
     "¿Confirmas que deseas registrar esta incidencia?": "Submit this incident report?",
-    "La incidencia se guardó correctamente.": "The incident was saved.",
+    "Incidencia registrada": "Incident registered",
+    "La incidencia se guardó correctamente.": "The incident was saved successfully.",
+    "Reporte actualizado": "Report updated",
     "No fue posible guardar la incidencia.": "Could not save the incident.",
     "No fue posible guardar la incidencia. Intenta nuevamente.": "Could not save the incident. Please try again.",
     "No fue posible consultar el historial. Intenta nuevamente.": "Could not load history. Please try again.",
@@ -143,8 +145,11 @@ function aaTexto(texto) {
     return aaEsIngles() ? aaBitacoraTextos[texto] || texto : texto;
 }
 
-function aaAviso(tipo, mensaje) {
-    window.alert(aaTexto(mensaje));
+function aaAvisoBitacora(tipo, mensaje, titulo) {
+    const cerrar = document.getElementById('salaToastTemplate').content.querySelector('.sala-toast-close');
+    cerrar.setAttribute('aria-label', aaEsIngles() ? 'Close notification' : 'Cerrar notificación');
+    const encabezado = titulo ? aaTexto(titulo) : aaEsIngles() && (tipo === 'error' ? 'Error' : 'Information');
+    window.salaToast(tipo, aaTexto(mensaje), encabezado);
 }
 
 function aaConfirmar(mensaje) {
@@ -399,7 +404,7 @@ document.querySelectorAll('[data-aa-lang]').forEach(button => button.addEventLis
                     edit: report, confirm: 'Guardar cambios',
                 });
             } catch (error) {
-                aaAviso('error', error.message || 'No fue posible cargar el reporte.');
+                aaAvisoBitacora('error', error.message || 'No fue posible cargar el reporte.');
             }
         } else if (action === 'delete') {
             const trigger = actionButton;
@@ -413,7 +418,7 @@ document.querySelectorAll('[data-aa-lang]').forEach(button => button.addEventLis
                 });
                 if (accepted) showPreviewNotice();
             } catch {
-                aaAviso('error', 'No fue posible mostrar la confirmación.');
+                aaAvisoBitacora('error', 'No fue posible mostrar la confirmación.');
             } finally {
                 trigger?.focus();
             }
@@ -421,7 +426,7 @@ document.querySelectorAll('[data-aa-lang]').forEach(button => button.addEventLis
     }
 
     function showPreviewNotice() {
-        aaAviso('info', 'Esta acción está disponible como vista previa.', 'Bitácora de fallas');
+        aaAvisoBitacora('info', 'Esta acción está disponible como vista previa.', 'Bitácora de fallas');
     }
 
     actions.addEventListener('click', event => {
@@ -446,7 +451,7 @@ document.querySelectorAll('[data-aa-lang]').forEach(button => button.addEventLis
         const report = editingReport;
         const selectedFields = editToggles.filter(toggle => toggle.checked).map(toggle => toggle.dataset.editToggle);
         if (!selectedFields.length) {
-            aaAviso('info', 'Selecciona al menos un campo para editar.');
+            aaAvisoBitacora('info', 'Selecciona al menos un campo para editar.');
             return;
         }
         const description = exportForm.elements.descripcion.value.trim();
@@ -499,9 +504,9 @@ document.querySelectorAll('[data-aa-lang]').forEach(button => button.addEventLis
             if (dialog.open && editingReport === report) dialog.close('saved');
             records = null;
             await render(page);
-            aaAviso('success', 'Se actualizaron los campos seleccionados.', 'Reporte actualizado');
+            aaAvisoBitacora('success', 'Se actualizaron los campos seleccionados.', 'Reporte actualizado');
         } catch (error) {
-            aaAviso('error', error.message || 'No fue posible guardar los cambios.');
+            aaAvisoBitacora('error', error.message || 'No fue posible guardar los cambios.');
         } finally {
             submitter.disabled = false;
         }
@@ -631,7 +636,7 @@ document.querySelectorAll('[data-aa-lang]').forEach(button => button.addEventLis
             const params = paramsFor(historyForm);
             const rows = matching(await loadRecords(), params);
             if (!rows.length) {
-                aaAviso('info', 'No hay reportes para exportar.');
+                aaAvisoBitacora('info', 'No hay reportes para exportar.');
                 return;
             }
             const filas = rows.map(report => [
@@ -654,7 +659,7 @@ document.querySelectorAll('[data-aa-lang]').forEach(button => button.addEventLis
             link.remove();
             window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         } catch (error) {
-            aaAviso('error', error.message);
+            aaAvisoBitacora('error', error.message);
         } finally {
             trigger.disabled = false;
         }
