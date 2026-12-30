@@ -7,9 +7,7 @@
         ['[data-back-menu]', 'Elige entrada o salida.'],
         ['[data-change-entry-type]', 'Elige clase, evento o visita.'],
         ['[data-back-classes]', 'Vuelve sin cancelar la clase.'],
-        ['[data-manual-teacher-search]', 'Busca al docente por cuenta.'],
-        ['[data-review-manual-class]', 'Revisa los datos antes de crear la clase.'],
-        ['[data-preview-toggle-add]', 'Busca tu cuenta de siete dígitos.'],
+        ['[data-preview-toggle-add]', 'Busca tu número de cuenta.'],
         ['[data-register-exit]', 'Cierra solo las actividades seleccionadas.'],
     ];
 
@@ -27,6 +25,12 @@
     }
 
     function description(button) {
+        if (button.matches('[data-register-exit]')) {
+            const cards = kiosk.querySelector('[data-exit-cards]');
+            return cards?.childElementCount > 1
+                ? 'Cierra solo las actividades seleccionadas.'
+                : null;
+        }
         return button.dataset.classHelp || descriptions.find(([selector]) => button.matches(selector))?.[1];
     }
 

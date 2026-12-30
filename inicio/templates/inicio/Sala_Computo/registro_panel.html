@@ -38,7 +38,7 @@
                 <header class="registros-panel-heading registros-entry-heading">
                     <div>
                         <p class="sala-computo-eyebrow">NUEVO ACCESO</p>
-                        <h2 id="entrada-title">Registro de entrada</h2>
+                        <h2 id="entrada-title"><span class="registros-entry-title-icon" aria-hidden="true"><i class="fa-solid fa-door-open"></i></span>Registro de entrada</h2>
                         <p>Elige el tipo de ingreso para mostrar el formulario correspondiente.</p>
                     </div>
                 </header>
@@ -51,7 +51,7 @@
                 <header class="registros-panel-heading registros-event-intro" data-entry-intro hidden>
                     <div>
                         <h2 id="entrada-evento-title" data-entry-heading="Evento" tabindex="-1"><span><i class="fa-regular fa-calendar-check" aria-hidden="true"></i></span> Registro de asistente a evento</h2>
-                        <p>Completa tus datos y selecciona el taller o evento al que asistirás</p>
+                        <p>Completa tus datos y selecciona todos los talleres o eventos de hoy a los que asistirás en esta entrada.</p>
                     </div>
                 </header>
                 <header class="registros-panel-heading registros-visit-intro" data-entry-intro hidden>
@@ -131,11 +131,12 @@
                     <div class="sala-form-field">
                         <label for="registroManualDocente">Docente</label>
                         <div class="sala-account-search-row">
-                            <input id="registroManualDocente" class="sala-form-control" type="text" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="Número de cuenta">
-                            <button class="sala-search-teacher-btn" type="button" data-manual-teacher-search aria-label="Buscar docente">
+                            <input id="registroManualDocente" class="sala-form-control" type="text" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" autocomplete="off" placeholder="No. cuenta">
+                            <button class="sala-search-teacher-btn" type="button" data-manual-teacher-search aria-label="Buscar docente" disabled>
                                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                             </button>
                         </div>
+                        <small class="registros-manual-account-hint">5 dígitos</small>
                     </div>
                     <label class="sala-form-field">
                         <span>Carrera</span>
@@ -200,86 +201,10 @@
                         </div>
                     </fieldset>
                 </div>
-                <section class="registros-selected-class registros-manual-summary-details" aria-labelledby="registroInfoClase" hidden>
-                <h4 id="registroInfoClase" tabindex="-1"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Información de la clase</h4>
-                <div class="registros-manual-class-info">
-                    <dl class="registros-manual-summary" aria-label="Resumen de la clase" aria-live="polite">
-                        <div><dt><i class="fa-regular fa-calendar" aria-hidden="true"></i> Materia</dt><dd data-manual-summary="subject">—</dd></div>
-                        <div><dt><i class="fa-regular fa-user" aria-hidden="true"></i> Docente</dt><dd data-manual-summary="teacher">—</dd></div>
-                        <div><dt><i class="fa-solid fa-layer-group" aria-hidden="true"></i> Carrera</dt><dd data-manual-summary="career">—</dd></div>
-                        <div><dt><i class="fa-solid fa-users" aria-hidden="true"></i> Grupo</dt><dd data-manual-summary="group">—</dd></div>
-                        <div><dt><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i> Semestre</dt><dd data-manual-summary="semester">—</dd></div>
-                        <div class="registros-manual-info-date"><dt><i class="fa-regular fa-calendar-days" aria-hidden="true"></i> Fecha</dt><dd data-manual-summary="date">—</dd></div>
-                        <div class="registros-manual-info-time"><dt><i class="fa-regular fa-clock" aria-hidden="true"></i> Horario</dt><dd data-manual-summary="schedule">—</dd></div>
-                    </dl>
-                </div>
-                </section>
                 <p class="registros-manual-roster-status" data-manual-review-status role="status" hidden></p>
                 <button class="sala-form-submit" type="button" data-review-manual-class disabled>
-                    Crear clase e iniciar registro <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                    <span data-manual-review-label>Crear clase e iniciar registro</span> <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                 </button>
-                <div hidden inert data-manual-group-controls>
-                <div class="registros-section-title registros-roster-heading registros-manual-roster-heading">
-                    <h3><i class="fa-solid fa-users" aria-hidden="true"></i> Alumnos de la clase</h3>
-                </div>
-                <div class="registros-manual-roster-toolbar registros-scheduled-preview-tools">
-                    <div class="sala-roster-counts" aria-live="polite">
-                        <span><strong data-manual-roster-count>0</strong> En lista</span>
-                        <span><strong data-manual-selected-count>0</strong> Integrantes incluidos</span>
-                        <span><strong data-manual-equipment-count>0</strong> Equipos asignados</span>
-                    </div>
-                    <label class="sala-form-field">
-                        <span class="sala-sr-only">Buscar en la lista</span>
-                        <input class="sala-form-control" type="search" placeholder="Nombre o número de cuenta" autocomplete="off" data-manual-filter>
-                    </label>
-                    <div class="sala-roster-segments" role="group" aria-label="Filtrar integrantes">
-                        <button class="sala-back-btn" type="button" data-manual-list-filter="all" aria-pressed="true">Todos</button>
-                        <button class="sala-back-btn" type="button" data-manual-list-filter="pending" aria-pressed="false">Excluidos</button>
-                        <button class="sala-back-btn" type="button" data-manual-list-filter="selected" aria-pressed="false">Seleccionados</button>
-                    </div>
-                    <button class="registros-view-back" type="button" data-add-manual-student aria-expanded="false" aria-controls="registroAlumnoAdicional" disabled>
-                        <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Agregar alumno
-                    </button>
-                </div>
-                <section id="registroAlumnoAdicional" class="registros-scheduled-add-student" aria-label="Agregar alumno" hidden>
-                <form class="registros-add-student" data-manual-student-form>
-                    <label class="sala-form-field" for="registroCuentaAdicional">
-                        <span>Número de cuenta</span>
-                        <input id="registroCuentaAdicional" class="sala-form-control" type="text" inputmode="numeric" pattern="[0-9]{7}" maxlength="7" autocomplete="off" required disabled>
-                    </label>
-                    <button class="sala-form-submit" type="submit" disabled><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Buscar alumno</button>
-                    <button class="registros-view-back" type="button" data-manual-cancel-student>Cancelar</button>
-                </form>
-                <p class="sala-roster-feedback" data-manual-student-status role="status" hidden></p>
-                <section class="registros-selected-class" data-manual-student-result aria-labelledby="registroAlumnoVerificado" hidden>
-                    <h4 id="registroAlumnoVerificado">Verifica los datos del alumno</h4>
-                    <dl class="registros-manual-summary">
-                        <div><dt>Número de cuenta</dt><dd data-manual-result-account></dd></div>
-                        <div><dt>Nombre</dt><dd data-manual-result-name></dd></div>
-                        <div><dt>Carrera</dt><dd data-manual-result-career></dd></div>
-                        <div><dt>Grupo de procedencia</dt><dd data-manual-result-group></dd></div>
-                    </dl>
-                    <div class="registros-form-actions registros-preview-result-actions">
-                        <button class="registros-view-back" type="button" data-manual-other-student>Buscar otro alumno</button>
-                        <button class="sala-form-submit" type="button" data-manual-include-student>Confirmar incorporación</button>
-                    </div>
-                </section>
-                </section>
-                <p class="sala-roster-feedback" data-manual-filter-status role="status" hidden>La búsqueda y los filtros no coinciden con ningún alumno.</p>
-                <div class="registros-manual-roster registros-table-wrap" tabindex="0" role="region" aria-label="Lista de alumnos para captura manual">
-                    <table class="registros-table" aria-label="Alumnos del grupo para captura manual">
-                        <thead>
-                            <tr><th scope="col">Cuenta</th><th scope="col">Nombre</th><th scope="col">Incluido</th><th scope="col">Equipo opcional</th></tr>
-                        </thead>
-                        <tbody data-manual-roster></tbody>
-                    </table>
-                </div>
-                <p class="registros-manual-roster-status" data-manual-roster-status role="status">Selecciona el grupo y la materia para cargar los alumnos.</p>
-                <div class="registros-manual-save-actions">
-                    <button class="sala-form-submit" type="button" data-preview-manual-save>Guardar lista e iniciar registro</button>
-                </div>
-                <p class="registros-manual-roster-status" data-manual-save-status role="status"></p>
-                </div>
             </section>
 
             <div class="registros-class-attendance" data-scheduled-attendance hidden>
@@ -314,22 +239,29 @@
                         <label class="sala-form-field">
                             <span>No. de equipo</span>
                             <select class="sala-form-control registros-equipment-select" data-event-equipment></select>
+                            <span class="registros-event-status" data-event-equipment-status role="status" aria-live="polite"></span>
+                            <button class="registros-retry-button" type="button" data-retry-event-equipment hidden>
+                                <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Reintentar carga de equipos
+                            </button>
                         </label>
                     </div>
                 </section>
                 <section class="registros-event-panel registros-event-selection" aria-labelledby="registroTallerTitle">
                     <div class="registros-event-selection-heading">
-                        <h3 id="registroTallerTitle"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i> Selecciona tu taller o evento</h3>
+                        <h3 id="registroTallerTitle"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i> Selecciona tus talleres o eventos</h3>
                         <span class="registros-event-count" data-event-count role="status">0 seleccionados</span>
                     </div>
                     <p class="registros-event-status" data-event-status role="status">Cargando eventos de hoy...</p>
+                    <button class="registros-retry-button" type="button" data-retry-events hidden>
+                        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Reintentar carga de eventos
+                    </button>
                     <div class="registros-event-options" data-event-options role="group" aria-labelledby="registroTallerTitle"></div>
                     <template data-event-card>
                         <label class="registros-event-option">
                             <input type="checkbox" name="evento_asistente">
                             <strong></strong>
                             <span class="registros-event-time"><i class="fa-regular fa-clock" aria-hidden="true"></i> <span></span></span>
-                            <small>Disponible ahora</small>
+                            <small class="registros-event-state" data-event-state-label>Próximo</small>
                             <span class="registros-event-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
                         </label>
                     </template>
@@ -346,20 +278,24 @@
         <div class="registros-fields" data-registro-fields="Visita" hidden>
             <section class="registros-visit-section">
                 <header class="registros-visit-header">
-                    <h3><i class="fa-regular fa-id-card" aria-hidden="true"></i> Identificación del alumno</h3>
-                    <span>Alumno del plantel</span>
+                    <h3><i class="fa-regular fa-id-card" aria-hidden="true"></i> <span data-visit-heading>Identificación del alumno</span></h3>
+                    <span data-visit-profile-label>Alumno del plantel</span>
                 </header>
+                <fieldset class="registros-exit-modes registros-visit-profile-options" data-visit-profile role="radiogroup" aria-label="Tipo de persona">
+                    <label><input id="perfilVisitaAlumno" type="radio" name="perfilVisita" value="alumno" checked><i class="fa-solid fa-user-graduate" aria-hidden="true"></i> Alumno del plantel</label>
+                    <label><input id="perfilVisitaPersonal" type="radio" name="perfilVisita" value="personal"><i class="fa-solid fa-user-tie" aria-hidden="true"></i> Personal administrativo o docente</label>
+                </fieldset>
                 <div class="registros-visit-search">
                     <div class="sala-form-field">
-                        <label for="cuentaAlumnoVisita">No. de cuenta</label>
+                        <label for="cuentaAlumnoVisita" data-visit-account-label>No. de cuenta del alumno</label>
                         <div class="sala-roster-search">
-                            <input id="cuentaAlumnoVisita" class="sala-form-control" type="search" inputmode="numeric" maxlength="7" pattern="[0-9]{7}" autocomplete="off" data-visit-account placeholder="Número de cuenta" aria-describedby="avisoCuentaVisita">
+                            <input id="cuentaAlumnoVisita" class="sala-form-control" type="search" inputmode="numeric" maxlength="7" pattern="[0-9]{7}" autocomplete="off" data-visit-account placeholder="7 dígitos" aria-describedby="avisoCuentaVisita">
                             <button type="button" data-clear-visit-account aria-label="Borrar cuenta y restablecer visita" hidden>
                                 <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                             </button>
                         </div>
                     </div>
-                    <button class="sala-form-submit registros-lookup-button" type="button" data-search-student disabled><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Buscar alumno</button>
+                    <button class="sala-form-submit registros-lookup-button" type="button" data-search-student disabled><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> <span data-visit-search-label>Buscar alumno</span></button>
                 </div>
                 <div class="registros-visit-message">
                     <p id="avisoCuentaVisita" class="sala-roster-feedback" role="status" hidden></p>
@@ -370,7 +306,7 @@
                     <h3><i class="fa-solid fa-desktop" aria-hidden="true"></i> Información de la visita</h3>
                 </header>
                 <div class="registros-form-grid">
-                    <label class="sala-form-field"><span>Nombre del alumno</span><input class="sala-form-control" type="text" data-visit-name placeholder="Nombre del alumno" readonly></label>
+                    <label class="sala-form-field"><span data-visit-name-label>Nombre del alumno</span><input class="sala-form-control" type="text" data-visit-name placeholder="Nombre del alumno" readonly></label>
                     <label class="sala-form-field">
                         <span>No. de equipo</span>
                         <select class="sala-form-control registros-equipment-select" data-visit-equipment></select>
@@ -381,9 +317,9 @@
             <div class="registros-form-actions registros-visit-footer">
                 <div class="registros-visit-status" role="status" aria-atomic="true" data-state="pending">
                     <span data-state="pending"><i class="fa-regular fa-circle" aria-hidden="true"></i> Identificación pendiente</span>
-                    <span data-state="searching"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Buscando alumno</span>
-                    <span data-state="missing"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Alumno no encontrado</span>
-                    <span data-state="identified"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Alumno identificado</span>
+                    <span data-state="searching"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Buscando persona</span>
+                    <span data-state="missing"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Persona no encontrada</span>
+                    <span data-state="identified"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Persona identificada</span>
                     <span data-state="ready"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Listo para registrar</span>
                 </div>
                 <button class="sala-form-submit" type="button" data-register-visit disabled>
@@ -407,6 +343,7 @@
                         </header>
                         <div class="registros-exit-modes" role="radiogroup" aria-label="Tipo de usuario">
                             <label><input type="radio" name="mode" value="student" checked><i class="fa-solid fa-user-graduate" aria-hidden="true"></i> Alumno del plantel</label>
+                            <label><input type="radio" name="mode" value="staff"><i class="fa-solid fa-user-tie" aria-hidden="true"></i> Personal del plantel</label>
                             <label><input type="radio" name="mode" value="external"><i class="fa-solid fa-user-tag" aria-hidden="true"></i> Visitante externo</label>
                         </div>
                         <div class="registros-exit-lookup">
@@ -431,7 +368,7 @@
                     </section>
                     <section class="registros-visit-section" data-exit-results aria-labelledby="exitResultsTitle" hidden>
                         <header class="registros-visit-header">
-                            <h3 id="exitResultsTitle"><i class="fa-solid fa-clock" aria-hidden="true"></i> Registros de entrada activos</h3>
+                            <h3 id="exitResultsTitle"><i class="fa-solid fa-clock" aria-hidden="true"></i> Actividades en curso</h3>
                             <span data-exit-count role="status" aria-atomic="true" hidden></span>
                         </header>
                         <div class="registros-exit-identity">
@@ -457,7 +394,7 @@
                             <span data-state="pending"><i class="fa-regular fa-circle" aria-hidden="true"></i> Identificación pendiente</span>
                             <span data-state="searching"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Buscando registros</span>
                             <span data-state="missing"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Sin entradas activas</span>
-                            <span data-state="identified"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Alumno identificado</span>
+                            <span data-state="identified"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Persona identificada</span>
                             <span data-state="ready"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Listo para registrar salida</span>
                             <span data-state="help"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Solicita apoyo al encargado</span>
                         </div>
@@ -586,34 +523,14 @@
         const teacherInfo = manualClass.querySelector('[data-manual-teacher-info]');
         const teacherDisplay = teacherInfo.querySelector('input');
         const manualStatus = manualClass.querySelector('[data-manual-class-status]');
-        const manualSummary = searchSection.querySelector('.registros-manual-summary');
         const manualTimeFields = Array.from(manualClass.querySelectorAll('input[type="time"]'));
         const manualDate = manualClass.querySelector('#registroManualFecha');
         const manualReviewStatus = searchSection.querySelector('[data-manual-review-status]');
         const manualReviewButton = searchSection.querySelector('[data-review-manual-class]');
+        const manualReviewLabel = manualReviewButton.querySelector('[data-manual-review-label]');
         let manualReviewKey = '';
         let manualReviewPending = false;
-        const manualRoster = searchSection.querySelector('[data-manual-roster]');
-        const manualRosterCount = searchSection.querySelector('[data-manual-roster-count]');
-        const manualSelectedCount = searchSection.querySelector('[data-manual-selected-count]');
-        const manualEquipmentCount = searchSection.querySelector('[data-manual-equipment-count]');
-        const manualFilter = searchSection.querySelector('[data-manual-filter]');
-        const manualFilterButtons = [...searchSection.querySelectorAll('[data-manual-list-filter]')];
-        const manualFilterStatus = searchSection.querySelector('[data-manual-filter-status]');
-        const manualRosterStatus = searchSection.querySelector('[data-manual-roster-status]');
-        const addManualStudent = searchSection.querySelector('[data-add-manual-student]');
-        const manualStudentForm = searchSection.querySelector('[data-manual-student-form]');
-        const manualStudentPanel = searchSection.querySelector('#registroAlumnoAdicional');
-        const manualStudentStatus = manualStudentPanel.querySelector('[data-manual-student-status]');
-        const manualStudentResult = manualStudentPanel.querySelector('[data-manual-student-result]');
-        const manualStudentAccount = manualStudentForm.querySelector('input');
-        let manualCandidate;
-        let manualStudentSearchVersion = 0;
-        const manualSaveButton = searchSection.querySelector('[data-preview-manual-save]');
-        const manualSaveStatus = searchSection.querySelector('[data-manual-save-status]');
-        let manualRosterData;
         let manualLookupVersion = 0;
-        let manualRosterVersion = 0;
         let manualTeacherName = '';
         function nuevaOperacionManual() {
             const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -623,7 +540,6 @@
             return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
         }
         let manualOperationId = nuevaOperacionManual();
-        let manualSaving = false;
         const operationMenu = document.querySelector('[data-operation-menu]');
         const operationViews = document.querySelectorAll('[data-operation-view]');
         const csrfToken = document.querySelector('[name="csrfmiddlewaretoken"]').value;
@@ -652,13 +568,12 @@
                     return datos;
                 },
                 autorizarLista: ({claseId}) => ListasClase.acceso(claseId, () => recargarListaIndividual(claseId)),
-                solicitar: async ({claseId, alumnoId}) => {
-                    const estado = await ListasClase.autorizar(claseId);
-                    if (!estado.activa) throw new Error('La incorporación individual corresponde a una clase activa.');
-                    const ids = estado.incluidos.map(a => a.id);
-                    if (ids.some(id => String(id) === String(alumnoId))) throw new Error('El alumno ya está incluido.');
-                    const datos = await ListasClase.guardar(claseId, [...ids, Number(alumnoId)], estado.revision, 'sesion');
-                    return {confirmada: datos.guardado, alumno: datos.incluidos.find(a => String(a.id) === String(alumnoId))};
+                solicitar: async ({claseId, cuenta}) => {
+                    const datos = await requestJson(
+                        ListasClase.ruta('{% url "guardar_lista_clase" 0 %}', claseId),
+                        postData({accion: 'incorporarme', cuenta}),
+                    );
+                    return {confirmada: datos.guardado, alumno: datos.alumno};
                 },
             });
         const selectedClassSubject = scheduledAttendance.querySelector('[data-selected-class-subject]');
@@ -717,12 +632,14 @@
         const eventCount = document.querySelector('[data-event-count]');
         const visitFeedback = document.querySelector('[data-visit-feedback]');
         const visitAccount = document.querySelector('[data-visit-account]');
+        const visitProfileGroup = document.querySelector('[data-visit-profile]');
+        const currentVisitProfile = () => visitProfileGroup.querySelector('input[name="perfilVisita"]:checked')?.value || 'alumno';
         let selectedType = null;
         let entryVersion = 0;
         let selectedClassId = '';
         let classOptionsVersion = 0;
         let rosterVersion = 0;
-        let selectedStudentId = '';
+        let selectedPersonId = '';
 
         async function requestJson(url, options) {
             const response = await fetch(url, options || {});
@@ -745,38 +662,6 @@
                 url.searchParams.set(key, params[key]);
             });
             return url;
-        }
-
-        for (const [campo, estado] of [[manualStudentAccount, manualStudentStatus]]) {
-            const buscar = campo.form.querySelector('button[type="submit"]');
-            const validar = prepararBusquedaCuentaClase(campo, null, buscar, () => {
-                mostrarAvisoListaClase(estado, '');
-                validar(!campo.disabled);
-            }, mensaje => {
-                campo.setAttribute('aria-invalid', 'true');
-                mostrarAvisoListaClase(estado, mensaje, 'error');
-            }, estado);
-        }
-
-        function setStudentFormEnabled(form, enabled) {
-            for (const control of form.elements) control.disabled = !enabled;
-            if (enabled) form.querySelector('button[type="submit"]').disabled =
-                Boolean(errorCuentaAlumnoClase(form.querySelector('input').value));
-        }
-
-        async function findStudentForRoster(cuenta, roster) {
-            const manual = roster === manualRoster;
-            const data = manual
-                ? await requestJson(apiUrl('{% url "buscar_alumnos_lista_clase" %}', { cuenta, carrera: manualCareer.value, cuenta_docente: manualTeacher.value.trim() }))
-                : await requestJson(apiUrl('{% url "buscar_alumno_sala" %}', { cuenta }));
-            const result = manual ? data.alumnos[0] : data;
-            if (!result) throw new Error('No se encontró un alumno con ese número de cuenta.');
-            if (manual) result.persona_id = result.id;
-            const id = String(result.persona_id);
-            if (Array.from(roster.rows).some((row) => row.dataset.alumnoId === id)) {
-                throw new Error('El alumno ya está en la lista.');
-            }
-            return { ...result, id, matricula: cuenta, nombre: result.nombre };
         }
 
         function postData(values) {
@@ -829,8 +714,7 @@
         }
 
         function clearManualCatalogs() {
-            resetManualRoster();
-            manualRosterStatus.textContent = 'Selecciona el grupo y la materia para cargar los alumnos.';
+            resetManualClassOperation();
             [manualGroup, manualSubject].forEach((select) => {
                 fillSelect(select, [], 'Selecciona una carrera', 'id', 'nombre');
                 select.disabled = true;
@@ -838,32 +722,10 @@
             syncManualSubjectSearch('Selecciona una carrera');
         }
 
-        function resetManualRoster() {
-            manualRosterVersion += 1;
-            manualRoster.inert = false;
-            manualRoster.replaceChildren();
-            manualRosterData = undefined;
-            manualFilter.value = '';
-            setManualListFilter('all');
-            addManualStudent.disabled = true;
-            toggleManualStudentPanel(false);
-            setStudentFormEnabled(manualStudentForm, false);
-            manualRosterStatus.classList.remove('is-error');
-            manualSaveButton.disabled = false;
-            manualSaveStatus.textContent = 'Guarda la clase y su lista para iniciar el registro individual.';
-            manualSaveStatus.classList.remove('is-error');
+        function resetManualClassOperation() {
+            manualReviewStatus.hidden = true;
+            manualReviewKey = '';
             manualOperationId = nuevaOperacionManual();
-        }
-
-        function showManualPreview(show) {
-            searchSection.toggleAttribute('data-manual-confirmed', show);
-            manualClass.hidden = show;
-            manualClass.inert = show;
-            if (show) selectorMateriaManual.cerrar();
-            searchSection.hidden = scheduledMode.checked;
-            const controles = searchSection.querySelector('[data-manual-group-controls]');
-            controles.hidden = !show; controles.inert = !show;
-            if (!show && !scheduledMode.checked && !scheduledAttendance.hidden) clearRoster();
         }
 
         function formatManualTime(value) {
@@ -873,31 +735,12 @@
         }
 
         function updateManualSummary() {
-            const schedule = manualTimeFields.map((field) => field.value);
-            const groupLabel = manualGroup.value ? manualGroup.selectedOptions[0].textContent.trim() : '';
-            const [group, semester] = groupLabel.split(/ - Semestre (?=\d)/);
-            const values = {
-                teacher: manualTeacherName,
-                career: manualCareer.value && manualCareer.selectedOptions[0]?.textContent.trim(),
-                group,
-                semester,
-                subject: manualSubject.value && manualSubject.selectedOptions[0]?.textContent.trim(),
-                date: manualDate.value.split('-').reverse().join('/'),
-                schedule: schedule.every(Boolean) ? schedule.map(formatManualTime).join(' – ') : '—',
-            };
-            manualSummary.querySelectorAll('[data-manual-summary]').forEach((field) => {
-                const value = values[field.dataset.manualSummary] || '—';
-                if (field.textContent !== value) field.textContent = value;
-            });
             queueMicrotask(() => reviewManualClass(false));
         }
 
         function validateManualClassDate(date) {
             if (date === roomTime().slice(0, 10)) return true;
 
-            if (searchSection.hasAttribute('data-manual-confirmed')) {
-                showManualPreview(false);
-            }
             manualReviewKey = '';
             manualReviewButton.disabled = true;
             setMessage(manualReviewStatus, 'La captura manual corresponde únicamente a una clase de hoy.', true);
@@ -905,7 +748,6 @@
         }
 
         async function reviewManualClass(continuar) {
-            if (searchSection.hasAttribute('data-manual-confirmed')) return;
             const [start, end] = manualTimeFields.map((field) => field.value);
             const date = manualDate.value;
             const fields = [manualTeacherName, manualCareer.value, manualGroup.value, manualSubject.value, date, start, end];
@@ -923,14 +765,26 @@
                 return;
             }
             const time = roomTime().slice(11, 16);
-            if (start > time || end <= time) {
-                setMessage(manualReviewStatus, 'La clase debe estar en curso.', true);
-                manualReviewButton.disabled = false;
+            if (end <= time) {
+                manualReviewKey = '';
+                manualReviewLabel.textContent = 'Crear clase';
+                manualReviewButton.disabled = true;
+                setMessage(manualReviewStatus, 'La clase ya finalizó; ajusta la hora de término para continuar.', true);
                 return;
             }
+            const proxima = start > time;
+            manualReviewLabel.textContent = proxima ? 'Crear clase próxima' : 'Crear clase e iniciar registro';
             const key = JSON.stringify(fields);
             if (manualReviewPending) return;
-            manualReviewStatus.hidden = true;
+            if (proxima) {
+                setMessage(
+                    manualReviewStatus,
+                    `La clase iniciará a las ${formatManualTime(start)}. Podrás registrar entradas cuando comience.`,
+                    false,
+                );
+            } else {
+                manualReviewStatus.hidden = true;
+            }
             manualReviewButton.disabled = continuar;
             if (!continuar) return;
             manualReviewKey = key;
@@ -940,10 +794,10 @@
             const group = manualGroup.selectedOptions[0].textContent.trim();
             try {
                 const confirmed = await window.confirmarAccion(
-                    'La clase estará disponible durante su horario en esta página. Si recargas o cierras la página, se perderá la vista temporal.',
+                    'Se creará la clase con la lista actual del grupo. Después podrás administrar la lista o registrar la entrada de cada alumno.',
                     {
-                        title: '¿Confirmas los datos de la clase?',
-                        acceptText: 'Preparar lista',
+                        title: '¿Crear clase e iniciar registro?',
+                        acceptText: 'Crear clase',
                         details: [
                             ['Docente', manualTeacherName],
                             ['Carrera', career],
@@ -957,18 +811,61 @@
                 if (key !== manualReviewKey || selectedType !== 'Clase' || searchSection.hidden) return;
                 if (confirmed) {
                     if (!validateManualClassDate(date)) return;
-                    const clase = {origen: 'manual', materia: subject, grupo: group,
-                        docente: manualTeacherName, carrera: career,
-                        startsAt: date + 'T' + start, endsAt: date + 'T' + end};
-                    showManualPreview(true);
-                    await loadManualRoster(clase);
+                    setMessage(manualReviewStatus, 'Cargando la lista y creando la clase…', false);
+                    manualReviewButton.disabled = true;
+                    const parametrosLista = {
+                        cuenta_docente: manualTeacher.value.trim(),
+                        carrera: manualCareer.value,
+                        grupo: manualGroup.value,
+                        materia: manualSubject.value,
+                    };
+                    const lista = await requestJson(apiUrl('{% url "alumnos_clase_manual_sala" %}', parametrosLista));
+                    if (key !== manualReviewKey || selectedType !== 'Clase' || searchSection.hidden) return;
+                    if (!Array.isArray(lista.alumnos) || !lista.alumnos.length) {
+                        throw new Error('El grupo no tiene alumnos para cargar. Agrega integrantes al grupo antes de crear la clase.');
+                    }
+                    const valores = {
+                        operacion: manualOperationId,
+                        numero_cuenta_docente: manualTeacher.value.trim(),
+                        carrera: manualCareer.value,
+                        grupo: manualGroup.value,
+                        materia: manualSubject.value,
+                        fecha: manualDate.value,
+                        hora_inicio: start,
+                        hora_fin: end,
+                        alumnos: JSON.stringify(lista.alumnos.map(alumno => Number(alumno.id))),
+                    };
+                    const resultado = await requestJson('{% url "registrar_clase_manual_sala" %}', postData(valores));
+                    if (key !== manualReviewKey || selectedType !== 'Clase' || searchSection.hidden) return;
+                    if (resultado.guardado !== true || !resultado.clase_id || !resultado.clase) {
+                        throw new Error('No se confirmó la creación de la clase. Intenta de nuevo.');
+                    }
+                    manualClasses.set(String(resultado.clase_id), resultado.clase);
+                    if (resultado.clase.proxima) {
+                        window.salaToast(
+                            'success',
+                            resultado.reutilizada
+                                ? 'Se abrió la clase existente en Próximas clases. El registro se habilitará al iniciar.'
+                                : 'La clase quedó en Próximas clases. El registro de alumnos se habilitará al iniciar.',
+                        );
+                        resetManualDraft();
+                        scheduledMode.checked = true;
+                        classTab = 'upcoming';
+                        updateAgendaMode();
+                    } else {
+                        window.salaToast(
+                            'success',
+                            resultado.reutilizada ? 'Se abrió la clase existente.' : 'Clase creada con la lista del grupo.',
+                        );
+                        await loadRoster(resultado.clase);
+                    }
                 } else {
                     setMessage(manualReviewStatus, 'Revisa los datos de la clase y vuelve a confirmarlos.', false);
                     manualReviewButton.disabled = false;
                 }
             } catch (error) {
                 if (key === manualReviewKey) {
-                    setMessage(manualReviewStatus, 'No se pudo abrir la confirmación. Intenta de nuevo.', true);
+                    setMessage(manualReviewStatus, error.message || 'No se pudo crear la clase. Intenta de nuevo.', true);
                     manualReviewButton.disabled = false;
                 }
             } finally {
@@ -983,6 +880,7 @@
 
         function resetManualTeacher() {
             manualLookupVersion += 1;
+            manualTeacherSearch.disabled = !/^[0-9]{5}$/.test(manualTeacher.value.trim());
             manualTeacherName = '';
             teacherDisplay.value = '';
             teacherInfo.hidden = true;
@@ -994,7 +892,14 @@
             updateManualSummary();
         }
 
+        prepararCuentaDocenteClase(manualTeacher);
         manualTeacher.addEventListener('input', resetManualTeacher);
+        manualTeacher.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' && !manualTeacherSearch.disabled) {
+                event.preventDefault();
+                manualTeacherSearch.click();
+            }
+        });
         manualDate.addEventListener('change', updateManualSummary);
         manualTimeFields.forEach((field) => field.addEventListener('change', updateManualSummary));
         manualGroup.addEventListener('change', updateManualSummary);
@@ -1002,180 +907,11 @@
 
         function openManualClass(clase) { return loadRoster(clase); }
 
-        async function loadManualRoster(clase) {
-            resetManualRoster();
-            const version = manualRosterVersion;
-            manualRosterStatus.textContent = 'Cargando integrantes del grupo…';
-            try {
-                const datos = await requestJson(apiUrl('{% url "alumnos_clase_manual_sala" %}', {
-                    cuenta_docente: manualTeacher.value.trim(), carrera: manualCareer.value,
-                    grupo: manualGroup.value, materia: manualSubject.value,
-                }));
-                if (version !== manualRosterVersion) return;
-                manualRosterData = {clase, assignedPcs: new Set()};
-                manualRoster.replaceChildren(...datos.alumnos.map(createManualStudentRow));
-                manualRosterStatus.textContent = datos.alumnos.length
-                    ? 'Prepara la lista. Guardarla no registra entradas ni asistencias.'
-                    : 'El grupo no tiene alumnos compatibles. Agrega al menos uno para guardar.';
-                refreshManualRoster();
-            } catch (error) {
-                if (version === manualRosterVersion) setMessage(manualRosterStatus, error.message, true);
-            } finally {
-                if (version === manualRosterVersion) {
-                    manualRoster.inert = false; manualSaveButton.disabled = !manualRosterData;
-                    addManualStudent.disabled = !manualRosterData;
-                    setStudentFormEnabled(manualStudentForm, Boolean(manualRosterData));
-                }
-            }
-        }
-        function createManualStudentRow(alumno) {
-            const row = document.createElement('tr'); row.dataset.alumnoId = alumno.id;
-            row.insertCell().textContent = alumno.matricula || '—';
-            const name = document.createElement('strong'); name.textContent = alumno.nombre;
-            row.insertCell().append(name);
-            const incluido = document.createElement('input');
-            incluido.type = 'checkbox'; incluido.checked = true;
-            incluido.className = 'registros-attendance-checkbox';
-            incluido.setAttribute('aria-label', 'Incluir a ' + alumno.nombre);
-            incluido.addEventListener('change', refreshManualRoster);
-            row.insertCell().append(incluido);
-            row.insertCell().textContent = 'En el registro individual';
-            return row;
-        }
-        function refreshManualRoster() {
-            const rows = [...manualRoster.rows];
-            const normalize = (value) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-            const query = normalize(manualFilter.value.trim());
-            const filter = manualFilterButtons.find(button => button.getAttribute('aria-pressed') === 'true').dataset.manualListFilter;
-            let selected = 0;
-            for (const row of rows) {
-                const checked = row.querySelector('input[type="checkbox"]').checked;
-                selected += Number(checked);
-                const matchesFilter = filter === 'all' || checked === (filter === 'selected');
-                row.hidden = !matchesFilter || !normalize(row.cells[0].textContent + ' ' + row.cells[1].textContent).includes(query);
-            }
-            manualRosterCount.textContent = rows.length;
-            manualSelectedCount.textContent = selected;
-            manualEquipmentCount.textContent = 0;
-            manualFilterStatus.hidden = !rows.length || rows.some(row => !row.hidden);
-        }
-
-        function setManualListFilter(filter) {
-            for (const button of manualFilterButtons) {
-                button.setAttribute('aria-pressed', String(button.dataset.manualListFilter === filter));
-            }
-            refreshManualRoster();
-        }
-
-        manualFilter.addEventListener('input', refreshManualRoster);
-        manualFilterButtons.forEach(button => button.addEventListener('click', () => setManualListFilter(button.dataset.manualListFilter)));
-
-        function resetManualStudentSearch() {
-            manualStudentSearchVersion += 1;
-            manualCandidate = undefined;
-            manualStudentForm.reset();
-            manualStudentForm.hidden = false;
-            manualStudentResult.hidden = true;
-            manualStudentStatus.hidden = true;
-            setStudentFormEnabled(manualStudentForm, !addManualStudent.disabled);
-        }
-
-        function toggleManualStudentPanel(open) {
-            resetManualStudentSearch();
-            manualStudentPanel.hidden = !open;
-            addManualStudent.setAttribute('aria-expanded', String(open));
-            if (open) manualStudentAccount.focus();
-        }
-
-        addManualStudent.addEventListener('click', () => toggleManualStudentPanel(manualStudentPanel.hidden));
-        manualStudentPanel.querySelector('[data-manual-cancel-student]').addEventListener('click', () => {
-            toggleManualStudentPanel(false);
-            addManualStudent.focus();
-        });
-        manualStudentPanel.querySelector('[data-manual-other-student]').addEventListener('click', () => {
-            resetManualStudentSearch();
-            manualStudentAccount.focus();
-        });
-        manualStudentPanel.querySelector('[data-manual-include-student]').addEventListener('click', () => {
-            if (!manualCandidate) return;
-            manualRoster.appendChild(createManualStudentRow(manualCandidate));
-            refreshManualRoster();
-            toggleManualStudentPanel(false);
-            addManualStudent.focus();
-            setMessage(manualRosterStatus, 'Alumno agregado a la lista.', false);
-        });
-
-        manualStudentForm.addEventListener('submit', async (event) => {
-            event.preventDefault();
-            if (manualStudentAccount.disabled || !manualStudentForm.reportValidity()) return;
-            const version = ++manualStudentSearchVersion;
-            const cuenta = manualStudentAccount.value.trim();
-            const searchButton = manualStudentForm.querySelector('button[type="submit"]');
-            manualStudentAccount.disabled = true;
-            searchButton.disabled = true;
-            setMessage(manualStudentStatus, 'Buscando alumno…', false);
-            try {
-                const alumno = await findStudentForRoster(cuenta, manualRoster);
-                if (version !== manualStudentSearchVersion) return;
-                manualCandidate = alumno;
-                manualStudentResult.querySelector('[data-manual-result-account]').textContent = alumno.matricula;
-                manualStudentResult.querySelector('[data-manual-result-name]').textContent = alumno.nombre;
-                manualStudentResult.querySelector('[data-manual-result-career]').textContent = alumno.carrera;
-                manualStudentResult.querySelector('[data-manual-result-group]').textContent = alumno.grupo;
-                manualStudentForm.hidden = true;
-                manualStudentStatus.hidden = true;
-                manualStudentResult.hidden = false;
-                manualStudentResult.querySelector('[data-manual-include-student]').focus();
-            } catch (error) {
-                if (version === manualStudentSearchVersion) setMessage(manualStudentStatus, error.message, true);
-            } finally {
-                if (version === manualStudentSearchVersion) {
-                    manualStudentAccount.disabled = false;
-                    searchButton.disabled = false;
-                }
-            }
-        });
-
-        manualSaveButton.addEventListener('click', async () => {
-            if (manualSaving || manualSaveButton.disabled || !validateManualClassDate(manualDate.value)) return;
-            if (!searchSection.hasAttribute('data-manual-confirmed')) return;
-            const ids = [...manualRoster.rows].filter(row => row.querySelector('input').checked)
-                .map(row => Number(row.dataset.alumnoId));
-            if (!ids.length) return setMessage(manualSaveStatus, 'Incluye al menos un alumno válido.', true);
-            const version = manualRosterVersion;
-            const values = {
-                operacion: manualOperationId, numero_cuenta_docente: manualTeacher.value.trim(),
-                carrera: manualCareer.value, grupo: manualGroup.value, materia: manualSubject.value,
-                fecha: manualDate.value, hora_inicio: manualTimeFields[0].value,
-                hora_fin: manualTimeFields[1].value, alumnos: JSON.stringify(ids),
-            };
-            manualSaving = true; searchSection.inert = true; manualSaveButton.disabled = true;
-            try {
-                const confirmado = await window.confirmarAccion('Se guardará la clase y su lista, sin registrar asistencias.',
-                    {title: 'Guardar clase y lista', acceptText: 'Guardar e iniciar registro',
-                     details: [['Integrantes', ids.length]]});
-                if (!confirmado || version !== manualRosterVersion) return;
-                const datos = await requestJson('{% url "registrar_clase_manual_sala" %}', postData(values));
-                if (!datos.guardado || !datos.clase_id) throw new Error('No se confirmó la preparación. Se conserva el borrador.');
-                if (version !== manualRosterVersion) return;
-                manualClasses.set(String(datos.clase_id), datos.clase);
-                window.salaToast('success', 'Clase y lista guardadas. Cada alumno registra su entrada.');
-                showManualPreview(false);
-                await loadRoster(datos.clase);
-            } catch (error) {
-                if (version === manualRosterVersion) setMessage(manualSaveStatus, error.message, true);
-            } finally {
-                manualSaving = false; searchSection.inert = false; manualSaveButton.disabled = false;
-            }
-        });
         manualTeacherSearch.addEventListener('click', async function () {
             resetManualTeacher();
             const version = manualLookupVersion;
             const cuenta = manualTeacher.value.trim();
-            if (!/^\d+$/.test(cuenta)) {
-                setMessage(manualStatus, 'Ingresa un número de cuenta válido.', true);
-                return;
-            }
+            if (!/^[0-9]{5}$/.test(cuenta)) return;
             setMessage(manualStatus, 'Buscando docente…', false);
             try {
                 const docente = await requestJson(apiUrl('{% url "buscar_docente_sala" %}', { cuenta }));
@@ -1237,6 +973,11 @@
             operationViews.forEach(function (view) {
                 view.hidden = view.dataset.operationView !== operation;
             });
+            if (operation === 'entrada' && selectedType === 'Clase' && selectedClassId) {
+                const clase = manualClasses.get(selectedClassId) ||
+                    scheduledData.find(item => String(item.id) === selectedClassId);
+                if (clase) loadRoster(clase);
+            }
             rememberOperation();
         }
 
@@ -1259,6 +1000,9 @@
             resetManualDraft();
             entryVersion += 1;
             clearTimeout(visitEquipmentTimer);
+            clearTimeout(eventEquipmentTimer);
+            eventEquipmentRequest += 1;
+            eventEquipmentNeedsChoice = false;
             selectedType = null;
             entryTypePicker.hidden = false;
             entryHeading.hidden = false;
@@ -1281,6 +1025,8 @@
             classTab = 'active';
             updateAgendaMode();
             visitAccount.value = '';
+            visitProfileGroup.querySelector('[value="alumno"]').checked = true;
+            updateVisitProfileLabels();
             resetVisitStudent();
             document.querySelector('[data-event-first-name]').value = '';
             document.querySelector('[data-event-last-name]').value = '';
@@ -1388,6 +1134,7 @@
                 visitEquipment.disabled = true;
                 refreshVisitEquipment();
             }
+            if (type === 'Evento') loadEventEquipment({ schedule: true });
             rememberOperation();
             const heading = entryHeadings.find((element) => element.dataset.entryHeading === type);
             if (heading) {
@@ -1405,11 +1152,10 @@
 
         function updateAgendaMode() {
             clearTimeout(classRefreshTimer);
-            showManualPreview(false);
-            resetManualRoster();
-            manualReviewKey = '';
+            resetManualClassOperation();
             const isScheduled = scheduledMode.checked;
             agendaSection.hidden = !isScheduled;
+            searchSection.hidden = isScheduled;
             queueMicrotask(() => reviewManualClass(false));
             clearRoster();
             scheduledClasses.hidden = true;
@@ -1460,7 +1206,7 @@
             selectedClassId = classId;
             mostrarDatosClase(clase);
             try {
-                const result = await requestJson(apiUrl('{% url "alumnos_clase_registro" %}', { clase_id: classId }));
+                const result = await requestJson(apiUrl('{% url "alumnos_clase_registro" %}', { clase_id: classId }), { cache: 'no-store' });
                 if (version !== rosterVersion) return;
 
                     registroIndividual.cargar(restoreRoster(classId, result.alumnos), result.equipos, classId);
@@ -1629,9 +1375,16 @@
 
         eventOptions.addEventListener('change', updateEventCount);
 
-        async function loadInitialOptions() {
+        async function loadEventOptions() {
             const eventStatus = document.querySelector('[data-event-status]');
+            const retry = document.querySelector('[data-retry-events]');
             const eventCard = document.querySelector('[data-event-card]').content.firstElementChild;
+            retry.disabled = true;
+            retry.hidden = true;
+            eventStatus.classList.remove('is-error');
+            eventStatus.textContent = 'Cargando eventos de hoy…';
+            eventOptions.replaceChildren();
+            updateEventCount();
             try {
                 const result = await requestJson('{% url "eventos_registro" %}');
                 eventOptions.replaceChildren(...result.eventos.map((evento) => {
@@ -1642,18 +1395,110 @@
                     const time = card.querySelector('.registros-event-time');
                     time.hidden = !match;
                     if (match) time.querySelector('span').textContent = match[2] + ' – ' + match[3];
+                    const estadosEvento = {
+                        en_curso: { texto: 'En curso', clase: 'is-in-progress' },
+                        proximo: { texto: 'Próximo', clase: 'is-upcoming' },
+                        finalizado: { texto: 'Finalizado', clase: 'is-finished' },
+                    };
+                    const estado = estadosEvento[evento.estado] || estadosEvento.proximo;
+                    const badge = card.querySelector('[data-event-state-label]');
+                    badge.textContent = estado.texto;
+                    badge.classList.add(estado.clase);
+                    card.querySelector('input').disabled = evento.estado === 'finalizado';
+                    card.classList.toggle('is-finished', evento.estado === 'finalizado');
                     return card;
                 }));
-                eventStatus.textContent = result.eventos.length ? '' : 'No hay talleres ni eventos disponibles en este momento.';
+                const haySeleccionables = result.eventos.some(evento => evento.estado !== 'finalizado');
+                eventStatus.textContent = haySeleccionables ? '' : result.eventos.length
+                    ? 'Los talleres y eventos de hoy ya finalizaron.'
+                    : 'No hay talleres ni eventos programados para hoy.';
             } catch (error) {
-                eventStatus.textContent = error.message || 'No fue posible cargar eventos';
+                eventOptions.replaceChildren();
+                eventStatus.classList.add('is-error');
+                eventStatus.textContent = error.message || 'No fue posible cargar eventos.';
+                retry.hidden = false;
+            } finally {
+                retry.disabled = false;
+                updateEventCount();
             }
+        }
+
+        let eventEquipmentRequest = 0;
+        let eventEquipmentTimer;
+        let eventEquipmentNeedsChoice = false;
+        let eventEquipmentSubmitting = false;
+        async function loadEventEquipment({ schedule = false } = {}) {
+            const select = document.querySelector('[data-event-equipment]');
+            const status = document.querySelector('[data-event-equipment-status]');
+            const retry = document.querySelector('[data-retry-event-equipment]');
+            clearTimeout(eventEquipmentTimer);
+            const version = entryVersion;
+            const request = ++eventEquipmentRequest;
+            const isCurrent = () => version === entryVersion && request === eventEquipmentRequest;
+            const selection = select.selectedIndex < 0 ? null : select.value;
+            retry.disabled = true;
+            retry.hidden = true;
+            status.classList.remove('is-error');
+            if (select.options.length === 0) status.textContent = 'Cargando equipos…';
             try {
-                const result = await requestJson('{% url "equipos_sala" %}');
-                fillSelect(document.querySelector('[data-event-equipment]'), result.equipos, 'Sin equipo', 'id', 'nombre');
+                const result = await requestJson('{% url "equipos_sala" %}', { cache: 'no-store' });
+                if (!isCurrent()) return { ok: false, stale: true };
+                const options = [...select.options].slice(1);
+                if (options.length !== result.equipos.length || result.equipos.some((equipo, index) =>
+                    options[index]?.value !== String(equipo.id) || options[index]?.text !== equipo.nombre)) {
+                    fillSelect(select, result.equipos, 'Sin equipo', 'id', 'nombre');
+                }
+                if (selection && !result.equipos.some(equipo => String(equipo.id) === selection)) {
+                    eventEquipmentNeedsChoice = true;
+                    select.selectedIndex = -1;
+                    setMessage(status, 'El equipo seleccionado ya no está disponible. Elige otro equipo o «Sin equipo».', true);
+                } else if (selection !== null) {
+                    select.value = selection;
+                    if (!eventEquipmentNeedsChoice) setMessage(status, '', false);
+                } else if (!eventEquipmentNeedsChoice) {
+                    select.value = '';
+                    setMessage(status, '', false);
+                }
+                return { ok: !eventEquipmentNeedsChoice };
             } catch (error) {
-                setMessage(eventFeedback, error.message, true);
+                if (!isCurrent()) return { ok: false, stale: true };
+                status.classList.add('is-error');
+                status.textContent = error.message || 'No fue posible cargar los equipos.';
+                retry.hidden = false;
+                return { ok: false, error };
+            } finally {
+                if (isCurrent()) {
+                    retry.disabled = false;
+                    if (schedule && selectedType === 'Evento' && !document.hidden && !eventEquipmentSubmitting) {
+                        eventEquipmentTimer = setTimeout(() => loadEventEquipment({ schedule: true }), 5000);
+                    }
+                }
             }
+        }
+
+        document.querySelector('[data-retry-events]').addEventListener('click', loadEventOptions);
+        document.querySelector('[data-retry-event-equipment]').addEventListener('click', () => {
+            loadEventEquipment({ schedule: selectedType === 'Evento' });
+        });
+        const eventEquipmentSelect = document.querySelector('[data-event-equipment]');
+        eventEquipmentSelect.addEventListener('focus', () => {
+            if (selectedType === 'Evento') loadEventEquipment({ schedule: true });
+        });
+        eventEquipmentSelect.addEventListener('pointerdown', () => {
+            if (selectedType === 'Evento' && document.activeElement === eventEquipmentSelect) {
+                loadEventEquipment({ schedule: true });
+            }
+        });
+        eventEquipmentSelect.addEventListener('change', () => {
+            eventEquipmentNeedsChoice = false;
+            setMessage(document.querySelector('[data-event-equipment-status]'), '', false);
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && selectedType === 'Evento') loadEventEquipment({ schedule: true });
+        });
+
+        async function loadInitialOptions() {
+            await Promise.all([loadEventOptions(), loadEventEquipment()]);
         }
 
         function equipmentValue(selector) {
@@ -1664,21 +1509,91 @@
         const visitStatus = document.getElementById('avisoCuentaVisita');
         const visitEquipment = document.querySelector('[data-visit-equipment]');
         const visitRegister = document.querySelector('[data-register-visit]');
+        const visitProfileLabels = {
+            alumno: {
+                heading: 'Identificación del alumno', badge: 'Alumno del plantel', account: 'No. de cuenta del alumno',
+                search: 'Buscar alumno', name: 'Nombre del alumno', placeholder: '7 dígitos',
+            },
+            personal: {
+                heading: 'Identificación del personal', badge: 'Personal del plantel', account: 'No. de cuenta del personal',
+                search: 'Buscar personal', name: 'Nombre del personal', placeholder: 'Hasta 20 dígitos',
+            },
+        };
+        function updateVisitProfileLabels() {
+            const profile = currentVisitProfile();
+            const labels = visitProfileLabels[profile] || visitProfileLabels.alumno;
+            document.querySelector('[data-visit-heading]').textContent = labels.heading;
+            document.querySelector('[data-visit-profile-label]').textContent = labels.badge;
+            document.querySelector('[data-visit-account-label]').textContent = labels.account;
+            document.querySelector('[data-visit-search-label]').textContent = labels.search;
+            document.querySelector('[data-visit-name-label]').textContent = labels.name;
+            visitAccount.placeholder = labels.placeholder;
+            document.querySelector('[data-visit-name]').placeholder = labels.name;
+            visitAccount.maxLength = profile === 'alumno' ? 7 : 20;
+            visitAccount.pattern = profile === 'alumno' ? '[0-9]{7}' : '[0-9]{1,20}';
+        }
+
         let visitRequest = 0;
         let visitEquipmentRequest = 0;
         let visitEquipmentTimer;
         let visitSubmitting = false;
         const visitIndicator = document.querySelector('[data-registro-fields="Visita"] .registros-visit-status');
-        const validateVisitAccount = prepararBusquedaCuentaClase(
-            visitAccount, document.querySelector('[data-clear-visit-account]'), visitSearch, resetVisitStudent, mensaje => {
-                visitAccount.setAttribute('aria-invalid', 'true');
-                mostrarAvisoListaClase(visitStatus, mensaje, 'error');
-            }, visitStatus
+        function errorCuentaVisita(account) {
+            return account && !/^[0-9]+$/.test(account)
+                ? 'El número de cuenta debe contener únicamente números.'
+                : account && currentVisitProfile() === 'alumno' && account.length !== 7
+                    ? 'El número de cuenta del alumno debe tener exactamente 7 dígitos.'
+                    : account && currentVisitProfile() === 'personal' && account.length > 20
+                        ? 'El número de cuenta del personal debe contener hasta 20 dígitos.'
+                        : '';
+        }
+        limitarCuentaNumerica(
+            visitAccount,
+            () => currentVisitProfile() === 'alumno' ? 7 : 20,
+            errorCuentaVisita,
+            () => mostrarAvisoListaClase(visitStatus, ''),
         );
+        function validateVisitAccount() {
+            const account = visitAccount.value.trim();
+            const error = errorCuentaVisita(account);
+            const valido = Boolean(account) && !error;
+            document.querySelector('[data-clear-visit-account]').hidden = !account;
+            visitAccount.removeAttribute('aria-invalid');
+            mostrarAvisoListaClase(visitStatus, '');
+            visitSearch.disabled = !valido || visitSubmitting;
+            return visitSearch.disabled ? '' : account;
+        }
+
+        visitAccount.addEventListener('input', resetVisitStudent);
+        visitAccount.addEventListener('blur', () => {
+            visitAccount.value = visitAccount.value.trim();
+            resetVisitStudent();
+        });
+        document.querySelector('[data-clear-visit-account]').addEventListener('click', () => {
+            visitAccount.value = '';
+            resetVisitStudent();
+            visitAccount.focus();
+        });
+        let previousVisitProfile = currentVisitProfile();
+        visitProfileGroup.addEventListener('change', async event => {
+            if (!event.target.matches('input[name="perfilVisita"]')) return;
+            const nextProfile = currentVisitProfile();
+            if (hasPendingChanges() && !await confirmDiscard()) {
+                visitProfileGroup.querySelectorAll('input[name="perfilVisita"]').forEach(input => {
+                    input.checked = input.value === previousVisitProfile;
+                });
+                updateVisitProfileLabels();
+                return;
+            }
+            previousVisitProfile = nextProfile;
+            visitAccount.value = '';
+            updateVisitProfileLabels();
+            resetVisitStudent();
+        });
 
         function updateVisitRegistration() {
-            visitRegister.disabled = visitSubmitting || !selectedStudentId || visitEquipment.disabled || visitEquipment.selectedIndex < 0;
-            if (selectedStudentId) visitIndicator.dataset.state = visitRegister.disabled ? 'identified' : 'ready';
+            visitRegister.disabled = visitSubmitting || !selectedPersonId || visitEquipment.disabled || visitEquipment.selectedIndex < 0;
+            if (selectedPersonId) visitIndicator.dataset.state = visitRegister.disabled ? 'identified' : 'ready';
         }
 
         function clearVisitEquipmentMessage() {
@@ -1736,7 +1651,7 @@
 
         function resetVisitStudent() {
             ++visitRequest;
-            selectedStudentId = '';
+            selectedPersonId = '';
             const wasSubmitting = visitSubmitting;
             visitSubmitting = false;
             document.querySelector('[data-visit-name]').value = '';
@@ -1748,13 +1663,13 @@
                 clearVisitEquipmentMessage();
             }
             if (wasSubmitting) refreshVisitEquipment();
-            return validateVisitAccount(true);
+            return validateVisitAccount();
         }
 
         visitAccount.addEventListener('keydown', function (event) {
-            if (event.key === 'Enter' && !event.isComposing && visitSearch.disabled) {
-                event.preventDefault();
-            }
+            if (event.key !== 'Enter' || event.isComposing) return;
+            event.preventDefault();
+            if (!visitSearch.disabled) visitSearch.click();
         });
 
         visitSearch.addEventListener('click', async function () {
@@ -1766,14 +1681,16 @@
             visitIndicator.dataset.state = 'searching';
             refreshVisitEquipment();
             try {
-                const result = await requestJson(apiUrl('{% url "buscar_alumno_sala" %}', { cuenta: account, tipo: 'visita' }), { cache: 'no-store' });
+                const result = await requestJson(apiUrl('{% url "buscar_alumno_sala" %}', {
+                    cuenta: account, tipo: 'visita', perfil_visita: currentVisitProfile(),
+                }), { cache: 'no-store' });
                 if (version !== entryVersion || request !== visitRequest) return;
-                selectedStudentId = result.persona_id;
+                selectedPersonId = result.persona_id;
                 document.querySelector('[data-visit-name]').value = result.nombre;
                 updateVisitRegistration();
                 window.salaToast('info', visitRegister.disabled
                     ? 'Revisa la disponibilidad del equipo para registrar la entrada.'
-                    : 'Ya puedes registrar la entrada de la visita.', 'Alumno encontrado');
+                    : 'Ya puedes registrar la entrada de la visita.', 'Persona encontrada');
             } catch (error) {
                 if (version !== entryVersion || request !== visitRequest) return;
                 visitIndicator.dataset.state = error.status === 404 ? 'missing' : 'pending';
@@ -1786,8 +1703,10 @@
             const version = entryVersion;
             const request = visitRequest;
             if (visitRegister.disabled) return;
-            const personaId = selectedStudentId;
+            const personaId = selectedPersonId;
             const equipoId = visitEquipment.value;
+            const account = visitAccount.value.trim();
+            const profile = currentVisitProfile();
             visitSubmitting = true;
             ++visitEquipmentRequest;
             clearTimeout(visitEquipmentTimer);
@@ -1800,13 +1719,15 @@
                 await saveRegistration('{% url "registrar_entrada_sala" %}', {
                     tipo: 'visita',
                     persona_id: personaId,
+                    cuenta: account,
+                    perfil_visita: profile,
                     equipo_id: equipoId,
                 });
                 completeRegistration('Tu entrada de visita quedó registrada.', version === entryVersion && request === visitRequest);
             } catch (error) {
                 if (version !== entryVersion || request !== visitRequest) return;
                 if (error.codigo === 'sesion_activa') {
-                    selectedStudentId = '';
+                    selectedPersonId = '';
                     document.querySelector('[data-visit-name]').value = '';
                     visitIndicator.dataset.state = 'pending';
                     mostrarAvisoListaClase(visitStatus, error.message, 'error');
@@ -1831,11 +1752,14 @@
             const nombre = window.salaNombres.normalizarNombre(document.querySelector('[data-event-first-name]').value).trim();
             const apellidos = window.salaNombres.normalizarNombre(document.querySelector('[data-event-last-name]').value).trim();
             const eventos = Array.from(eventOptions.querySelectorAll(':checked'), (input) => input.value);
+            const equipoElegidoAntesDeConfirmar = equipmentValue('[data-event-equipment]');
             if (!nombre || !apellidos || !eventos.length) {
                 window.salaToast('warning', 'Completa nombre, apellidos y selecciona al menos un evento.');
                 return;
             }
             this.disabled = true;
+            eventEquipmentSubmitting = true;
+            clearTimeout(eventEquipmentTimer);
             try {
                 const mensaje = eventos.length === 1
                     ? '¿Confirmas que deseas registrar la entrada a este evento?'
@@ -1843,6 +1767,14 @@
                 if (!await window.confirmarAccion(mensaje, {
                     title: 'Confirmar entrada', acceptText: 'Registrar entrada',
                 })) return;
+                const disponibilidad = await loadEventEquipment();
+                if (eventEquipmentNeedsChoice || (equipoElegidoAntesDeConfirmar && disponibilidad.ok &&
+                    equipmentValue('[data-event-equipment]') !== equipoElegidoAntesDeConfirmar)) {
+                    throw new Error('El equipo seleccionado ya no está disponible. Elige otro equipo o «Sin equipo».');
+                }
+                if (equipoElegidoAntesDeConfirmar && !disponibilidad.ok) {
+                    throw new Error(disponibilidad.error?.message || 'No se pudo confirmar la disponibilidad del equipo. Intenta de nuevo.');
+                }
                 const datos = new URLSearchParams({
                     tipo: 'evento',
                     nombre: nombre,
@@ -1856,17 +1788,21 @@
                     ? 'Tu entrada al taller o evento quedó registrada.'
                     : 'Se registró tu entrada a las actividades seleccionadas.', version === entryVersion);
             } catch (error) {
-                if (version === entryVersion) window.salaToast('error', error.message);
+                if (version === entryVersion) {
+                    if (error.codigo === 'equipo_no_disponible') await loadEventEquipment();
+                    window.salaToast('error', error.message);
+                }
             } finally {
                 this.disabled = false;
+                eventEquipmentSubmitting = false;
+                if (selectedType === 'Evento') loadEventEquipment({ schedule: true });
             }
         });
 
         const exitSearchForm = document.querySelector('[data-exit-search-form]');
         const exitAccount = exitSearchForm.elements.account;
         const exitNames = [...exitSearchForm.querySelectorAll('[data-exit-external] input')];
-        const externalHelp = 'La búsqueda por nombre aún no está disponible. Para salir antes de que termine el taller, acude al encargado.';
-
+        let selectedExitMode = 'student';
         function exitDraftPending() {
             return [exitAccount, ...exitNames].some(field => field.value.trim());
         }
@@ -1892,6 +1828,7 @@
         }
 
         function validateExitName(event) {
+            invalidateExitResults();
             if (event.isComposing) {
                 exitSearch.disabled = true;
                 return;
@@ -1921,17 +1858,57 @@
         const exitCards = exitResults.querySelector('[data-exit-cards]');
         let exitLookupVersion = 0;
 
-        const validateExitAccount = prepararBusquedaCuentaClase(
-            exitAccount, exitSearchForm.querySelector('[data-clear-exit]'), exitSearch, resetExitResults,
-            message => {
-                exitAccount.setAttribute('aria-invalid', 'true');
-                mostrarAvisoListaClase(exitNotice, message, 'error');
-            }, exitNotice
-        );
+        function invalidateExitResults() {
+            exitLookupVersion += 1;
+            exitResults.hidden = true;
+            exitPerson.replaceChildren();
+            exitCards.replaceChildren();
+            exitSubmitButton.disabled = true;
+            exitIndicator.dataset.state = 'pending';
+        }
+
+        const clearExitAccount = exitSearchForm.querySelector('[data-clear-exit]');
+        function validateExitAccount(available = true) {
+            const mode = exitSearchForm.elements.mode.value;
+            const value = exitAccount.value.trim();
+            const staff = mode === 'staff';
+            const valid = staff ? /^[0-9]{1,20}$/.test(value) : /^[0-9]{7}$/.test(value);
+            exitAccount.maxLength = staff ? 20 : 7;
+            exitAccount.pattern = staff ? '[0-9]{1,20}' : '[0-9]{7}';
+            exitAccount.placeholder = staff ? 'Cuenta numérica' : '7 dígitos';
+            clearExitAccount.hidden = !value;
+            exitAccount.setAttribute('aria-invalid', String(Boolean(value) && !valid));
+            if (value && !valid) {
+                mostrarAvisoListaClase(
+                    exitNotice,
+                    staff ? 'La cuenta del personal debe contener de 1 a 20 dígitos.' : 'La cuenta del alumno debe contener exactamente 7 dígitos.',
+                    'error',
+                );
+            }
+            exitSearch.disabled = !available || !valid;
+            return valid;
+        }
+
+        exitAccount.addEventListener('input', () => {
+            invalidateExitResults();
+            validateExitAccount();
+        });
+        exitAccount.addEventListener('blur', () => {
+            exitAccount.value = exitAccount.value.trim();
+            validateExitAccount();
+        });
+        clearExitAccount.addEventListener('click', () => {
+            exitAccount.value = '';
+            invalidateExitResults();
+            mostrarAvisoListaClase(exitNotice, '');
+            validateExitAccount();
+            exitAccount.focus();
+        });
 
         function resetExitResults() {
             exitLookupVersion += 1;
-            const external = exitSearchForm.elements.mode.value === 'external';
+            const mode = exitSearchForm.elements.mode.value;
+            const external = mode === 'external';
             exitSearchForm.querySelector('[data-exit-student]').hidden = external;
             exitSearchForm.querySelector('[data-exit-external]').hidden = !external;
             exitAccount.disabled = external;
@@ -1943,7 +1920,7 @@
             exitPerson.textContent = '';
             exitCards.replaceChildren();
             exitSubmitButton.disabled = true;
-            exitIndicator.dataset.state = external ? 'help' : 'pending';
+            exitIndicator.dataset.state = 'pending';
             mostrarAvisoListaClase(exitNotice, '');
             validateExitAccount(!external);
         }
@@ -1951,7 +1928,7 @@
         exitSearchForm.querySelectorAll('[name="mode"]').forEach(option => {
             option.addEventListener('change', async () => {
                 if (exitDraftPending()) {
-                    const previous = exitSearchForm.querySelector(exitAccount.disabled ? '[value="external"]' : '[value="student"]');
+                    const previous = exitSearchForm.querySelector(`[name="mode"][value="${selectedExitMode}"]`);
                     previous.checked = true;
                     if (!await confirmDiscard()) {
                         previous.focus();
@@ -1961,6 +1938,7 @@
                 }
                 exitAccount.value = '';
                 exitNames.forEach(field => { field.value = ''; });
+                selectedExitMode = option.value;
                 resetExitResults();
                 rememberOperation();
             });
@@ -2001,6 +1979,7 @@
             records.forEach(record => {
                 const card = document.createElement(records.length === 1 ? 'article' : 'label');
                 card.dataset.recordId = record.registro_id;
+                card.dataset.exitToken = record.token_salida;
                 if (records.length > 1) {
                     const check = document.createElement('input');
                     check.type = 'checkbox';
@@ -2020,8 +1999,7 @@
                     const schedule = card.querySelector('[data-activity-time]');
                     schedule.textContent = record.hora_inicio.slice(0, 5) + ' – ' + record.hora_fin.slice(0, 5);
                     schedule.hidden = false;
-                    const now = new Date().toTimeString().slice(0, 5);
-                    card.querySelector('.exit-early').hidden = now >= record.hora_fin.slice(0, 5);
+                    card.querySelector('.exit-early').hidden = !record.salida_anticipada;
                 }
                 card.querySelector('[data-entry-time]').textContent = record.entrada;
                 card.querySelector('[data-equipment]').textContent = record.equipo === 'Sin equipo'
@@ -2035,23 +2013,33 @@
         exitSearchForm.addEventListener('submit', async event => {
             event.preventDefault();
             if (exitSearch.disabled) return;
-            if (exitAccount.disabled) {
-                if (validateExitNames()) mostrarAvisoListaClase(exitNotice, externalHelp);
-                return;
-            }
+            const mode = exitSearchForm.elements.mode.value;
+            const externo = mode === 'external';
+            const personal = mode === 'staff';
             resetExitResults();
-            if (exitSearch.disabled) return;
+            if (externo ? !validateExitNames() : exitSearch.disabled) return;
             const version = exitLookupVersion;
             exitSearch.disabled = true;
             exitIndicator.dataset.state = 'searching';
             try {
-                const result = await requestJson(apiUrl('{% url "buscar_salida_sala" %}', { cuenta: exitAccount.value }));
+                const parametros = externo
+                    ? { nombre: exitNames[0].value, apellidos: exitNames[1].value }
+                    : { cuenta: exitAccount.value.trim(), perfil: personal ? 'personal' : 'alumno' };
+                const result = await requestJson(apiUrl('{% url "buscar_salida_sala" %}', parametros), { cache: 'no-store' });
                 if (version !== exitLookupVersion) return;
                 renderExitResults(result.nombre, result.registros ?? [result]);
             } catch (error) {
                 if (version !== exitLookupVersion) return;
-                exitIndicator.dataset.state = error.status === 404 ? 'missing' : 'help';
-                window.salaToast('error', error.message);
+                const identidadAmbigua = error.codigo === 'identidad_ambigua';
+                exitIndicator.dataset.state = error.status === 404
+                    ? 'missing' : identidadAmbigua ? 'help' : 'pending';
+                if (externo) {
+                    const mensaje = identidadAmbigua
+                        ? 'Hay más de un visitante con ese nombre. No se mostraron registros; verifica el nombre y los apellidos.'
+                        : error.message;
+                    mostrarAvisoListaClase(exitNotice, mensaje, 'error');
+                }
+                else window.salaToast(error.status === 404 ? 'info' : 'error', error.message);
             } finally {
                 if (version === exitLookupVersion) exitSearch.disabled = false;
             }
@@ -2065,34 +2053,61 @@
             this.disabled = exitSearch.disabled = true;
             const checks = exitCards.querySelectorAll('input');
             checks.forEach(check => { check.disabled = true; });
-            let closed = 0;
+            let refreshAfterClose = false;
             try {
+                const total = exitCards.childElementCount;
+                const todasSeleccionadas = selected.length === total;
+                const nombresSeleccionados = selected.map(card =>
+                    card.querySelector('[data-activity-name]')?.textContent.trim() ||
+                    card.querySelector('[data-activity-type]')?.textContent.trim() || 'esta actividad'
+                );
+                let confirmMessage;
+                let acceptText = 'Registrar salida';
+                if (total > 1 && todasSeleccionadas) {
+                    confirmMessage = `¿Quieres registrar tu salida de las ${selected.length} actividades? Se cerrarán todas y la PC se liberará si no queda otra sesión activa.`;
+                    acceptText = 'Salir de todas';
+                } else if (total > 1 && selected.length === 1) {
+                    confirmMessage = `¿Quieres salir solo de «${nombresSeleccionados[0]}»? Las otras actividades seguirán activas y la PC permanecerá reservada.`;
+                    acceptText = 'Salir solo de esta';
+                } else if (total > 1) {
+                    confirmMessage = `¿Quieres registrar tu salida de estas ${selected.length} actividades? Las demás seguirán activas y la PC permanecerá reservada.`;
+                    acceptText = 'Salir de las seleccionadas';
+                } else {
+                    confirmMessage = '¿Confirmas tu salida de esta actividad?';
+                }
                 const confirmed = await window.confirmarAccion(
-                    selected.length === 1 ? '¿Confirmas tu salida de esta actividad?' :
-                        '¿Confirmas tu salida de las ' + selected.length + ' actividades seleccionadas?',
-                    { title: 'Confirmar salida', acceptText: 'Registrar salida' }
+                    confirmMessage,
+                    { title: 'Confirmar salida', acceptText }
                 );
                 if (!confirmed || version !== exitLookupVersion) return;
-                let result;
-                for (const card of selected) {
-                    result = await saveRegistration('{% url "registrar_salida_sala" %}', { registro_id: card.dataset.recordId });
-                    if (version !== exitLookupVersion) return;
+                const result = await saveRegistration('{% url "registrar_salida_sala" %}', {
+                    cierres: JSON.stringify(selected.map(card => ({
+                        registro_id: card.dataset.recordId,
+                        token_salida: card.dataset.exitToken,
+                    }))),
+                });
+                if (version !== exitLookupVersion) return;
+                selected.forEach(card => {
                     card.remove();
-                    closed++;
-                }
+                });
+                const closed = result.cerrados?.length || selected.length;
                 const message = closed === 1 ? 'Salida registrada a las ' + result.hora_salida + '.' :
-                    'Se registraron ' + closed + ' salidas.';
-                if (exitCards.childElementCount) window.salaToast('success', message, 'Registro exitoso');
+                    'Se registraron ' + closed + ' salidas a las ' + result.hora_salida + '.';
+                if (exitCards.childElementCount) {
+                    refreshAfterClose = true;
+                    window.salaToast('success', message, 'Registro exitoso');
+                }
                 else completeRegistration(message, true);
             } catch (error) {
                 if (version === exitLookupVersion) {
-                    window.salaToast('error', (closed ? 'Salidas registradas: ' + closed + '. ' : '') + error.message);
+                    window.salaToast('error', error.message + ' No se cerró ninguna entrada; vuelve a buscar y confirma la selección.');
                 }
             } finally {
                 if (version === exitLookupVersion) {
                     checks.forEach(check => { check.disabled = false; });
                     exitSearch.disabled = false;
                     updateExitSelection();
+                    if (refreshAfterClose && !exitSearch.disabled) exitSearchForm.requestSubmit(exitSearch);
                 }
             }
         });

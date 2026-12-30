@@ -39,6 +39,9 @@
         picker.dataset.salaCalendarReady = 'true';
         let selectedMonth = parseIsoDate(input.value) || new Date();
         selectedMonth = new Date(selectedMonth.getFullYear(), selectedMonth.getMonth(), 1);
+        const allowedWeekdays = new Set((picker.closest('[data-schedule-weekdays]')?.dataset.scheduleWeekdays || '')
+            .split(',').map(Number).filter(Number.isInteger));
+        const weekdaysOnly = picker.hasAttribute('data-sala-weekdays-only');
         popover.id = input.id + '-calendar-popover';
         trigger.setAttribute('aria-controls', popover.id);
 
@@ -71,7 +74,12 @@
             const today = new Date();
             today.setHours(0, 0, 0, 0);
             const minDate = picker.hasAttribute('data-sala-class-date') ? fechaMinimaClase(input) : null;
-            if (todayButton && minDate) todayButton.disabled = formatIsoDate(today) < minDate;
+            if (todayButton) {
+                todayButton.disabled = Boolean(
+                    (minDate && formatIsoDate(today) < minDate)
+                    || (weekdaysOnly && !allowedWeekdays.has((today.getDay() + 6) % 7))
+                );
+            }
 
             for (let index = 0; index < 42; index += 1) {
                 const date = new Date(selectedMonth.getFullYear(), selectedMonth.getMonth(), index - mondayOffset + 1);
@@ -79,7 +87,10 @@
                 dayButton.type = 'button';
                 dayButton.className = 'sala-calendar-day';
                 dayButton.textContent = String(date.getDate());
-                if (minDate) dayButton.disabled = formatIsoDate(date) < minDate;
+                dayButton.disabled = Boolean(
+                    (minDate && formatIsoDate(date) < minDate)
+                    || (weekdaysOnly && !allowedWeekdays.has((date.getDay() + 6) % 7))
+                );
                 dayButton.setAttribute('aria-label', dateLabelFormat.format(date));
                 if (date.getMonth() !== selectedMonth.getMonth()) dayButton.classList.add('is-outside-month');
                 if (date.toDateString() === today.toDateString()) dayButton.classList.add('is-today');

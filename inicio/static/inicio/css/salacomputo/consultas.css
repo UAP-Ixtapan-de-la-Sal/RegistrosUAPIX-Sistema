@@ -1,0 +1,2551 @@
+/* Historial de uso: barra compacta con búsqueda, filtros y paginación. */
+#bitacoraView .sala-sessions-heading {
+    align-items: center;
+    gap: 12px;
+}
+
+#bitacoraView .sala-sessions-heading > div {
+    flex: 1 1 auto;
+    text-align: left;
+}
+
+#bitacoraView .sala-sessions-heading p:not(.sala-computo-eyebrow) {
+    margin-top: 3px;
+    font-size: 0.82rem;
+}
+
+.sala-history-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+}
+
+.sala-history-summary > span {
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: #e9edeb;
+    color: #46554a;
+    font-size: 0.76rem;
+}
+
+.sala-history-summary strong { font-weight: 800; }
+
+.sala-history-summary .sala-history-active { background: #e4f2e5; color: #365f3a; }
+.sala-history-active i {
+    width: 7px;
+    height: 7px;
+    margin-right: 4px;
+    display: inline-block;
+    border-radius: 50%;
+    background: #4f9456;
+}
+
+.sala-history-filter-panel {
+    margin: 12px 0 10px;
+    padding: 12px;
+    border-color: #d4ded4;
+    border-radius: 13px;
+    background: #f1f5f0;
+}
+
+.sala-history-filter-heading { display: none; }
+
+.sala-history-toolbar {
+    grid-template-columns: minmax(190px, 1.2fr) minmax(130px, 0.8fr) minmax(220px, 1.15fr) auto auto;
+    gap: 9px;
+}
+
+.sala-history-field { gap: 5px; }
+.sala-history-field > span:not(.sala-sr-only) { font-size: 0.76rem; }
+#incidenciasView :is(#incidentEquipmentLabel, label[for="incidentDescription"] > span) {
+    font-size: calc(0.76rem + 1px);
+}
+
+#incidenciasView :is(#incidentModuleLabel, label[for="incidentDateRange"]) {
+    font-size: calc(0.76rem + 2px);
+}
+.sala-history-search { align-self: end; }
+.sala-history-search .sala-form-control { padding-inline: 11px; }
+
+.sala-history-status-filter {
+    order: 5;
+    min-height: 44px;
+    padding: 3px;
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid #d2ddd1;
+    border-radius: 999px;
+    background: #fff;
+    white-space: nowrap;
+}
+
+.sala-history-status-filter button {
+    min-height: 34px;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #4c5e4f;
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.sala-history-status-filter button.is-active {
+    background: #57805d;
+    color: #fff;
+}
+
+.sala-history-results { margin-bottom: 7px; }
+.sala-history-export { order: 6; }
+
+.sala-history-table { font-size: 0.8rem; }
+.sala-history-table th,
+.sala-history-table td { padding: 9px 10px; }
+.sala-history-table tbody tr[hidden] { display: none; }
+
+.sala-history-module-chip,
+.sala-history-state-chip {
+    padding: 4px 8px;
+    display: inline-block;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.sala-history-module-chip { background: #e5efe5; color: #3f6344; }
+.sala-history-module-chip.is-clase { background: #f2e4bd; color: #76571e; }
+.sala-history-module-chip.is-evento { background: #e8e8c9; color: #626432; }
+.sala-history-module-chip.is-observaciones { background: #f3e7d7; color: #775126; }
+.sala-history-state-chip {
+    margin-left: 5px;
+    padding: 4px 9px;
+    border: 1px solid transparent;
+}
+.sala-history-state-chip::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin-right: 5px;
+    display: inline-block;
+    border-radius: 50%;
+    vertical-align: 1px;
+    background: currentColor;
+}
+.sala-history-state-chip.is-active {
+    background: #d7f0dc;
+    border-color: #9bd2a6;
+    color: #1e6731;
+}
+.sala-history-state-chip.is-active::before {
+    animation: sala-history-active-blink 1.15s ease-in-out infinite;
+}
+.sala-history-state-chip.is-closed {
+    background: #fde2e2;
+    border-color: #efaaaa;
+    color: #9b2c2c;
+}
+
+@keyframes sala-history-active-blink {
+    50% { opacity: 0.2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sala-history-state-chip.is-active::before { animation: none; }
+}
+
+.sala-computo-body:has(#bitacoraView:not(.sala-view-hidden)) {
+    height: 100dvh;
+    overflow: hidden;
+}
+
+.sala-computo-body:has(#bitacoraView:not(.sala-view-hidden)) > :is(.institutional-header, .institutional-footer) {
+    flex-shrink: 0;
+}
+
+.sala-computo-body:has(#bitacoraView:not(.sala-view-hidden)) > .main-container,
+.sala-computo-page:has(> #bitacoraView:not(.sala-view-hidden)),
+#bitacoraView:not(.sala-view-hidden) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    width: 100%;
+}
+
+.sala-computo-body:has(#bitacoraView:not(.sala-view-hidden)) > .main-container {
+    padding: clamp(6px, 1.5dvh, 14px) clamp(8px, 3vw, 48px);
+}
+
+.sala-computo-page:has(> #bitacoraView:not(.sala-view-hidden)) {
+    padding: 0;
+}
+
+#bitacoraView:not(.sala-view-hidden) {
+    --history-heading-size: clamp(1.25rem, 2.2vw, 1.5rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+:is(#bitacoraView, #agendarClaseView, #agendarEventoView) > .sala-view-heading {
+    flex: none;
+    gap: 6px 16px;
+}
+
+#bitacoraView > .sala-sessions-panel {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    padding: clamp(8px, 1.5vw, 20px);
+}
+
+#bitacoraView .sala-history-activity-heading {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+}
+
+#bitacoraView .sala-history-activity-heading h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: #405442;
+    font-size: var(--history-heading-size);
+}
+
+#bitacoraView .sala-history-activity-heading h2 i {
+    color: #a4792f;
+    font-size: 1em;
+}
+
+#bitacoraView .sala-history-activity-heading .sala-history-export {
+    width: auto;
+    margin-left: auto;
+}
+
+#bitacoraView .sala-history-filter-panel {
+    flex: none;
+    margin: 12px 0;
+    padding: 12px;
+}
+
+#bitacoraView .sala-history-toolbar {
+    grid-template-columns: minmax(160px, 1.2fr) minmax(135px, 0.85fr) minmax(160px, 1fr) auto auto;
+    align-items: end;
+}
+
+#bitacoraView .sala-history-toolbar .sala-history-field > :is(span, label) {
+    font-family: inherit;
+    font-size: calc(0.76rem + 2px);
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+#bitacoraView .sala-history-toolbar :is(#historySearch, #historyDateRange, .sala-history-select-trigger, .sala-history-status-filter button, .sala-history-clear) {
+    font-family: inherit;
+    font-size: calc(0.84rem + 2px);
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+#bitacoraView .sala-history-toolbar :is(#historySearch, #historyDateRange, .sala-history-select-trigger, .sala-history-status-filter, .sala-history-clear) {
+    height: 44px;
+    min-height: 44px;
+}
+
+#bitacoraView .sala-history-clear {
+    order: 6;
+    align-self: end;
+    justify-self: end;
+    margin-bottom: 0;
+    padding-block: 7px;
+    white-space: nowrap;
+    box-shadow: 0 1px 4px rgba(62, 80, 64, 0.06);
+}
+
+#bitacoraView .sala-history-clear:hover:not(:active) {
+    transform: none;
+    box-shadow: 0 2px 6px rgba(62, 80, 64, 0.09);
+}
+
+#bitacoraView .sala-sessions-table-wrapper {
+    flex: 1 1 0;
+    min-height: min(8rem, 34dvh);
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+:is(html:has(#bitacoraView:not(.sala-view-hidden)), #bitacoraView, #historyScroll, #historyModuleFilter-options, #historyDateRange-panel, #historyDateRange-panel .date-calendar-view) {
+    scrollbar-width: none;
+}
+
+:is(html:has(#bitacoraView:not(.sala-view-hidden)), #bitacoraView, #historyScroll, #historyModuleFilter-options, #historyDateRange-panel, #historyDateRange-panel .date-calendar-view)::-webkit-scrollbar {
+    display: none;
+}
+
+#bitacoraView .sala-sessions-table-wrapper:focus-visible {
+    outline: 2px solid #526855;
+    outline-offset: 3px;
+}
+
+#bitacoraView .sala-history-table {
+    min-width: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: calc(var(--history-heading-size) - 10px);
+}
+
+#bitacoraView .sala-history-table :is(th, .sala-session-type, .sala-history-module-chip, .sala-history-state-chip) {
+    font-size: inherit;
+}
+
+#bitacoraView .sala-history-table :is(th, td) {
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+#bitacoraView .sala-history-table [hidden] {
+    display: none;
+}
+
+#bitacoraView .sala-history-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #e4ebe0;
+    border-bottom-color: #ccd8c9;
+}
+
+#bitacoraView .sala-history-table .sala-history-date-heading th {
+    border-left: 3px solid #c99d50;
+    background: #f0f4ed;
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+#bitacoraView .sala-history-date-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+#bitacoraView .sala-history-date-label i {
+    margin-inline-end: 4px;
+}
+
+#bitacoraView .sala-history-date-label > :first-child {
+    font-size: calc(1em + 1px);
+}
+
+#bitacoraView .sala-history-date-label [data-history-date-count] {
+    color: #526855;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+#bitacoraView .sala-history-user [data-profile]::before {
+    content: attr(data-profile);
+}
+
+@media (max-width: 1000px) {
+    #bitacoraView .sala-history-toolbar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 460px) {
+    #bitacoraView .sala-history-toolbar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #bitacoraView .sala-history-table :is(th, td) {
+        padding: 6px 4px;
+    }
+
+    #bitacoraView :is(.sala-history-module-chip, .sala-history-state-chip) {
+        padding-inline: 3px;
+        margin-inline-start: 0;
+        white-space: normal;
+    }
+}
+
+@media (max-width: 1100px) {
+    .sala-history-toolbar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .sala-history-export { grid-column: auto; }
+}
+
+@media (max-width: 700px) {
+    #bitacoraView .sala-sessions-heading { align-items: flex-start; flex-wrap: wrap; }
+    #bitacoraView .sala-sessions-heading > div { flex-basis: 100%; }
+    .sala-history-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sala-history-search { grid-column: 1 / -1; }
+    .sala-history-status-filter { justify-content: center; }
+    .sala-history-export { grid-column: auto; width: 100%; }
+}
+
+@media (max-width: 460px) {
+    .sala-history-toolbar { grid-template-columns: minmax(0, 1fr); }
+    .sala-history-search, .sala-history-export { grid-column: auto; }
+    .sala-history-status-filter { width: 100%; }
+    .sala-history-status-filter button { flex: 1; }
+}
+
+.sala-history-table {
+    min-width: 780px;
+}
+
+.sala-history-table td {
+    line-height: 1.45;
+}
+
+.sala-history-empty {
+    margin: 0;
+    padding: 20px;
+    color: var(--muted);
+    text-align: center;
+}
+
+.sala-incident-layout {
+    display: grid;
+    grid-template-columns: minmax(160px, 20fr) minmax(0, 80fr);
+    gap: clamp(12px, 1.5vw, 24px);
+    flex: 1;
+    min-height: 0;
+}
+
+body:has(#incidenciasView:not(.sala-view-hidden)) {
+    height: 100dvh;
+    overflow: hidden;
+}
+
+body:has(#incidenciasView:not(.sala-view-hidden)) > :is(.institutional-header, .institutional-footer) {
+    flex-shrink: 0;
+}
+
+body:has(#incidenciasView:not(.sala-view-hidden)) > .main-container,
+body:has(#incidenciasView:not(.sala-view-hidden)) .sala-computo-page,
+#incidenciasView:not(.sala-view-hidden) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    width: 100%;
+}
+
+#incidenciasView > header {
+    flex-shrink: 0;
+}
+
+.sala-incident-sidebar .sala-agenda-filters button i,
+.sala-incident-guide summary > i:first-child {
+    color: #c99d50;
+}
+
+.sala-incident-sidebar .sala-agenda-filters button.is-active {
+    border-color: #405442;
+    background: #526855;
+}
+
+.sala-incident-sidebar .sala-incident-guide {
+    background: #e4ebe0;
+}
+
+.sala-incident-guide .sala-agenda-help-toggle {
+    min-height: 42px;
+    padding: 8px 12px;
+}
+
+.sala-incident-guide .sala-agenda-help-toggle strong {
+    font-size: calc(0.82rem + 2px);
+}
+
+.sala-incident-guide p {
+    margin: 0;
+    padding: 4px 10px 10px;
+    color: #405442;
+    font-size: calc(0.8rem + 2px);
+}
+
+.sala-incident-guide[open] .sala-agenda-help-chevron {
+    transform: rotate(180deg);
+}
+
+.sala-incident-content {
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: auto;
+}
+
+:is(html:has(#incidenciasView:not(.sala-view-hidden)), #incidenciasView *, #incidentHistoryDateRange-panel, #incidentDateRange-panel, #incidentEquipment-options) {
+    scrollbar-width: none;
+}
+
+:is(html:has(#incidenciasView:not(.sala-view-hidden)), #incidenciasView *, #incidentHistoryDateRange-panel, #incidentDateRange-panel, #incidentEquipment-options)::-webkit-scrollbar {
+    display: none;
+}
+
+body:has(#incidenciasView:not(.sala-view-hidden) #incidentCapture:not([hidden])) {
+    height: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.sala-incident-content:has(> #incidentCapture:not([hidden])) {
+    overflow: visible;
+    scrollbar-gutter: auto;
+}
+
+#incidenciasView #incidentCapture {
+    padding: clamp(12px, 1.5vw, 20px);
+}
+
+#incidentCapture .sala-session-demo-note {
+    margin-bottom: 8px;
+}
+
+#incidentCapture .sala-incident-form {
+    gap: 8px;
+}
+
+#incidentCapture .sala-incident-section + .sala-incident-section {
+    margin-top: 0;
+}
+
+#incidentCapture .sala-incident-step-trigger {
+    min-height: 44px;
+    padding-block: 6px;
+}
+
+#incidentCapture .sala-incident-step-body {
+    gap: 8px;
+    padding-block: 8px 4px;
+}
+
+#incidentCapture .sala-incident-readonly {
+    gap: 8px;
+    padding: 10px;
+}
+
+@media (min-width: 901px) and (min-height: 780px) {
+    #incidenciasView #incidentCapture {
+        padding-block: 24px;
+    }
+
+    #incidentCapture .sala-incident-step-trigger {
+        min-height: 47px;
+    }
+
+    #incidentCapture .sala-incident-step-body {
+        gap: 10px;
+    }
+
+    #incidentCapture .sala-incident-readonly {
+        padding: 12px;
+    }
+
+    #incidentCapture #incidentDescription {
+        min-height: 92px;
+    }
+}
+
+.sala-incident-content [hidden].sala-sessions-panel,
+.sala-incident-pagination[hidden] {
+    display: none;
+}
+
+.sala-incident-content [data-incident-pane]:not([hidden]) {
+    animation: sala-incident-pane-in 250ms ease-out;
+}
+
+@keyframes sala-incident-pane-in {
+    from { opacity: 0; transform: translateX(10px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+.sala-incident-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 12px;
+}
+
+.sala-incident-pagination {
+    align-items: center;
+    justify-content: center;
+    margin-top: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sala-incident-content [data-incident-pane]:not([hidden]) { animation: none; }
+}
+
+/* Bitácora de fallas */
+#incidenciasView {
+    --bitacora-dark: #405442;
+    --bitacora-green: #526855;
+    --bitacora-sage: #e4ebe0;
+    --bitacora-gold: #c99d50;
+    --bitacora-light: #f7f8f6;
+    --bitacora-border: #d7e0d3;
+    --bitacora-danger: #a64f46;
+    --bitacora-muted: #647166;
+    --bitacora-ink: #2c3d30;
+    color: var(--bitacora-dark);
+}
+
+.sala-incident-sidebar.sala-agenda-sidebar,
+.sala-incident-content .sala-incident-list {
+    background: #fff;
+    border: 1px solid var(--bitacora-border);
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgba(64, 84, 66, 0.06);
+}
+
+.sala-incident-sidebar.sala-agenda-sidebar {
+    position: static;
+    align-self: start;
+    min-width: 0;
+    padding: 12px;
+    max-height: 100%;
+    overflow-y: auto;
+}
+
+.sala-incident-sidebar.sala-agenda-sidebar .sala-agenda-filters {
+    gap: 3px;
+}
+
+.sala-incident-sidebar .sala-agenda-filters h2 {
+    margin: 0;
+    padding: 7px 5px 3px;
+    color: #886421;
+    font-size: calc(0.72rem + 2px);
+    text-transform: uppercase;
+}
+
+.sala-incident-sidebar .sala-agenda-filters button {
+    min-height: 38px;
+    padding: 7px 8px;
+    color: var(--bitacora-dark);
+    font-size: calc(0.88rem + 2px);
+}
+
+.sala-incident-sidebar .sala-agenda-filters button.is-active {
+    color: #fff;
+}
+
+.sala-incident-content .sala-incident-list {
+    padding: clamp(12px, 1.6vw, 22px);
+}
+
+.sala-incident-list h2,
+.sala-incident-dialog h2 {
+    margin: 0 0 12px;
+    color: var(--bitacora-dark);
+    font-size: clamp(1.2rem, 1.6vw, 1.45rem);
+}
+
+#incidentHistoryFilters .sala-incident-filter-panel {
+    border: 1px solid var(--bitacora-border);
+    border-radius: 12px;
+    background: #eef2eb;
+    container-type: inline-size;
+}
+
+#incidentHistoryFilters .sala-incident-filter-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 8px 12px;
+    border-radius: 11px 11px 0 0;
+    background: var(--bitacora-dark);
+    color: #fff;
+}
+
+#incidentHistoryFilters .sala-incident-filter-heading h3 {
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+#incidentHistoryFilters .sala-incident-filter-heading h3 i {
+    margin-inline-end: 5px;
+    color: var(--bitacora-gold);
+}
+
+#incidentHistoryFilters .sala-incident-filter-heading .sala-back-btn {
+    min-height: 32px;
+    margin: 0;
+    padding: 4px 10px;
+    gap: 6px;
+    box-shadow: none;
+}
+
+#incidentHistoryFilters .sala-incident-filter-heading .sala-back-btn i {
+    width: auto;
+    height: auto;
+    background: transparent;
+    color: inherit;
+    transform: none;
+}
+
+#incidentHistoryFilters .sala-incident-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 30fr) minmax(0, 25fr) minmax(0, 45fr);
+    align-items: end;
+    gap: 16px;
+    padding: 12px;
+}
+
+#incidentHistoryFilters .sala-incident-filters .sala-history-field > :is(label, span) {
+    color: var(--bitacora-dark);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+#incidentHistoryFilters .sala-incident-filters :is(input[type="search"], .audit-input, select) {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    min-height: 44px;
+    padding-block: 6px;
+    padding-inline-start: 10px;
+    border: 1px solid var(--bitacora-border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--bitacora-dark);
+    font: inherit;
+    font-size: 0.88rem;
+}
+
+@container (max-width: 620px) {
+    #incidentHistoryFilters .sala-incident-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #incidentHistoryFilters .sala-incident-filter-search {
+        grid-column: 1 / -1;
+    }
+}
+
+@container (max-width: 380px) {
+    #incidentHistoryFilters .sala-incident-filters {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.sala-incident-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-block: 9px 12px;
+}
+
+.sala-incident-list [data-report-status] {
+    margin: 0;
+    font-size: 0.88rem;
+}
+
+.sala-incident-gold,
+.sala-incident-more,
+.sala-incident-actions button {
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+    font: inherit;
+}
+
+.sala-incident-gold {
+    padding: 8px 14px;
+    background: var(--bitacora-gold);
+    color: #242b21;
+    font-size: 0.86rem;
+    font-weight: 700;
+}
+
+#incidentReports #incidentExport {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 9px 16px;
+    border-radius: 11px;
+    font-size: 0.95rem;
+    box-shadow: 0 5px 12px rgba(62, 49, 24, 0.18);
+}
+
+.sala-incident-gold:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.sala-incident-list .sala-incident-history-table th {
+    background: var(--bitacora-sage);
+}
+
+.sala-incident-list .sala-incident-history-table {
+    min-width: 630px;
+    color: var(--bitacora-dark);
+    font-size: 0.8rem;
+}
+
+.sala-incident-list .sala-incident-history-table :is(th, td) {
+    padding: 7px 9px;
+    vertical-align: middle;
+}
+
+.sala-incident-list .sala-incident-history-table th:first-child {
+    border-radius: 6px 0 0 6px;
+}
+
+.sala-incident-list .sala-incident-history-table th:last-child {
+    border-radius: 0 6px 6px 0;
+}
+
+.sala-incident-description,
+.sala-incident-dialog dd {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.sala-incident-list .sala-incident-history-table :is(td, th):first-child {
+    white-space: nowrap;
+}
+
+.sala-incident-more {
+    min-width: 36px;
+    min-height: 34px;
+    background: transparent;
+    color: var(--bitacora-green);
+}
+
+.sala-incident-more:hover,
+.sala-incident-actions button:hover {
+    background: var(--bitacora-sage);
+}
+
+.sala-incident-actions {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 4px;
+    border: 1px solid var(--bitacora-border);
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 4px 16px rgba(40, 55, 41, 0.18);
+}
+
+.sala-incident-actions button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 12px;
+    background: #fff;
+    color: var(--bitacora-dark);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.sala-incident-dialog {
+    width: min(540px, calc(100% - 32px));
+    max-height: calc(100dvh - 32px);
+    padding: clamp(16px, 3vw, 26px);
+    border: 1px solid var(--bitacora-border);
+    border-radius: 14px;
+    color: var(--bitacora-dark);
+}
+
+.sala-incident-dialog[open] {
+    animation: sala-incident-dialog-in 260ms ease-out;
+}
+
+.sala-incident-dialog::backdrop {
+    background: rgba(25, 34, 25, 0.56);
+}
+
+.sala-incident-dialog dl {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 8px;
+    background: var(--bitacora-light);
+}
+
+.sala-incident-dialog dt {
+    font-weight: 700;
+}
+
+.sala-incident-dialog dd {
+    margin: 0;
+}
+
+.sala-incident-dialog .sala-incident-toolbar {
+    justify-content: end;
+    margin-bottom: 0;
+}
+
+@keyframes sala-incident-dialog-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.sala-incident-sidebar .sala-agenda-filters h2:not(:first-child) {
+    border-top: 1px solid var(--bitacora-border);
+    margin-top: 8px;
+}
+
+.sala-incident-intro {
+    margin: -5px 0 14px;
+    font-size: 0.88rem;
+}
+
+.sala-incident-list .sala-incident-history-table tbody tr:hover {
+    background: var(--bitacora-light);
+}
+
+.sala-incident-empty {
+    display: grid;
+    justify-items: center;
+    gap: 5px;
+    padding: 20px 12px;
+    border: 1px dashed var(--bitacora-border);
+    border-radius: 10px;
+    background: var(--bitacora-light);
+    text-align: center;
+}
+
+.sala-incident-empty i {
+    color: var(--bitacora-green);
+    font-size: 1.25rem;
+}
+
+.sala-incident-empty p,
+.sala-incident-toolbar p {
+    margin: 0;
+    font-size: 0.88rem;
+}
+
+.sala-incident-preview {
+    margin-top: 12px;
+    padding-block: 10px;
+    border-top: 1px solid var(--bitacora-border);
+    font-size: 0.86rem;
+}
+
+.sala-incident-preview summary {
+    width: fit-content;
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.sala-incident-preview p {
+    margin: 8px 0;
+}
+
+.sala-incident-dialog-header > i {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--bitacora-sage);
+    color: var(--bitacora-dark);
+}
+
+.sala-incident-dialog-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.sala-incident-dialog-header h2 {
+    margin: 0;
+}
+
+.sala-incident-dialog {
+    box-shadow: 0 14px 42px rgba(25, 34, 25, 0.26);
+}
+
+.sala-incident-dialog-fields {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.sala-incident-edit-toggles {
+    display: grid;
+    gap: 7px;
+    margin: 0;
+    padding: 9px 11px;
+    border: 1px solid var(--bitacora-border);
+    border-radius: 8px;
+    background: #f7f9f5;
+}
+
+.sala-incident-edit-toggles legend {
+    padding: 0 4px;
+    color: var(--bitacora-muted);
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+.sala-incident-edit-toggles label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--bitacora-ink);
+    font-size: .88rem;
+}
+
+.sala-incident-edit-toggles input {
+    accent-color: var(--bitacora-dark);
+}
+
+.sala-incident-use-impact input[type="radio"] {
+    accent-color: var(--bitacora-green);
+}
+
+.sala-incident-dialog :is(textarea, select):disabled {
+    background: #f0f2ef;
+    color: #7a817b;
+    cursor: not-allowed;
+}
+
+.sala-incident-edit-status {
+    margin: 0;
+    color: var(--bitacora-muted);
+    font-size: .8rem;
+    line-height: 1.4;
+}
+
+.sala-incident-dialog :is(textarea, select) {
+    width: 100%;
+    min-height: 36px;
+    padding: 7px 9px;
+    border: 1px solid var(--bitacora-border);
+    border-radius: 6px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+}
+
+.sala-incident-edit-readonly {
+    display: none;
+}
+
+#incidentDialog {
+    --incident-dialog-inset: clamp(12px, 4vw, 22px);
+    width: min(610px, calc(100% - 24px));
+    padding: 0 var(--incident-dialog-inset);
+    overflow-y: auto;
+}
+
+#incidentDialog .sala-incident-dialog-header {
+    align-items: start;
+    margin: 0 calc(-1 * var(--incident-dialog-inset)) 10px;
+    padding: 13px var(--incident-dialog-inset);
+    background: var(--bitacora-dark);
+    color: #fff;
+}
+
+#incidentDialog .sala-incident-dialog-header h2 {
+    color: inherit;
+}
+
+#incidentDialog .sala-incident-dialog-header > i {
+    flex: 0 0 32px;
+}
+
+#incidentDialog .sala-incident-edit-readonly {
+    display: block;
+    margin: 3px 0 0;
+    font-size: 0.82rem;
+}
+
+#incidentDialog [data-dialog-note] {
+    margin: 0 0 6px;
+}
+
+#incidentDialog .sala-incident-edit-readonly {
+    font-weight: 700;
+}
+
+#incidentDialog [data-dialog-details] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 5px 0 12px;
+    border: 1px solid var(--bitacora-border);
+    background: #eef2eb;
+    font-size: 0.85rem;
+}
+
+#incidentDialog [data-dialog-details] > div {
+    min-width: 0;
+}
+
+#incidentDialog [data-dialog-details] dt {
+    font-size: 0.78rem;
+}
+
+#incidentDialog:has([data-dialog-edit]:not([hidden])) [data-dialog-details] {
+    font-size: 1rem;
+}
+
+#incidentDialog:has([data-dialog-edit]:not([hidden])) [data-dialog-details] dt {
+    font-size: 0.95rem;
+}
+
+#incidentDialog:has([data-dialog-edit]:not([hidden])) [data-dialog-details] > :first-child {
+    align-self: start;
+    text-align: end;
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 361px) {
+    #incidentDialog:has([data-dialog-edit]:not([hidden])) [data-dialog-details] > :first-child {
+        grid-area: 1 / 3;
+    }
+
+    #incidentDialog:has([data-dialog-edit]:not([hidden])) [data-dialog-details] > :nth-child(2) {
+        grid-area: 1 / 1;
+    }
+}
+
+#incidentDialog [data-dialog-edit] h3 {
+    margin: 0;
+    font-size: 0.98rem;
+}
+
+#incidentDialog :is(textarea, select) {
+    min-height: 38px;
+    border-color: var(--bitacora-border);
+    border-radius: 8px;
+    font-size: 0.87rem;
+}
+
+#incidentDialog .sala-incident-toolbar {
+    justify-content: center;
+    margin: 12px calc(-1 * var(--incident-dialog-inset)) 0;
+    padding: 10px var(--incident-dialog-inset);
+    border-top: 1px solid var(--bitacora-border);
+}
+
+#incidentDialog .sala-incident-toolbar button:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    margin: 0;
+    padding: 10px 18px;
+    border-radius: 11px;
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+#incidentDialog .sala-incident-toolbar .sala-incident-gold {
+    gap: 8px;
+    background: linear-gradient(120deg, var(--bitacora-green), var(--bitacora-dark));
+    color: #fff;
+    box-shadow: 0 5px 12px rgba(62, 80, 64, 0.18);
+}
+
+#incidentDialog:has([data-dialog-edit]:not([hidden])) .sala-incident-toolbar .sala-incident-gold::before {
+    content: "\f0c7";
+    font: var(--fa-font-solid);
+}
+
+.sala-incident-detail-close,
+.sala-incident-detail-readonly {
+    display: none;
+}
+
+#incidentDialog:has([data-dialog-icon].fa-eye) {
+    .sala-incident-dialog-header {
+        align-items: center;
+    }
+
+    .sala-incident-dialog-header h2 {
+        font-size: clamp(1.35rem, 3.5vw, 1.65rem);
+    }
+
+    .sala-incident-detail-close {
+        display: grid;
+        flex: 0 0 34px;
+        width: 34px;
+        height: 34px;
+        margin-inline-start: auto;
+        place-items: center;
+        border: 1px solid rgba(255, 255, 255, 0.45);
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+        cursor: pointer;
+    }
+
+    .sala-incident-detail-close:hover {
+        background: rgba(255, 255, 255, 0.15);
+    }
+
+    .sala-incident-detail-close:focus-visible {
+        outline-color: #fff;
+    }
+
+    .sala-incident-edit-readonly {
+        display: none;
+    }
+
+    [data-dialog-details] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 16px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font-size: 0.98rem;
+    }
+
+    [data-dialog-details] dt {
+        font-size: 0.82rem;
+        color: var(--bitacora-green);
+    }
+
+    [data-dialog-details] > :nth-child(1) {
+        grid-area: 1 / 2 / span 2;
+        text-align: end;
+        align-self: start;
+        overflow-wrap: anywhere;
+    }
+
+    [data-dialog-details] > :nth-child(3) {
+        grid-area: 1 / 1;
+        padding-top: 3px;
+    }
+
+    [data-dialog-details] > :nth-child(3) dd {
+        color: var(--bitacora-dark);
+        font-size: 1.45rem;
+        font-weight: 700;
+    }
+
+    [data-dialog-details] > :nth-child(4) {
+        grid-area: 2 / 1;
+        padding: 2px 0 10px;
+    }
+
+    [data-dialog-details] > :is(:nth-child(2), :nth-child(6)) {
+        padding-block: 8px;
+        border-top: 1px solid var(--bitacora-border);
+    }
+
+    [data-dialog-details] > :nth-child(2) { grid-area: 3 / 1; }
+    [data-dialog-details] > :nth-child(6) { grid-area: 3 / 2; }
+
+    [data-dialog-details] > :is(:nth-child(2), :nth-child(3), :nth-child(6)) dt::before {
+        margin-inline-end: 6px;
+        color: #9b7028;
+        font: var(--fa-font-solid);
+    }
+
+    [data-dialog-details] > :nth-child(2) dt::before { content: "\f133"; }
+    [data-dialog-details] > :nth-child(3) dt::before { content: "\f108"; }
+    [data-dialog-details] > :nth-child(6) dt::before { content: "\f007"; }
+
+    [data-dialog-details] > :nth-child(5) {
+        grid-area: 4 / 1 / auto / -1;
+        margin-bottom: 8px;
+        padding: 11px 12px;
+        border-inline-start: 3px solid var(--bitacora-gold);
+        border-radius: 6px;
+        background: #eef2eb;
+    }
+
+
+    .sala-incident-toolbar {
+        justify-content: space-between;
+    }
+
+    .sala-incident-detail-readonly {
+        display: inline-block;
+        color: var(--bitacora-green);
+        font-size: 0.84rem;
+    }
+
+    .sala-incident-toolbar .sala-back-btn {
+        display: none;
+    }
+}
+
+.app-confirm-dialog.is-danger:has(.app-confirm-reason:not([hidden])) {
+    padding: clamp(14px, 4vw, 22px);
+
+    .app-confirm-icon {
+        width: 46px;
+        height: 46px;
+        margin-bottom: 10px;
+        border-color: #d8e1d8;
+        background: #f1f5ef;
+        box-shadow: none;
+    }
+
+    .app-confirm-icon::after {
+        border-color: #d8e1d8;
+    }
+
+    .app-confirm-icon i::before {
+        content: "\f2ed";
+    }
+
+    #appConfirmMessage {
+        margin: 6px 0 12px;
+        font-size: 0.9rem;
+    }
+
+    .app-confirm-details {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+        gap: 0 12px;
+        margin-bottom: 12px;
+        padding: 8px 11px;
+    }
+
+    .app-confirm-details > div {
+        display: block;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .app-confirm-details > :nth-child(1) {
+        grid-area: 1 / 2;
+        align-self: start;
+        text-align: end;
+    }
+
+    .app-confirm-details > :nth-child(2) {
+        grid-area: 2 / 1 / auto / -1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 8px;
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 1px solid #d8e1d8;
+    }
+
+    .app-confirm-details > :nth-child(3) {
+        grid-area: 1 / 1;
+        position: relative;
+        padding-inline-start: 32px;
+    }
+
+    .app-confirm-details > :nth-child(3)::before {
+        position: absolute;
+        inset: 50% auto auto 0;
+        transform: translateY(-50%);
+        color: var(--color-green-hover);
+        font: var(--fa-font-solid);
+        content: "\f108";
+    }
+
+    .app-confirm-reason {
+        margin-bottom: 12px;
+    }
+
+    .app-confirm-reason select {
+        padding-inline: 13px;
+        border-color: #bbc0b9;
+        border-radius: 8px;
+        background: #f8f9f7;
+        color: #202420;
+        text-align: left;
+    }
+
+    .app-confirm-reason select:valid {
+        border-color: #a4b8a2;
+        background: #edf4eb;
+        color: var(--color-green-hover);
+    }
+
+    .app-confirm-reason select::picker-icon {
+        content: "";
+        width: 7px;
+        height: 7px;
+        align-self: center;
+        margin-inline-start: auto;
+        color: #525952;
+        border-right: 1.5px solid currentColor;
+        border-bottom: 1.5px solid currentColor;
+        transform: translateY(-2px) rotate(45deg);
+    }
+
+    @supports (appearance: base-select) {
+        .app-confirm-reason select {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .app-confirm-reason select::picker(select) {
+            padding: 8px 9px;
+            border: 1px solid #dedfdb;
+            border-radius: 16px;
+            background: #fff;
+            box-shadow: 0 6px 16px rgba(32, 36, 32, 0.12);
+        }
+
+        .app-confirm-reason option {
+            min-height: 32px;
+            padding: 5px 12px;
+            border-radius: 6px;
+            color: #202420;
+        }
+
+        .app-confirm-reason option:is(:checked, :hover, :focus-visible) {
+            background: #e5eee2;
+            color: var(--color-green-hover);
+        }
+
+        .app-confirm-reason option:checked {
+            font-weight: 700;
+        }
+    }
+
+    .app-confirm-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .app-confirm-actions button {
+        min-width: 0;
+        min-height: 42px;
+        padding: 8px;
+        border-radius: 8px;
+    }
+}
+
+#incidentDialog:has([data-dialog-icon].fa-eye) {
+    width: min(750px, calc(100% - 24px));
+
+    [data-dialog-icon]::before {
+        content: "\f15c";
+    }
+
+    [data-dialog-details] {
+        grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+        gap: 0 16px;
+        margin-top: 16px;
+        font-size: 0.9rem;
+    }
+
+    [data-dialog-details] dt {
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+
+    [data-dialog-details] > :nth-child(1) {
+        align-self: start;
+        justify-self: end;
+        max-width: 100%;
+    }
+
+    [data-dialog-details] > :nth-child(3) {
+        position: relative;
+        padding: 0 0 0 74px;
+    }
+
+    [data-dialog-details] > :nth-child(3) dt::before {
+        position: absolute;
+        inset: 4px auto auto 0;
+        display: grid;
+        width: 60px;
+        height: 60px;
+        margin: 0;
+        place-items: center;
+        border-radius: 12px;
+        background: var(--bitacora-sage);
+        color: var(--bitacora-green);
+        font-size: 1.4rem;
+    }
+
+    [data-dialog-details] > :nth-child(3) dd {
+        margin-top: 2px;
+        font-weight: 600;
+    }
+
+    [data-dialog-details] > :nth-child(4) {
+        padding: 3px 0 18px 74px;
+        color: var(--bitacora-green);
+    }
+
+    [data-dialog-details] > :nth-child(4) :is(dt, dd) {
+        display: inline;
+        font-size: 0.84rem;
+    }
+
+    [data-dialog-details] > :nth-child(4) dt::after {
+        content: ": ";
+    }
+
+    [data-dialog-details]::before {
+        grid-area: 3 / 1;
+        padding: 13px 0 10px;
+        border-top: 1px solid var(--bitacora-border);
+        border-bottom: 1px solid var(--bitacora-border);
+        color: var(--bitacora-dark);
+        font-size: 1rem;
+        font-weight: 700;
+        content: "Información del registro";
+    }
+
+    [data-dialog-details] > :is(:nth-child(2), :nth-child(6)) {
+        grid-column: 1;
+        padding: 9px 0 3px;
+        border-top: 0;
+    }
+
+    [data-dialog-details] > :nth-child(2) { grid-row: 4; }
+    [data-dialog-details] > :nth-child(6) { grid-row: 5; }
+
+    [data-dialog-details] > :is(:nth-child(2), :nth-child(6)) dd {
+        margin: 3px 0 0;
+        font-weight: 700;
+    }
+
+    [data-dialog-details] > :nth-child(5) {
+        grid-area: 3 / 2 / 6;
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        padding: 0 0 0 16px;
+        border-top: 1px solid var(--bitacora-border);
+        border-inline-start: 1px solid var(--bitacora-border);
+        border-radius: 0;
+        background: transparent;
+    }
+
+    [data-dialog-details] > :nth-child(5) dt {
+        margin: 0 0 12px;
+        padding: 13px 0 10px;
+        border-bottom: 1px solid var(--bitacora-border);
+        color: var(--bitacora-dark);
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    [data-dialog-details] > :nth-child(5) dd {
+        flex: 1;
+        min-height: 64px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: #eef2eb;
+    }
+
+    .sala-incident-toolbar {
+        background: var(--bitacora-light);
+    }
+
+    .sala-incident-detail-readonly::before {
+        margin-inline-end: 6px;
+        content: "\f023";
+        font: var(--fa-font-solid);
+        font-size: 0.75rem;
+    }
+
+    @media (max-width: 520px) {
+        [data-dialog-details]::before {
+            grid-column: 1 / -1;
+        }
+
+        [data-dialog-details] > :is(:nth-child(2), :nth-child(6)) {
+            grid-column: 1 / -1;
+        }
+
+        [data-dialog-details] > :nth-child(5) {
+            grid-area: 6 / 1 / auto / -1;
+            margin-top: 8px;
+            padding-inline-start: 0;
+            border-inline-start: 0;
+        }
+    }
+
+    @media (max-width: 400px) {
+        [data-dialog-details] > :nth-child(3),
+        [data-dialog-details] > :nth-child(4) {
+            padding-inline-start: 42px;
+        }
+
+        [data-dialog-details] > :nth-child(3) dt::before {
+            width: 34px;
+            height: 34px;
+            font-size: 1rem;
+        }
+
+        [data-dialog-details] > :nth-child(3) dd {
+            font-size: 1.15rem;
+        }
+    }
+}
+
+@supports (appearance: base-select) {
+    .app-confirm-dialog.is-danger .app-confirm-reason select {
+        --incident-picker-height: 184px;
+    }
+
+    .app-confirm-dialog.is-danger .app-confirm-reason select::picker(select) {
+        position-area: block-end;
+        position-try-fallbacks: none;
+        box-sizing: border-box;
+        width: anchor-size(width);
+        max-height: min(var(--incident-picker-height), calc(100% - 5px));
+        margin-block: 5px 0;
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+        scrollbar-width: none;
+    }
+
+    .app-confirm-dialog.is-danger .app-confirm-reason select:open {
+        margin-bottom: clamp(64px, calc(100dvh - 460px), calc(var(--incident-picker-height) + 5px));
+    }
+
+    @media (max-height: 650px) {
+        .app-confirm-dialog.is-danger:has(.app-confirm-reason select:open) {
+            margin-block-start: 8px;
+        }
+    }
+}
+
+@media (max-width: 360px) {
+    #incidentDialog [data-dialog-details] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.sala-incident-actions .sala-incident-danger {
+    color: var(--bitacora-danger);
+}
+
+#incidenciasView :is(button, input, select, textarea, summary):focus-visible {
+    outline: 2px solid var(--bitacora-green);
+    outline-offset: 2px;
+}
+
+#incidenciasView :is(.sala-incident-gold, .sala-incident-more, .sala-incident-actions button) {
+    transition: background-color 250ms ease, color 250ms ease;
+}
+
+.sala-incident-gold:not(.sala-incident-danger):hover {
+    background: #dab269;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #incidenciasView :is(.sala-incident-gold, .sala-incident-more, .sala-incident-actions button) {
+        transition: none;
+    }
+}
+
+@media (max-width: 700px) {
+    .sala-incident-layout {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+
+    .sala-incident-sidebar.sala-agenda-sidebar .sala-agenda-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sala-incident-sidebar .sala-agenda-filters h2 {
+        grid-column: 1 / -1;
+    }
+
+    .sala-incident-sidebar .sala-agenda-filters button {
+        min-height: 36px;
+        font-size: calc(0.77rem + 2px);
+    }
+}
+
+@media (max-width: 500px), (max-height: 650px) {
+    body:has(#incidenciasView:not(.sala-view-hidden)) {
+        height: auto;
+        overflow: auto;
+    }
+
+    .sala-incident-layout {
+        grid-template-rows: auto auto;
+    }
+
+    .sala-incident-content {
+        overflow: visible;
+        scrollbar-gutter: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sala-incident-dialog[open] { animation: none; }
+}
+
+.sala-incident-panel {
+    max-width: 1100px;
+    margin-top: 0;
+    margin-right: auto;
+    margin-left: auto;
+}
+
+.sala-incident-panel .sala-sessions-heading {
+    text-align: left;
+}
+
+.sala-incident-panel .sala-sessions-heading > div {
+    flex: 1 1 auto;
+}
+
+.sala-incident-panel .sala-sessions-heading > .sala-back-btn {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
+.sala-incident-form {
+    display: grid;
+    gap: 20px;
+}
+
+.sala-incident-section {
+    display: grid;
+    gap: 0;
+}
+
+.sala-incident-section + .sala-incident-section {
+    margin-top: 10px;
+}
+
+.sala-incident-section-title {
+    margin: 0;
+}
+
+.sala-incident-step-trigger {
+    width: 100%;
+    min-height: 52px;
+    padding: 9px 14px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    border: 1px solid rgba(82, 104, 85, 0.18);
+    border-radius: 12px;
+    background: #f8faf7;
+    color: var(--color-green-hover);
+    font: inherit;
+    font-size: 0.96rem;
+    font-weight: 800;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+
+.sala-incident-step-trigger:disabled {
+    cursor: not-allowed;
+    opacity: .7;
+}
+
+.sala-incident-step-trigger:not(:disabled):hover {
+    border-color: rgba(82, 104, 85, 0.4);
+    background: #f1f5ee;
+}
+
+.sala-incident-section.is-active .sala-incident-step-trigger {
+    border-color: rgba(82, 104, 85, 0.42);
+    background: #fff;
+    box-shadow: 0 5px 16px rgba(38, 56, 25, .07);
+}
+
+.sala-incident-step-number {
+    display: grid;
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(82, 104, 85, 0.1);
+    color: var(--color-green);
+    font-size: 0.8rem;
+}
+
+.sala-incident-section.is-complete .sala-incident-step-number {
+    background: var(--color-green);
+    color: #fff;
+}
+
+.sala-incident-step-trigger small {
+    overflow: hidden;
+    margin-left: auto;
+    color: var(--muted);
+    font-size: .78rem;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sala-incident-step-body {
+    display: grid;
+    gap: 14px;
+    padding: 16px 4px 4px;
+    animation: sala-incident-step-in .22s ease both;
+}
+
+.sala-incident-section[hidden],
+.sala-incident-step-body[hidden] {
+    display: none !important;
+}
+
+@keyframes sala-incident-step-in {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.sala-incident-search {
+    max-width: 780px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.sala-incident-history-help {
+    max-width: 800px;
+    margin: -4px 0 0;
+    color: var(--muted);
+    font-size: 0.86rem;
+    line-height: 1.55;
+}
+
+.sala-incident-history-search {
+    align-items: end;
+}
+
+.sala-incident-lookup {
+    min-height: 44px;
+    justify-self: start;
+    white-space: nowrap;
+}
+
+.sala-incident-continue-unknown {
+    justify-self: start;
+    padding: 8px 11px;
+    border: 1px solid rgba(82, 104, 85, 0.25);
+    border-radius: 9px;
+    background: #fff;
+    color: var(--color-green-hover);
+    font: inherit;
+    font-size: .83rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.sala-incident-continue-unknown:hover {
+    background: rgba(82, 104, 85, 0.07);
+}
+
+.sala-incident-history-panel {
+    overflow: hidden;
+    border: 1px solid rgba(82, 104, 85, 0.18);
+    border-radius: 12px;
+    background: #fff;
+}
+
+.sala-incident-history-status {
+    margin: 0;
+    padding: 12px 14px;
+    border-bottom: 1px solid rgba(82, 104, 85, 0.12);
+    background: rgba(82, 104, 85, 0.045);
+    color: var(--color-green-hover);
+    font-size: 0.84rem;
+    font-weight: 700;
+}
+
+.sala-incident-equipment-status {
+    margin: 7px 0 0;
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
+.sala-incident-equipment-status.is-error {
+    color: #a72b27;
+}
+
+.sala-incident-retry-btn {
+    margin: 8px 0 0;
+}
+
+.sala-incident-retry-btn[hidden] {
+    display: none !important;
+}
+
+.sala-incident-history-table-wrap {
+    overflow-x: auto;
+}
+
+.sala-incident-history-table {
+    width: 100%;
+    min-width: 650px;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+    text-align: left;
+}
+
+.sala-incident-history-table th,
+.sala-incident-history-table td {
+    padding: 11px 13px;
+    border-bottom: 1px solid rgba(82, 104, 85, 0.1);
+}
+
+.sala-incident-history-table th {
+    background: #f7f9f5;
+    color: var(--color-green-hover);
+    font-weight: 800;
+}
+
+.sala-incident-history-table tr:last-child td {
+    border-bottom: 0;
+}
+
+.sala-incident-history-table tr.is-selected td {
+    background: rgba(82, 104, 85, 0.09);
+}
+
+.sala-incident-select-record {
+    padding: 6px 10px;
+    border: 1px solid rgba(82, 104, 85, 0.28);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--color-green);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.sala-incident-select-record:hover {
+    border-color: var(--color-green);
+    background: rgba(82, 104, 85, 0.07);
+}
+
+.sala-incident-no-history {
+    margin: 0;
+    padding: 15px;
+    color: #70591e;
+    font-size: 0.84rem;
+    line-height: 1.5;
+}
+
+.sala-incident-equipment-field select {
+    border-color: rgba(82, 104, 85, 0.35);
+    background: #fff;
+    font-weight: 600;
+}
+
+.sala-incident-equipment-field small {
+    display: block;
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 0.77rem;
+    font-weight: 500;
+    line-height: 1.45;
+}
+
+#incidenciasView [hidden] {
+    display: none !important;
+}
+
+.sala-incident-extra {
+    grid-column: 1 / -1;
+}
+
+.sala-incident-search .sala-history-field small {
+    color: var(--muted);
+    font-size: 0.76rem;
+    font-weight: 500;
+}
+
+.sala-incident-external-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: -4px 0 0;
+    padding: 10px 12px;
+    border: 1px solid rgba(215, 169, 59, 0.35);
+    border-radius: 10px;
+    background: rgba(215, 169, 59, 0.09);
+    color: #68551f;
+    font-size: 0.88rem;
+    line-height: 1.45;
+}
+
+.sala-incident-external-note i {
+    margin-top: 2px;
+    color: #a77c19;
+}
+
+.sala-incident-readonly,
+.sala-incident-choice {
+    min-width: 0;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid rgba(82, 104, 85, 0.18);
+    border-radius: 12px;
+    background: rgba(82, 104, 85, 0.035);
+}
+
+.sala-incident-readonly legend,
+.sala-incident-choice legend {
+    padding: 0 8px;
+    color: var(--color-green-hover);
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.sala-incident-readonly {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.sala-incident-readonly > div {
+    min-width: 0;
+    display: grid;
+    gap: 5px;
+}
+
+.sala-incident-readonly span {
+    color: var(--muted);
+    font-size: calc(0.76rem + 1px);
+}
+
+.sala-incident-readonly strong {
+    color: var(--color-green-hover);
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+
+.sala-incident-choice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 22px;
+}
+
+.sala-incident-choice legend {
+    float: left;
+    width: 100%;
+}
+
+.sala-incident-choice label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-main);
+    font-size: 0.9rem;
+}
+
+.sala-incident-choice input {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--color-green);
+}
+
+.sala-incident-submit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+#incidentCapture .sala-incident-submit {
+    margin-top: 8px;
+}
+
+#incidentCapture .sala-incident-submit .sala-form-submit {
+    min-height: 50px;
+    padding-inline: 24px;
+    font-size: calc(1em + 1px);
+}
+
+.sala-subview-active .sala-kiosk-card {
+    display: none;
+}
+
+body.sala-subview-active .sala-computo-heading {
+    margin-bottom: clamp(10px, 1.5vh, 16px);
+}
+
+#bitacoraView .sala-sessions-panel,
+#incidenciasView .sala-sessions-panel {
+    margin-top: 0;
+}
+
+@media (max-width: 600px) {
+    .sala-incident-panel .sala-sessions-heading {
+        align-items: stretch;
+        flex-direction: column-reverse;
+    }
+
+    .sala-incident-panel .sala-sessions-heading > .sala-back-btn {
+        align-self: flex-end;
+    }
+}
+
+@keyframes sala-fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes sala-card-appear {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes sala-scheduler-card {
+    from {
+        opacity: 0;
+        transform: translateY(22px) scale(0.97);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes sala-form-icon-in {
+    from {
+        opacity: 0;
+        transform: scale(0.7) rotate(-12deg);
+    }
+}
+    @keyframes sala-calendar-open {
+        from {
+            opacity: 0;
+            transform: translateY(-5px) scale(0.98);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1) rotate(0);
+    }
+
+
+    @keyframes sala-kiosk-glow {0%, 100% {
+        box-shadow: 0 10px 24px rgba(62, 80, 64, 0.2);
+    }
+
+    50% {
+        box-shadow: 0 12px 30px rgba(62, 80, 64, 0.34);
+    }
+}
+
+@media (max-width: 850px) {
+    .sala-computo-body .main-container {
+        justify-content: flex-start;
+    }
+
+    .sala-computo-heading {
+        gap: 14px;
+        margin-bottom: 24px;
+    }
+
+    .sala-computo-eyebrow {
+        font-size: 0.8rem;
+    }
+
+    .sala-computo-heading h1 {
+        font-size: clamp(1.6rem, 3.5vw, 2rem);
+    }
+
+    .sala-computo-subtitle {
+        font-size: 0.95rem;
+    }
+
+    .sala-tools-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sala-tool-card {
+        min-height: 220px;
+    }
+
+    .sala-equipment-status {
+        grid-template-columns: 1fr;
+    }
+
+    .sala-sessions-table {
+        min-width: 900px;
+    }
+
+    .sala-history-toolbar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sala-history-export {
+        grid-column: 1 / -1;
+    }
+
+    .sala-incident-readonly {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .sala-computo-body .main-container {
+        padding: 16px 14px 22px;
+    }
+
+    .sala-computo-page {
+        padding-top: 0;
+    }
+
+    .sala-kiosk-card {
+        width: 100%;
+        max-width: 360px;
+        flex-wrap: wrap;
+        align-self: center;
+    }
+
+    .sala-computo-heading {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .sala-computo-heading h1 {
+        font-size: 1.55rem;
+        line-height: 1.25;
+    }
+
+    .sala-computo-subtitle {
+        margin-top: 6px;
+        font-size: 0.95rem;
+    }
+
+    .sala-kiosk-status {
+        margin-left: 66px;
+    }
+
+    .sala-tools-grid {
+        grid-template-columns: 1fr;
+    }
+
+    /* El selector y los formularios de agendamiento pasan a una columna. */
+    .sala-selection-grid,
+    .sala-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .sala-option-card {
+        min-height: 270px;
+    }
+
+    .sala-form-heading {
+        align-items: flex-start;
+        justify-content: flex-start;
+    }
+
+    .sala-form-actions,
+    .sala-form-submit {
+        width: 100%;
+    }
+
+    .sala-tools-panel {
+        padding: 20px 16px;
+    }
+
+    .sala-tool-card {
+        min-height: 220px;
+        padding: 24px 18px;
+    }
+
+    .sala-sessions-panel {
+        padding: 20px 16px;
+    }
+
+    .sala-sessions-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .sala-history-toolbar,
+    .sala-incident-search,
+    .sala-incident-readonly {
+        grid-template-columns: 1fr;
+    }
+
+    .sala-incident-step-trigger {
+        flex-wrap: wrap;
+    }
+
+    .sala-incident-step-trigger small {
+        flex-basis: calc(100% - 39px);
+        margin: -5px 0 0 39px;
+    }
+
+    .sala-incident-lookup,
+    .sala-incident-continue-unknown {
+        width: 100%;
+    }
+
+    .sala-history-export {
+        grid-column: auto;
+        width: 100%;
+    }
+
+    .sala-incident-choice {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .sala-incident-submit,
+    .sala-incident-submit .sala-form-submit {
+        width: 100%;
+    }
+
+    .sala-equipment-status {
+        padding: 16px;
+    }
+
+    .sala-tool-status {
+        display: none;
+    }
+}
+
+@media (max-height: 900px) and (min-width: 851px) {
+    .sala-computo-body .main-container {
+        justify-content: flex-start;
+        padding-top: 8px;
+        padding-bottom: 8px;
+    }
+
+    .sala-computo-page {
+        padding-top: 4px;
+        padding-bottom: 12px;
+    }
+
+    .sala-computo-heading {
+        margin-bottom: 16px;
+    }
+
+    .sala-computo-heading h1 {
+        font-size: clamp(1.65rem, 3vw, 2.25rem);
+    }
+
+    .sala-computo-subtitle {
+        margin-top: 5px;
+        font-size: 0.95rem;
+    }
+
+    .sala-equipment-status {
+        margin-bottom: 14px;
+        padding: 14px 18px 12px;
+        gap: 12px 22px;
+    }
+
+    .sala-tools-panel {
+        padding: 16px 20px;
+    }
+
+    .sala-tools-heading {
+        margin-bottom: 16px;
+    }
+
+    .sala-tool-card {
+        min-height: 160px;
+        padding: 14px 16px;
+        gap: 10px;
+    }
+
+    .sala-tool-icon {
+        width: 68px;
+        height: 68px;
+        flex-basis: 68px;
+        border-radius: 20px;
+        font-size: 1.8rem;
+    }
+
+    .sala-sessions-panel {
+        margin-top: 14px;
+        padding: 20px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sala-computo-heading,
+    .sala-tools-panel,
+    .sala-tool-card,
+    .sala-kiosk-card {
+        animation: none;
+        opacity: 1;
+    }
+
+    .sala-tool-card,
+    .sala-tool-icon,
+    .sala-sessions-table tbody tr,
+    .sala-option-card,
+    .sala-option-icon,
+    .sala-form-submit {
+        transition: none;
+    }
+
+    .sala-incident-step-trigger,
+    .sala-incident-step-body {
+        animation: none;
+        transition: none;
+    }
+
+    .sala-option-card,
+    .sala-form-panel,
+    .sala-form-heading-icon,
+    .sala-scheduler-panel > #salaActivityPicker,
+    .sala-form-view,
+    .sala-calendar-popover {
+        animation: none;
+        opacity: 1;
+    }
+
+    .sala-option-link,
+    .sala-option-link i {
+        transition: none;
+    }
+
+    .sala-option-card:hover .sala-option-link,
+    .sala-option-card:focus-visible .sala-option-link,
+    .sala-option-card:hover .sala-option-link i,
+    .sala-option-card:focus-visible .sala-option-link i {
+        transform: none;
+    }
+
+    .sala-kiosk-card {
+        animation: none;
+    }
+
+    .sala-tool-card:hover {
+        transform: none;
+    }
+}
+
+body.sala-subview-active .sala-computo-page {
+    max-width: none;
+}
+
+body.sala-subview-active .sala-sessions-panel,
+body.sala-subview-active .sala-incident-panel,
+body.sala-subview-active .sala-form-panel {
+    width: 100%;
+    max-width: none;
+    margin-right: 0;
+    margin-left: 0;
+}
+
+body.sala-subview-active .sala-sessions-heading,
+body.sala-subview-active .sala-sessions-heading > div,
+body.sala-subview-active .sala-form-heading {
+    justify-content: flex-start;
+    text-align: left;
+}
+
+body.sala-subview-active .sala-form-heading {
+    margin-right: 0;
+    margin-left: 0;
+}
+
+body.sala-subview-active .sala-incident-search {
+    max-width: 100%;
+}
+
+.sala-computo-body .main-container {
+    justify-content: flex-start;
+    padding-top: 8px;
+}
+
+body.sala-scheduler-selector-active .main-container {
+    justify-content: flex-start;
+}
+
+.sala-computo-page {
+    padding-top: 0;
+}
+
+body.sala-scheduler-selector-active .sala-computo-page > .sala-computo-heading,
+.sala-computo-page:has(> #bitacoraView:not(.sala-view-hidden)) > .sala-computo-heading,
+.sala-computo-page:has(> #incidenciasView:not(.sala-view-hidden)) > .sala-computo-heading {
+    display: none;
+}
+
+body.sala-scheduler-selector-active .sala-computo-page {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+}
+
+body.sala-scheduler-selector-active #agendarSelectorView.sala-view-active {
+    width: 100%;
+    flex: 1 0 auto;
+    display: flex !important;
+    flex-direction: column;
+}
+
+body.sala-scheduler-selector-active #agendarSelectorView > .sala-scheduler-panel {
+    width: 100%;
+}
+
+body.sala-subview-active .sala-dashboard-heading {
+    display: none;
+}
+
+.sala-computo-heading.sala-view-heading {
+    gap: 12px 22px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.sala-view-heading .sala-computo-subtitle {
+    margin-top: 6px;
+}
+
+.sala-view-heading-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+body.sala-schedule-form-active .sala-reservation-heading,
+body.sala-schedule-form-active #agendarSelectorView > .sala-scheduler-panel {
+    display: none;
+}
+

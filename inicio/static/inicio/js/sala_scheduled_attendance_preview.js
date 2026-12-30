@@ -62,6 +62,7 @@ function prepararRegistroIndividual(panel, buscarAlumno, servicios = {}) {
     });
 
     const botonAgregar = vista.querySelector('[data-preview-toggle-add]');
+    const estadoInicialBusqueda = agregar.querySelector('[data-preview-search-state]');
     const formulario = vista.querySelector('[data-preview-search]');
     const cuenta = formulario.querySelector('input');
     const verCuenta = formulario.querySelector('[data-preview-visibility]');
@@ -69,9 +70,11 @@ function prepararRegistroIndividual(panel, buscarAlumno, servicios = {}) {
     const estadoBusqueda = vista.querySelector('[data-preview-search-status]');
     const resultado = vista.querySelector('[data-preview-result]');
     const incorporar = resultado.querySelector('[data-preview-include-student]');
+    const buscarOtro = resultado.querySelector('[data-preview-search-another]');
     let equipos = [];
     let lista = [];
     let candidato = null;
+    let cuentaCandidata = '';
     let versionBusqueda = 0;
 
     let filtroActual = 'pendientes';
@@ -79,22 +82,9 @@ function prepararRegistroIndividual(panel, buscarAlumno, servicios = {}) {
     const normalizar = texto => texto.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase().trim();
     const estaEnLista = id => [...tarjetas.children].some(fila => fila.dataset.alumnoId === String(id));
 
-    // showModal coloca el diálogo en la capa superior, fuera del recorte del recuadro.
-    const contenidoRegistro = vista.closest('.registros-kiosk-content');
-    const lateral = agregar.querySelector('.sala-roster-add-content');
-    function posicionarPanel() {
-        const { left, top, width, height } = contenidoRegistro.getBoundingClientRect();
-        Object.assign(agregar.style, {
-            left: left + 'px', top: top + 'px', width: width + 'px', height: height + 'px'
-        });
-    }
-    const dimensionesRegistro = new ResizeObserver(posicionarPanel);
     let cierrePanel;
     function cerrarPanel() {
         clearTimeout(cierrePanel);
-        dimensionesRegistro.disconnect();
-        window.removeEventListener('resize', posicionarPanel);
-        window.removeEventListener('scroll', posicionarPanel, true);
         agregar.classList.remove('cerrando');
         agregar.inert = false;
         if (agregar.open) agregar.close();
@@ -113,7 +103,7 @@ function prepararRegistroIndividual(panel, buscarAlumno, servicios = {}) {
             alCerrar?.();
         };
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) finalizar();
-        else cierrePanel = setTimeout(finalizar, 320);
+        else cierrePanel = setTimeout(finalizar, 180);
     }
 
     agregar.addEventListener('cancel', evento => {
@@ -126,9 +116,31 @@ function prepararRegistroIndividual(panel, buscarAlumno, servicios = {}) {
     agregar.querySelectorAll('[data-preview-cancel-student]').forEach(boton => {
         boton.addEventListener('click', () => ocultarPanel());
     });
+    buscarOtro.addEventListener('click', () => {
+        limpiarBusqueda();
+        cuenta.focus({ preventScroll: true });
+    });
 
-    function mostrarEstadoBusqueda(mensaje, nivel = 'info') {
-        mostrarAvisoListaClase(estadoBusqueda, mensaje, nivel);
+    function mostrarEstadoBusqueda(mensaje, nivel = 'info', titulo = '') {
+        estadoBusqueda.dataset.level = nivel;
+        estadoBusqueda.replaceChildren();
+        estadoBusqueda.hidden = !mensaje;
+        if (mensaje) {
+            const icono = document.createElement('i');
+            const iconos = {success: 'fa-circle-check', warning: 'fa-triangle-exclamation', error: 'fa-circle-exclamation', info: 'fa-circle-info'};
+            icono.className = `fa-solid ${iconos[nivel] || iconos.info}`;
+            icono.setAttribute('aria-hidden', 'true');
+            const contenido = document.createElement('span');
+            if (titulo) {
+                const encabezado = document.createElement('strong');
+                encabezado.textContent = titulo;
+                contenido.append(encabezado);
+            }
+            const descripcion = document.createElement('span');
+            descripcion.textContent = mensaje;
+            contenido.append(descripcion);
+            estadoBusqueda.append(icono, contenido);
+        }
         if (nivel === 'error') cuenta.setAttribute('aria-invalid', 'true');
         else cuenta.removeAttribute('aria-invalid');
     }
@@ -161,9 +173,14 @@ function prepararRegistroIndividual(panel, buscarAlumno, servicios = {}) {
     function limpiarBusqueda(restablecerCuenta = true) {
         ++versionBusqueda;
         candidato = null;
+        cuentaCandidata = '';
         incorporar.disabled = false;
-        resultado.querySelectorAll('[data-preview-student-name], [data-preview-student-account]').forEach(campo => { campo.textContent = ''; });
+        incorporar.hidden = false;
+        resultado.querySelectorAll('[data-preview-student-name], [data-preview-student-account], [data-preview-student-career], [data-preview-student-group]')
+            .forEach(campo => { campo.textContent = ''; });
         resultado.hidden = true;
+        estadoInicialBusqueda.hidden = false;
+        formulario.hidden = false;
         if (restablecerCuenta) {
             formulario.reset();
             alternarVisibilidadCuenta(false);
@@ -210,8 +227,13 @@ function prepararRegistroIndividual(panel, buscarAlumno, servicios = {}) {
         fila.querySelector('[data-entry-start]').hidden = true;
         const estado = fila.querySelector('[data-entry-status]');
         estado.hidden = false;
+        estado.classList.toggle('has-exit', Boolean(entrada.salida));
+        estado.querySelector('[data-entry-label]').textContent = entrada.salida
+            ? 'Salida registrada' : 'Registrado';
         estado.querySelector('small').textContent = [
-            entrada.hora, entrada.equipo && 'Equipo ' + entrada.equipo
+            entrada.hora && 'Entrada ' + entrada.hora,
+            entrada.salida && 'Salida ' + entrada.salida,
+            entrada.equipo && 'Equipo ' + entrada.equipo
         ].filter(Boolean).join(' · ');
     }
 
@@ -280,7 +302,8 @@ function prepararRegistroIndividual(panel, buscarAlumno, servicios = {}) {
         mostrarCuenta(false);
         identidad.value = '';
         actualizarCuentaEntrada();
-        equipo.replaceChildren(new Option('No utilizaré computadora', ''));
+        equipo.replaceChildren(new Option('Sin equipo', ''));
+        equipo.dispatchEvent(new Event('change', { bubbles: true }));
         equipo.disabled = false;
         nombreActivo.textContent = '';
         aviso();
@@ -290,6 +313,18 @@ function prepararRegistroIndividual(panel, buscarAlumno, servicios = {}) {
         textoAccion.textContent = 'Validar';
         identidad.disabled = false;
         identidad.removeAttribute('aria-invalid');
+    }
+
+    function prepararAsignacionIndividual(intento, cuenta, opcionesEquipos = equipos) {
+        intento.validacion = cuenta;
+        captura.hidden = true;
+        asignacion.hidden = false;
+        equipo.replaceChildren(new Option('Sin equipo', ''));
+        for (const item of opcionesEquipos) equipo.add(new Option(item.nombre, item.id));
+        equipo.dispatchEvent(new Event('change', { bubbles: true }));
+        textoAccion.textContent = 'Confirmar entrada';
+        aviso();
+        equipo.disabled = false;
     }
 
     function cerrarEntrada() {
@@ -375,13 +410,7 @@ function prepararRegistroIndividual(panel, buscarAlumno, servicios = {}) {
                     return window.salaToast('info', 'Este alumno ya registró su entrada.');
                 }
                 if (respuesta.validada !== true) return aviso('La cuenta no corresponde al alumno seleccionado.');
-                intento.validacion = respuesta.validacion;
-                captura.hidden = true;
-                asignacion.hidden = false;
-                for (const item of respuesta.equipos ?? equipos) equipo.add(new Option(item.nombre, item.id));
-                textoAccion.textContent = 'Confirmar entrada';
-                aviso();
-                equipo.disabled = false;
+                prepararAsignacionIndividual(intento, respuesta.validacion, respuesta.equipos ?? equipos);
                 equipo.focus();
                 return;
             }
@@ -438,12 +467,7 @@ function prepararRegistroIndividual(panel, buscarAlumno, servicios = {}) {
     }
     botonAgregar.addEventListener('click', () => {
         limpiarBusqueda();
-        posicionarPanel();
-        dimensionesRegistro.observe(contenidoRegistro);
-        window.addEventListener('resize', posicionarPanel);
-        window.addEventListener('scroll', posicionarPanel, true);
         agregar.showModal();
-        lateral.scrollTop = 0;
         botonAgregar.setAttribute('aria-expanded', 'true');
         cuenta.focus({ preventScroll: true });
     });
@@ -461,29 +485,41 @@ function prepararRegistroIndividual(panel, buscarAlumno, servicios = {}) {
             const alumno = await buscarAlumno(matricula);
             if (version !== versionBusqueda) return;
             if (alumno.encontrado !== true || !alumno.persona_id || !alumno.nombre) {
-                mostrarEstadoBusqueda('No se encontró al alumno. Verifica el número de cuenta.', 'error');
+                mostrarEstadoBusqueda('Verifica el número de cuenta e inténtalo nuevamente.', 'error', 'Alumno no encontrado');
                 return;
             }
             if (estaEnLista(alumno.persona_id)) {
-                mostrarEstadoBusqueda('El alumno ya está en la lista.', 'warning');
+                mostrarEstadoBusqueda('No es necesario agregarte nuevamente.', 'warning', 'Ya perteneces a esta lista');
                 return;
             }
             if (alumno.excluido === true) {
-                mostrarEstadoBusqueda('Este alumno fue excluido previamente. Consulta al personal.', 'warning');
+                mostrarEstadoBusqueda('Consulta al personal de la sala para revisar tu incorporación.', 'warning', 'No puedes agregarte a esta lista');
                 return;
             }
             if (alumno.pendiente === true) {
-                mostrarEstadoBusqueda('No se ha confirmado la incorporación de este alumno. Consulta al personal de la sala.', 'warning');
+                mostrarEstadoBusqueda('Tu incorporación aún no está confirmada. Consulta al personal de la sala.', 'warning', 'Solicitud pendiente');
                 return;
             }
             candidato = alumno.persona_id;
+            cuentaCandidata = matricula;
+            formulario.hidden = true;
             resultado.querySelector('[data-preview-student-name]').textContent = alumno.nombre;
             resultado.querySelector('[data-preview-student-account]').textContent = matricula;
+            resultado.querySelector('[data-preview-student-career]').textContent = alumno.carrera || 'Sin carrera registrada';
+            resultado.querySelector('[data-preview-student-group]').textContent = alumno.grupo || 'Sin grupo registrado';
             mostrarEstadoBusqueda('');
+            estadoInicialBusqueda.hidden = true;
             resultado.hidden = false;
             incorporar.focus();
         } catch (error) {
-            if (version === versionBusqueda) mostrarEstadoBusqueda(error.message, 'error');
+            if (version === versionBusqueda) {
+                const noEncontrado = /no se encontr[oó]/i.test(error?.message || '');
+                mostrarEstadoBusqueda(
+                    noEncontrado ? 'Verifica el número de cuenta e inténtalo nuevamente.' : (error?.message || 'Revisa tu conexión e inténtalo nuevamente.'),
+                    'error',
+                    noEncontrado ? 'Alumno no encontrado' : 'No se pudo completar la búsqueda'
+                );
+            }
         } finally {
             if (version === versionBusqueda) botonBuscar.disabled = false;
         }
@@ -493,36 +529,38 @@ function prepararRegistroIndividual(panel, buscarAlumno, servicios = {}) {
     incorporar.addEventListener('click', async () => {
         if (!candidato || incorporar.disabled) return;
         if (!servicios.solicitar) {
-            mostrarEstadoBusqueda('El envío de solicitudes aún no está disponible. Consulta al personal de la sala.', 'warning');
+            mostrarEstadoBusqueda('Consulta al personal de la sala para completar la incorporación.', 'warning', 'No se pudo agregar al alumno');
             return;
         }
         const version = versionBusqueda;
         incorporar.disabled = true;
-        mostrarEstadoBusqueda('Enviando solicitud de incorporación…');
+        mostrarEstadoBusqueda('Estamos confirmando tu incorporación a la lista.', 'info', 'Enviando solicitud');
         try {
-            const respuesta = await servicios.solicitar({ claseId, alumnoId: candidato });
+            const respuesta = await servicios.solicitar({ claseId, alumnoId: candidato, cuenta: cuentaCandidata });
             if (version !== versionBusqueda) return;
             // Mostrar solo una incorporación confirmada con la fila devuelta por el servicio.
             const alumno = respuesta.alumno;
             if (respuesta.confirmada === true && !respuesta.error && !respuesta.pendiente && !respuesta.excluido &&
                 !respuesta.duplicado && alumno?.nombre && String(alumno.id) === String(candidato)) {
-                const incluido = { id: alumno.id, nombre: alumno.nombre, entrada: alumno.entrada, incorporado: true };
-                if (!estaEnLista(alumno.id)) lista.push(incluido);
-                ocultarPanel(() => {
-                    if (!estaEnLista(incluido.id)) mostrarIncorporacion(agregarFila(incluido));
-                });
+                const incluido = { id: alumno.id, nombre: alumno.nombre, entrada: alumno.entrada,
+                    incorporado: true };
+                if (!estaEnLista(incluido.id)) {
+                    lista.push(incluido);
+                    mostrarIncorporacion(agregarFila(incluido));
+                }
+                ocultarPanel();
                 return;
             }
-            limpiarBusqueda();
-            if (typeof respuesta.error === 'string' && respuesta.error) mostrarEstadoBusqueda(respuesta.error, 'warning');
-            else if (respuesta.pendiente === true) mostrarEstadoBusqueda('Solicitud pendiente de revisión. Aún no estás en la lista.', 'warning');
-            else if (respuesta.excluido) mostrarEstadoBusqueda('Alumno excluido previamente. Consulta al personal.', 'warning');
-            else if (respuesta.duplicado) mostrarEstadoBusqueda('El alumno ya está en la lista.', 'warning');
-            else mostrarEstadoBusqueda('No se pudo confirmar la incorporación a la lista. Consulta al personal de la sala.', 'warning');
+            incorporar.disabled = false;
+            if (typeof respuesta.error === 'string' && respuesta.error) mostrarEstadoBusqueda(respuesta.error, 'error', 'No se pudo agregar al alumno');
+            else if (respuesta.pendiente === true) mostrarEstadoBusqueda('Tu incorporación aún no está confirmada. Consulta al personal de la sala.', 'warning', 'Solicitud pendiente');
+            else if (respuesta.excluido) mostrarEstadoBusqueda('Consulta al personal de la sala para revisar tu incorporación.', 'warning', 'No puedes agregarte a esta lista');
+            else if (respuesta.duplicado) mostrarEstadoBusqueda('No es necesario agregarte nuevamente.', 'warning', 'Ya perteneces a esta lista');
+            else mostrarEstadoBusqueda('Inténtalo nuevamente o consulta al personal de la sala.', 'error', 'No se pudo confirmar la incorporación');
         } catch (error) {
             if (version === versionBusqueda) {
                 incorporar.disabled = false;
-                mostrarEstadoBusqueda(error?.message || 'Error de conexión. No se pudo verificar la incorporación.', 'warning');
+                mostrarEstadoBusqueda(error?.message || 'Revisa tu conexión e inténtalo nuevamente.', 'error', 'No se pudo completar la operación');
             }
         }
     });

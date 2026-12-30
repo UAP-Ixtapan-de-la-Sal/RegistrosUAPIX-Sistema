@@ -3,12 +3,18 @@ from datetime import timedelta
 from django import forms
 from django.core.validators import RegexValidator
 from django.utils import timezone
-from .models import Carrera, Externo, Grupo, Materia, Persona, UsuarioSistema, normalizar_hora
+from .models import (Carrera, Externo, Grupo, Materia, Persona, UsuarioSistema,
+                     consultar_reservas_sala, normalizar_hora, validar_disponibilidad_sala)
+from .horarios_sala import OPCIONES_DIAS_HABILES_SALA, errores_programacion_sala
 from .services.nombres_sala import normalizar_nombre_sala, validar_nombre_sala
 
 VALIDAR_NUMERO_CUENTA = RegexValidator(
     regex=r'\A[0-9]+\Z',
     message='El número de cuenta debe contener únicamente números.',
+)
+VALIDAR_CUENTA_DOCENTE = RegexValidator(
+    regex=r'\A[0-9]{5}\Z',
+    message='El número de cuenta del docente debe tener exactamente 5 dígitos.',
 )
 
 
@@ -87,6 +93,15 @@ def _horario_activo_conservado(form, datos):
         and datos.get('hora_fin') == sesion.hora_fin)
 
 
+def _edicion_sin_asistencia(form, datos):
+    sesion = getattr(form, 'sesion', None)
+    return bool(
+        sesion and sesion.fecha == timezone.localdate()
+        and datos.get('fecha') == sesion.fecha
+        and not sesion.asistencias.exists()
+    )
+
+
 class RegistroClaseForm(forms.Form):
     tipo_actividad = forms.ChoiceField(
         choices=(('regular', 'Clase regular'),),
@@ -95,15 +110,16 @@ class RegistroClaseForm(forms.Form):
     )
     numero_cuenta_docente = forms.CharField(
         label='Número de cuenta del docente',
-        max_length=20,
-        validators=[VALIDAR_NUMERO_CUENTA],
+        max_length=5,
+        min_length=5,
+        validators=[VALIDAR_CUENTA_DOCENTE],
         widget=forms.TextInput(attrs={
             'class': 'sala-form-control',
             'autocomplete': 'off',
             'inputmode': 'numeric',
-            'pattern': '[0-9]*',
-            'title': 'Ingresa únicamente números.',
-            'placeholder': 'Ingresa el número de cuenta',
+            'pattern': '[0-9]{5}',
+            'title': 'Ingresa exactamente 5 dígitos.',
+            'placeholder': '5 dígitos',
             'data-docente-lookup': 'true',
         }),
     )
@@ -133,13 +149,7 @@ class RegistroClaseForm(forms.Form):
     hora_fin = forms.TimeField(widget=forms.TimeInput(attrs={'class': 'sala-form-control', 'type': 'time'}))
     dias_repeticion = forms.MultipleChoiceField(
         label='Días de clase',
-        choices=(
-            ('0', 'Lunes'),
-            ('1', 'Martes'),
-            ('2', 'Miércoles'),
-            ('3', 'Jueves'),
-            ('4', 'Viernes'),
-        ),
+        choices=OPCIONES_DIAS_HABILES_SALA,
         widget=forms.CheckboxSelectMultiple,
     )
 
@@ -219,13 +229,54 @@ class RegistroClaseForm(forms.Form):
                     'hora_inicio',
                     'La hora de inicio ya pasó para la clase de hoy (fuera del margen de 5 minutos).',
                 )
+        if hora_inicio and hora_fin and hora_fin > hora_inicio and fecha_inicio and fecha_fin and dias:
+            dias_semana = {int(dia) for dia in dias}
+            fechas = [
+                fecha_inicio + timedelta(days=offset)
+                for offset in range((fecha_fin - fecha_inicio).days + 1)
+                if (fecha_inicio + timedelta(days=offset)).weekday() in dias_semana
+            ]
+            errores_regla = {}
+            for fecha_sesion in fechas:
+                for campo, mensaje in errores_programacion_sala(
+                    fecha_sesion, hora_inicio, hora_fin, 'clase',
+                ).items():
+                    errores_regla.setdefault(campo, set()).add(mensaje)
+            for campo, mensajes in errores_regla.items():
+                for mensaje in sorted(mensajes):
+                    self.add_error(campo, mensaje)
+            reservas = consultar_reservas_sala(
+                fechas,
+                clase_id=getattr(getattr(self, 'sesion', None), 'pk', None),
+                clase_ids=getattr(self, 'clase_ids', ()),
+            )
+            conflictos = {'hora_inicio': set(), 'hora_fin': set()}
+            for fecha in fechas:
+                for bloque in reservas[fecha]:
+                    ocupado_inicio, ocupado_fin = bloque['inicio'], bloque['fin']
+                    if ocupado_inicio >= hora_fin or ocupado_fin <= hora_inicio:
+                        continue
+                    referencia = fecha.strftime('%d/%m/%Y')
+                    if ocupado_inicio <= hora_inicio < ocupado_fin:
+                        conflictos['hora_inicio'].add(referencia)
+                    if ocupado_inicio < hora_fin <= ocupado_fin:
+                        conflictos['hora_fin'].add(referencia)
+                    if hora_inicio <= ocupado_inicio and hora_fin >= ocupado_fin:
+                        conflictos['hora_inicio'].add(referencia)
+                        conflictos['hora_fin'].add(referencia)
+            for campo, fechas_conflicto in conflictos.items():
+                if fechas_conflicto:
+                    self.add_error(
+                        campo,
+                        f'El horario se cruza en {len(fechas_conflicto)} fecha(s). Consulta «Consultar disponibilidad por día» para ver los detalles.',
+                    )
         return cleaned_data
 
 
 class RegistroEventoForm(forms.Form):
     tipo_evento = forms.ChoiceField(
         label='Tipo de evento',
-        choices=(('Taller', 'Taller'), ('Conferencia', 'Conferencia'), ('Clase', 'Clase')),
+        choices=(('Taller', 'Taller'), ('Conferencia', 'Conferencia')),
         widget=forms.Select(attrs={'class': 'sala-form-control'}),
     )
     nombre_evento = forms.CharField(
@@ -352,6 +403,22 @@ class RegistroEventoForm(forms.Form):
                 )
         if hora_inicio and hora_fin and hora_fin <= hora_inicio:
             self.add_error('hora_fin', 'La hora de término debe ser posterior a la hora de inicio.')
+        elif fecha and hora_inicio and hora_fin:
+            for campo, mensaje in errores_programacion_sala(
+                fecha, hora_inicio, hora_fin, 'evento',
+            ).items():
+                self.add_error(campo, mensaje)
+        if fecha and hora_inicio and hora_fin and hora_fin > hora_inicio and (
+            not getattr(getattr(self, 'evento', None), 'pk', None)
+            or getattr(self.evento, 'estado_bloque', True)
+        ):
+            try:
+                validar_disponibilidad_sala(
+                    fecha, hora_inicio, hora_fin,
+                    evento_id=getattr(getattr(self, 'evento', None), 'pk', None),
+                )
+            except forms.ValidationError as error:
+                self.add_error(None, error)
         return cleaned_data
 
 
@@ -360,9 +427,9 @@ class RegistroEventoForm(forms.Form):
 class EditarClaseAgendadaForm(forms.Form):
     tipo_actividad = forms.ChoiceField(choices=(('regular', 'Clase regular'),), initial='regular', widget=forms.HiddenInput())
     numero_cuenta_docente = forms.CharField(
-        label='Número de cuenta del docente', max_length=20,
-        validators=[VALIDAR_NUMERO_CUENTA],
-        widget=forms.TextInput(attrs={'class': 'sala-form-control', 'autocomplete': 'off', 'inputmode': 'numeric', 'pattern': '[0-9]*', 'title': 'Ingresa únicamente números.', 'placeholder': 'Ingresa el número de cuenta', 'data-docente-lookup': 'true'}),
+        label='Número de cuenta del docente', max_length=5, min_length=5,
+        validators=[VALIDAR_CUENTA_DOCENTE],
+        widget=forms.TextInput(attrs={'class': 'sala-form-control', 'autocomplete': 'off', 'inputmode': 'numeric', 'pattern': '[0-9]{5}', 'title': 'Ingresa exactamente 5 dígitos.', 'placeholder': '5 dígitos', 'data-docente-lookup': 'true'}),
     )
     docente_id = forms.IntegerField(widget=forms.HiddenInput(attrs={'data-docente-id': 'true'}))
     carrera = forms.ChoiceField(label='Carrera', choices=(), widget=forms.Select(attrs={'class': 'sala-form-control', 'data-carrera-select': 'true'}))
@@ -396,7 +463,9 @@ class EditarClaseAgendadaForm(forms.Form):
             self.add_error('fecha', 'La fecha de clase no puede estar en el pasado.')
         if fecha == timezone.localdate() and hora_inicio:
             limite = (timezone.localtime() - timedelta(minutes=5)).time()
-            if normalizar_hora(hora_inicio) < limite and not _horario_activo_conservado(self, cleaned):
+            if (normalizar_hora(hora_inicio) < limite
+                    and not _horario_activo_conservado(self, cleaned)
+                    and not _edicion_sin_asistencia(self, cleaned)):
                 self.add_error('hora_inicio', 'La hora de inicio ya pasó para la clase de hoy.')
         hora_inicio = cleaned.get('hora_inicio')
         hora_fin = cleaned.get('hora_fin')
@@ -406,11 +475,30 @@ class EditarClaseAgendadaForm(forms.Form):
             cleaned['hora_fin'] = normalizar_hora(hora_fin)
         if cleaned.get('hora_inicio') and cleaned.get('hora_fin') and cleaned['hora_fin'] <= cleaned['hora_inicio']:
             self.add_error('hora_fin', 'La hora de fin debe ser posterior a la de inicio.')
+        elif fecha and cleaned.get('hora_inicio') and cleaned.get('hora_fin'):
+            inicio_normalizado = cleaned['hora_inicio']
+            fin_normalizado = cleaned['hora_fin']
+            errores_horario = errores_programacion_sala(
+                fecha, cleaned['hora_inicio'], cleaned['hora_fin'], 'clase',
+            )
+            for campo, mensaje in errores_horario.items():
+                self.add_error(campo, mensaje)
+            if not errores_horario:
+                try:
+                    validar_disponibilidad_sala(
+                        fecha, inicio_normalizado, fin_normalizado,
+                        clase_id=getattr(getattr(self, 'sesion', None), 'pk', None),
+                        clase_ids=getattr(self, 'clase_ids', ()),
+                    )
+                except forms.ValidationError as error:
+                    self.add_error(None, error)
         return cleaned
 
 
 class RegistroClaseManualForm(forms.Form):
-    numero_cuenta_docente = forms.CharField(max_length=20, validators=[VALIDAR_NUMERO_CUENTA])
+    numero_cuenta_docente = forms.CharField(
+        max_length=5, min_length=5, validators=[VALIDAR_CUENTA_DOCENTE],
+    )
     carrera = forms.ModelChoiceField(queryset=Carrera.objects.all())
     grupo = forms.ModelChoiceField(queryset=Grupo.objects.all())
     materia = forms.ModelChoiceField(queryset=Materia.objects.all())
@@ -440,8 +528,10 @@ class RegistroClaseManualForm(forms.Form):
             inicio = datos['hora_inicio'] = normalizar_hora(inicio)
         if fin is not None:
             fin = datos['hora_fin'] = normalizar_hora(fin)
-        if inicio and fin and not inicio <= ahora.time() < fin:
-            self.add_error('hora_fin', 'La clase debe haber comenzado y todavía no haber terminado.')
+        if inicio and fin and fin <= inicio:
+            self.add_error('hora_fin', 'La hora de término debe ser posterior a la de inicio.')
+        elif fin and fin <= ahora.time():
+            self.add_error('hora_fin', 'La clase ya finalizó; la hora de término debe ser posterior a la hora actual.')
         return datos
 
 
@@ -451,6 +541,46 @@ class EditarSerieClaseForm(RegistroClaseForm):
         super().__init__(*args, **kwargs)
         self.allow_other_career = True
 
+    def clean(self):
+        cleaned = super().clean()
+        inicio = cleaned.get('fecha')
+        fin = cleaned.get('fecha_fin_repeticion')
+        dias = cleaned.get('dias_repeticion') or []
+        if inicio and fin and fin >= inicio and dias:
+            total_dias = min((fin - inicio).days + 1, 7)
+            dias_en_periodo = {
+                (inicio + timedelta(days=offset)).weekday()
+                for offset in range(total_dias)
+            }
+            dias_fuera = {int(dia) for dia in dias} - dias_en_periodo
+            if dias_fuera and dias_fuera != {int(dia) for dia in dias}:
+                self.add_error(
+                    'dias_repeticion',
+                    'Días seleccionados fuera del periodo: algunos días no tienen fechas programadas.',
+                )
+        return cleaned
+
 
 class EditarEventoAgendadoForm(RegistroEventoForm):
-    estado_bloque = forms.BooleanField(label='Bloquear horario', required=False, widget=forms.CheckboxInput(attrs={'class': 'sala-form-control'}))
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        tipo_actual = self.initial.get('tipo_evento')
+        choices = [('Taller', 'Taller'), ('Conferencia', 'Conferencia')]
+        # Mantén válido un evento existente de tipo Clase al editar otros datos,
+        # aunque esa opción ya no se ofrezca en el selector.
+        if tipo_actual == 'Clase':
+            choices.append(('Clase', 'Clase'))
+        self.fields['tipo_evento'].choices = choices
+        for nombre in ('tipo_evento', 'pertenece_al_plantel'):
+            self.fields[nombre].widget.attrs['data-event-custom-select'] = 'true'
+
+    def clean(self):
+        cleaned_data = super().clean()
+        errores_generales = list(self.errors.get('__all__', ()))
+        for error in errores_generales:
+            if 'El horario se cruza con otra clase o evento/taller' in str(error):
+                self.errors['__all__'].remove(error)
+                self.add_error('hora_inicio', error)
+        if not self.errors.get('__all__'):
+            self.errors.pop('__all__', None)
+        return cleaned_data

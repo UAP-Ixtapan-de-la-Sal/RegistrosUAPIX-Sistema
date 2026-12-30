@@ -16,9 +16,10 @@ function crearDatosAlumnoListaClase(alumno) {
 
 function inicializarConsultaListaClase(agenda) {
     const dialogo = document.getElementById('revisarListaClase');
+    const operadorAgenda = agenda.dataset.puedeEditarListas === 'true';
     for (const tarjeta of agenda.querySelectorAll('[data-class-schedule-item]')) {
         const abrir = tarjeta.querySelector('[data-agenda-roster-open]');
-        abrir.addEventListener('click', async () => {
+        const mostrarConsulta = async () => {
             abrir.disabled = true;
             try {
                 const datos = await ListasClase.datos(tarjeta.dataset.classId);
@@ -32,27 +33,47 @@ function inicializarConsultaListaClase(agenda) {
                 dialogo.querySelector('.sala-roster-consultation-scroll').hidden = !datos.incluidos.length;
                 for (const alumno of datos.incluidos) {
                     const fila = document.createElement('tr');
-                    fila.insertCell().textContent = alumno.matricula || '—';
-                    fila.insertCell().textContent = alumno.nombre;
+                    const cuenta = fila.insertCell();
+                    cuenta.className = 'sala-roster-consultation-account-cell';
+                    const cuentaTexto = document.createElement('span');
+                    cuentaTexto.className = 'sala-roster-consultation-account';
+                    cuentaTexto.textContent = alumno.matricula || 'No disponible';
+                    cuenta.append(cuentaTexto);
+                    const nombre = fila.insertCell();
+                    nombre.className = 'sala-roster-consultation-name-cell';
+                    nombre.textContent = alumno.nombre || 'Nombre no disponible';
                     filas.append(fila);
                 }
                 let editar = dialogo.querySelector('[data-gestionar-lista]');
                 if (!editar) {
                     editar = document.createElement('button'); editar.type = 'button';
                     editar.className = 'sala-form-submit'; editar.dataset.gestionarLista = '';
+                    editar.dataset.listAdminTooltip = 'Solo para el docente de la clase o personal autorizado de Sala de Cómputo.';
+                    editar.setAttribute('aria-label', 'Administrar lista. Solo para el docente de la clase o personal autorizado de Sala de Cómputo.');
                     editar.textContent = 'Administrar lista'; dialogo.querySelector('footer').append(editar);
                 }
-                editar.disabled = !datos.puede_editar;
+                editar.hidden = !operadorAgenda;
+                editar.disabled = !operadorAgenda || !datos.puede_editar;
                 editar.onclick = async () => {
                     try {
-                        const acceso = await ListasClase.acceso(datos.clase_id, () => abrir.click());
+                        const dialogoRegreso = tarjeta.closest('dialog');
+                        const acceso = await ListasClase.acceso(datos.clase_id, datosActualizados => {
+                            const contador = tarjeta.querySelector('[data-agenda-roster-count]');
+                            if (contador) contador.textContent = datosActualizados.incluidos.length;
+                            document.querySelectorAll('dialog[open]').forEach(dialogoAbierto => {
+                                if (dialogoAbierto !== dialogoRegreso) dialogoAbierto.close();
+                            });
+                            return dialogoRegreso?.open ? dialogoRegreso : undefined;
+                        }, true);
                         dialogo.close(); inicializarListaClase(null, null, acceso);
                     } catch (error) { window.salaToast('error', error.message); }
                 };
                 dialogo.showModal();
+                return dialogo;
             } catch (error) { window.salaToast('error', error.message); }
             finally { abrir.disabled = false; }
-        });
+        };
+        abrir.addEventListener('click', () => { mostrarConsulta(); });
     }
     const seleccion = new URL(location.href).searchParams.get('lista');
     if (seleccion) agenda.querySelector('[data-class-id="' + CSS.escape(seleccion) + '"] [data-agenda-roster-open]')?.click();
@@ -131,7 +152,70 @@ function inicializarListaClase(grupoSelect, alcanceEdicion = null, sesion = null
     let seleccionConservada = null;
     const alcance = dialogo.querySelector('[data-lista-alcance]');
     if (alcance) alcance.closest('label').hidden = !(sesion?.recurrente && !sesion?.activa || datosGuardados?.recurrente && !datosGuardados?.activa);
-    if (alcance) { alcance.hidden = false; alcance.value = datosGuardados?.alcance_guardado || 'sesion'; }
+    let selectorAlcance;
+    if (alcance) {
+        alcance.hidden = true;
+        alcance.value = datosGuardados?.alcance_guardado || 'sesion';
+        const etiquetaAlcance = alcance.closest('[data-lista-alcance-label]');
+        selectorAlcance = document.createElement('div');
+        selectorAlcance.className = 'sala-roster-scope-select';
+        const botonAlcance = document.createElement('button');
+        botonAlcance.type = 'button';
+        botonAlcance.className = 'sala-form-control sala-roster-scope-trigger';
+        botonAlcance.setAttribute('aria-haspopup', 'listbox');
+        botonAlcance.setAttribute('aria-expanded', 'false');
+        const textoAlcance = document.createElement('span');
+        const iconoAlcance = document.createElement('i');
+        iconoAlcance.className = 'fa-solid fa-chevron-down';
+        iconoAlcance.setAttribute('aria-hidden', 'true');
+        botonAlcance.append(textoAlcance, iconoAlcance);
+        const opcionesAlcance = document.createElement('div');
+        opcionesAlcance.className = 'sala-roster-scope-options';
+        opcionesAlcance.setAttribute('role', 'listbox');
+        opcionesAlcance.hidden = true;
+        const sincronizarAlcance = () => {
+            const actual = Array.from(alcance.options).find(opcion => opcion.value === alcance.value);
+            textoAlcance.textContent = actual?.textContent || '';
+            opcionesAlcance.querySelectorAll('[role="option"]').forEach(opcion => {
+                const seleccionado = opcion.dataset.value === alcance.value;
+                opcion.setAttribute('aria-selected', String(seleccionado));
+                opcion.classList.toggle('is-selected', seleccionado);
+            });
+        };
+        Array.from(alcance.options).forEach(opcion => {
+            const elemento = document.createElement('button');
+            elemento.type = 'button';
+            elemento.className = 'sala-roster-scope-option';
+            elemento.setAttribute('role', 'option');
+            elemento.dataset.value = opcion.value;
+            elemento.textContent = opcion.textContent;
+            elemento.addEventListener('click', () => {
+                alcance.value = opcion.value;
+                alcance.dispatchEvent(new Event('change', { bubbles: true }));
+                sincronizarAlcance();
+                opcionesAlcance.hidden = true;
+                botonAlcance.setAttribute('aria-expanded', 'false');
+                botonAlcance.focus();
+            });
+            opcionesAlcance.append(elemento);
+        });
+        botonAlcance.addEventListener('click', () => {
+            const abrir = opcionesAlcance.hidden;
+            opcionesAlcance.hidden = !abrir;
+            botonAlcance.setAttribute('aria-expanded', String(abrir));
+        });
+        botonAlcance.addEventListener('keydown', evento => {
+            if (evento.key === 'Escape') {
+                opcionesAlcance.hidden = true;
+                botonAlcance.setAttribute('aria-expanded', 'false');
+            }
+        });
+        selectorAlcance.append(botonAlcance, opcionesAlcance);
+        etiquetaAlcance?.append(selectorAlcance);
+        etiquetaAlcance?.after(alcance);
+        alcance.addEventListener('change', sincronizarAlcance);
+        sincronizarAlcance();
+    }
     const parametros = () => ({
         carrera: grupoSelect?.form.elements.carrera?.value,
         cuenta_docente: grupoSelect?.form.elements.numero_cuenta_docente?.value,
@@ -471,10 +555,33 @@ function inicializarListaClase(grupoSelect, alcanceEdicion = null, sesion = null
         actualizarResumen();
     }
 
+    function exportarSeleccion() {
+        if (!alumnosAplicados) return null;
+        return Array.from(alumnosAplicados.values(), alumno => ({
+            id: alumno.id,
+            nombre: alumno.nombre,
+            matricula: alumno.matricula || '',
+            grupo: alumno.grupo || '',
+            carrera: alumno.carrera || '',
+            incluido: Boolean(alumno.incluido),
+        }));
+    }
+
+    function restaurarSeleccion(alumnos) {
+        if (!Array.isArray(alumnos) || !alumnosBase) return;
+        const seleccion = new Map(alumnosBase.map(alumno => [alumno.id, { ...alumno, incluido: false }]));
+        for (const alumno of alumnos) {
+            if (!Number.isInteger(alumno.id) || typeof alumno.nombre !== 'string') continue;
+            seleccion.set(alumno.id, { ...alumno, incluido: Boolean(alumno.incluido) });
+        }
+        seleccionConservada = seleccion;
+        aplicarSeleccion(seleccion);
+    }
+
     function cargarGrupo() {
         if (grupo === grupoSelect.value) {
             actualizarResumen();
-            return;
+            return carga || Promise.resolve();
         }
         seleccionConservada = alcanceEdicion && alumnosBase && Number(grupoSelect.form.elements.carrera.value) === datosGuardados?.carrera_id
             ? new Map(alumnosAplicados || alumnosBase.map(a => [a.id, {...a, incluido: true}])) : null;
@@ -483,12 +590,13 @@ function inicializarListaClase(grupoSelect, alcanceEdicion = null, sesion = null
         alumnosBase = null;
         carga = null;
         descartarSeleccion();
-        if (grupo && !requiereListaGuardada()) consultarGrupo();
+        const cargaGrupo = grupo && !requiereListaGuardada() ? consultarGrupo() : Promise.resolve();
         actualizarResumen();
+        return cargaGrupo;
     }
 
     revisar?.addEventListener('click', async () => {
-        if (datosGuardados?.clase_id) {
+        if (datosGuardados?.clase_id && !alcanceEdicion) {
             try { await ListasClase.autorizar(datosGuardados.clase_id); }
             catch (error) { window.salaToast('error', error.message); return; }
         }
@@ -615,15 +723,15 @@ function inicializarListaClase(grupoSelect, alcanceEdicion = null, sesion = null
                 if (!datos.guardado) throw new Error('El servidor no confirmó el guardado.');
                 sesion.revision = datos.revision;
                 dialogo.close();
-                await sesion.alGuardar?.(datos);
-                window.salaToast('success', 'Lista guardada.');
+                const dialogoToast = await sesion.alGuardar?.(datos);
+                window.salaToast('success', 'Lista guardada.', undefined, dialogoToast);
             } catch (error) { mostrarAviso(estado, error.message, 'error'); }
             finally { guardando = false; if (dialogo.open) actualizarPie(); }
             return;
         }
         aplicarSeleccion(borrador); serializar();
         dialogo.close();
-        window.salaToast('success', 'Los cambios se aplicaron al formulario', 'Lista actualizada');
+        window.salaToast('success', 'Los cambios se aplicaron a la lista de alumnos.', 'Lista actualizada');
     });
 
     formularioAgregar.addEventListener('submit', async evento => {
@@ -716,7 +824,7 @@ function inicializarListaClase(grupoSelect, alcanceEdicion = null, sesion = null
         if (!alumnosBase || (idsAplicados?.size ?? alumnosBase.length) === 0) {
             evento.preventDefault(); window.salaToast('warning', 'Incluye al menos un alumno válido antes de guardar.'); return;
         }
-        if (!datosGuardados?.clase_id || grupoSelect.form.dataset.listaAutorizada === '1') return;
+        if (!datosGuardados?.clase_id || alcanceEdicion || grupoSelect.form.dataset.listaAutorizada === '1') return;
         evento.preventDefault();
         try {
             await ListasClase.autorizar(datosGuardados.clase_id);
@@ -736,5 +844,5 @@ function inicializarListaClase(grupoSelect, alcanceEdicion = null, sesion = null
         actualizarDiasResumen();
     }
     cargarGrupo();
-    return { cargarGrupo, confirmarCambio, descartarSeleccion, tieneCambios };
+    return { cargarGrupo, confirmarCambio, descartarSeleccion, exportarSeleccion, restaurarSeleccion, tieneCambios };
 }

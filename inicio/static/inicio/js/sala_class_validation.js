@@ -62,18 +62,19 @@ function mostrarAvisoListaClase(elemento, mensaje, nivel = 'info', reservarEspac
 }
 
 
-function limitarCuentaAlumnoClase(cuenta, avisar) {
-    cuenta.maxLength = 7;
-    cuenta.pattern = '[0-9]{7}';
+function limitarCuentaNumerica(cuenta, limite, obtenerError, avisar) {
+    const limiteActual = () => Number(typeof limite === 'function' ? limite() : limite);
+    const insercionValida = valor => /^[0-9]*$/.test(valor) && valor.length <= limiteActual();
 
     // Comprobar el reemplazo completo antes de que maxlength recorte un pegado.
     function comprobarInsercion(evento, texto) {
         if (!texto || !evento.cancelable) return;
         const valor = cuenta.value.slice(0, cuenta.selectionStart) + texto +
             cuenta.value.slice(cuenta.selectionEnd);
-        if (/^[0-9]{0,7}$/.test(valor)) return;
+        if (insercionValida(valor)) return;
         evento.preventDefault();
-        avisar(errorCuentaAlumnoClase(valor));
+        if (/^[0-9]*$/.test(valor) && valor.length > limiteActual()) return;
+        avisar(obtenerError(valor));
     }
 
     cuenta.addEventListener('beforeinput', evento => {
@@ -83,13 +84,23 @@ function limitarCuentaAlumnoClase(cuenta, avisar) {
     cuenta.addEventListener('drop', evento => comprobarInsercion(evento, evento.dataTransfer?.getData('text/plain')));
     // Algunos teclados y el autocompletado pueden omitir beforeinput.
     cuenta.addEventListener('input', () => {
-        if (/^[0-9]{0,7}$/.test(cuenta.value)) return;
-        const mensaje = errorCuentaAlumnoClase(cuenta.value);
+        if (insercionValida(cuenta.value)) return;
+        if (/^[0-9]*$/.test(cuenta.value) && cuenta.value.length > limiteActual()) {
+            cuenta.value = cuenta.value.slice(0, limiteActual());
+            return;
+        }
+        const mensaje = obtenerError(cuenta.value);
         cuenta.value = '';
         queueMicrotask(() => {
             if (!cuenta.value) avisar(mensaje);
         });
     }, true);
+}
+
+function limitarCuentaAlumnoClase(cuenta, avisar) {
+    cuenta.maxLength = 7;
+    cuenta.pattern = '[0-9]{7}';
+    limitarCuentaNumerica(cuenta, 7, errorCuentaAlumnoClase, avisar);
 }
 
 function prepararBusquedaCuentaClase(cuenta, limpiar, buscar, alCambiar, mostrarError, aviso) {
@@ -152,6 +163,78 @@ function fechaMinimaClase(campo) {
     const hoy = fechaLocalClase(new Date());
     const inicio = campo.name === 'fecha_fin_repeticion' ? campo.form.elements.fecha.value : '';
     return Number.isFinite(fechaUtcClase(inicio)) && inicio > hoy ? inicio : hoy;
+}
+
+function resumenProgramacionSerieClase(inicioValor, finValor, diasSeleccionados) {
+    const nombres = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+    const desde = fechaUtcClase(inicioValor);
+    const hasta = fechaUtcClase(finValor);
+    const dias = [...new Set(diasSeleccionados.map(Number))].filter(dia => dia >= 0 && dia < 7);
+    const fechaTexto = marca => new Intl.DateTimeFormat('es-MX', {
+        day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC',
+    }).format(new Date(marca));
+    const fechaLarga = marca => new Intl.DateTimeFormat('es-MX', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+    }).format(new Date(marca));
+    const aviso = (nivel, titulo, descripcion, indicacion = '') => ({nivel, titulo, descripcion, indicacion});
+
+    if (Number.isFinite(desde) && Number.isFinite(hasta) && hasta < desde) {
+        return aviso('error', 'Rango de fechas incorrecto.',
+            'La fecha de «Repetir hasta» debe ser igual o posterior a la fecha de inicio.');
+    }
+    if (!dias.length) {
+        return aviso('error', 'No has seleccionado ningún día.',
+            'Selecciona al menos un día de la semana para guardar los cambios.');
+    }
+    if (!Number.isFinite(desde) || !Number.isFinite(hasta)) {
+        return aviso('info', 'Selecciona un rango de fechas válido.',
+            'Elige una fecha de inicio y una fecha para «Repetir hasta».');
+    }
+
+    const diaInicio = (new Date(desde).getUTCDay() + 6) % 7;
+    const primeraFecha = dia => desde + ((dia - diaInicio + 7) % 7) * 86400000;
+    const cantidades = new Map();
+    const primeras = new Map();
+    let total = 0;
+    for (const dia of dias) {
+        const primera = primeraFecha(dia);
+        if (primera > hasta) {
+            cantidades.set(dia, 0);
+            continue;
+        }
+        const cantidad = Math.floor((hasta - primera) / (7 * 86400000)) + 1;
+        cantidades.set(dia, cantidad);
+        primeras.set(dia, primera);
+        total += cantidad;
+    }
+
+    const fuera = dias.filter(dia => !cantidades.get(dia));
+    if (!total) {
+        const fechaMinima = Math.max(...dias.map(primeraFecha));
+        const fechas = dias.map(dia => `${nombres[dia]} (${fechaTexto(primeraFecha(dia))})`);
+        return aviso('error', 'No se puede programar ninguna sesión.',
+            `Los días seleccionados no coinciden con el rango de fechas establecido: ${fechas.join(', ')}.`,
+            `Modifica los días seleccionados o amplía el rango de fechas hasta el ${fechaTexto(fechaMinima)}.`);
+    }
+    if (fuera.length) {
+        const fechaMinima = Math.max(...dias.map(dia => primeras.get(dia) ?? primeraFecha(dia)));
+        const nombresFuera = fuera.map(dia => nombres[dia]);
+        const listaDias = nombresFuera.length === 1
+            ? nombresFuera[0]
+            : `${nombresFuera.slice(0, -1).join(', ')} y ${nombresFuera[nombresFuera.length - 1]}`;
+        const sujeto = nombresFuera.length === 1 ? `El día ${listaDias} está` : `Los días ${listaDias} están`;
+        const opcionDias = nombresFuera.length === 1 ? 'deselecciona el día que está' : 'deselecciona los días que están';
+        return aviso('error', 'El rango de fechas es insuficiente.',
+            `${sujeto} fuera del periodo establecido.`,
+            `Amplía «Repetir hasta» al ${fechaTexto(fechaMinima)} o ${opcionDias} fuera del rango para guardar los cambios.`);
+    }
+    if (total === 1) {
+        const dia = dias.find(item => cantidades.get(item));
+        const texto = fechaLarga(primeras.get(dia));
+        return aviso('success', 'Se programará 1 sesión.', `${texto[0].toUpperCase()}${texto.slice(1)}.`);
+    }
+    return aviso('success', `Se programarán ${total} sesiones.`,
+        'Todos los días seleccionados están incluidos en el periodo establecido.');
 }
 
 function erroresProgramacionClase(formulario, { recurrencia, revisarDias = recurrencia } = {}) {

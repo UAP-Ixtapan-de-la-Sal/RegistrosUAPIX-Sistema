@@ -46,8 +46,8 @@
             for (let number = 1; number <= totalPages; number += 1) {
                 const response = await request(endpoint(new URLSearchParams({pagina: number})));
                 const data = await response.json();
-                rows.push(...data.incidencias.map(([date, equipment, description, user], index) => ({
-                    date, equipment, description, user,
+                rows.push(...data.incidencias.map(([date, equipment, description, user, impideUso], index) => ({
+                    date, equipment, description, user, impideUso,
                     id: data.edicion?.[index]?.id,
                     editUrl: data.edicion?.[index]?.url,
                 })));
@@ -115,6 +115,9 @@
     }
 
     const equipmentCatalog = document.getElementById('incidentEquipment');
+    const editFields = [...exportForm.querySelectorAll('[data-edit-value]')];
+    const editToggles = [...exportForm.querySelectorAll('[data-edit-toggle]')];
+    const editStatus = exportForm.querySelector('[data-edit-status]');
     const demo = {
         folio: 'DEMO-001', date: '02/12/2026 10:30', equipment: 'PC 05',
         asset: 'BP-DEMO-05', description: 'El monitor no muestra señal.',
@@ -129,8 +132,11 @@
     function showDialog(title, icon, details, options = {}) {
         exportForm.reset();
         editingReport = options.edit || null;
-        exportForm.elements.descripcion.disabled = !editingReport;
-        exportForm.elements.descripcion.setCustomValidity('');
+        editToggles.forEach(toggle => { toggle.checked = false; });
+        editFields.forEach(field => {
+            field.disabled = true;
+            field.setCustomValidity('');
+        });
         dialog.returnValue = '';
         dialog.querySelector('h2').textContent = title;
         dialog.querySelector('[data-dialog-icon]').className = `fa-solid ${icon}`;
@@ -150,7 +156,24 @@
         const edit = dialog.querySelector('[data-dialog-edit]');
         edit.hidden = !options.edit;
         if (options.edit) {
-            exportForm.elements.descripcion.value = options.edit.description;
+            const report = options.edit;
+            const teamSelect = exportForm.elements.equipo_id;
+            const teamOptions = (report.equipos || []).map(team => {
+                const label = team.bien_patrimonial
+                    ? `${team.nombre} · ${team.bien_patrimonial}` : team.nombre;
+                return new Option(label, team.id);
+            });
+            if (report.demo && report.equipo_id == null) {
+                teamOptions.unshift(new Option(report.equipment, 'demo'));
+            }
+            teamSelect.replaceChildren(new Option('Selecciona el equipo', ''), ...teamOptions);
+            teamSelect.value = report.equipo_id == null ? (report.demo ? 'demo' : '') : String(report.equipo_id);
+            exportForm.elements.descripcion.value = report.description || '';
+            exportForm.elements.impide_uso.value = report.impideUso == null
+                ? '' : String(Boolean(report.impideUso));
+            editStatus.textContent = report.impideUso == null
+                ? 'Este reporte todavía no tiene una respuesta sobre la disponibilidad. Marca el campo para definirla.'
+                : 'Los campos sin marcar conservarán sus datos actuales.';
         }
         const confirm = exportForm.querySelector('[value="preview"]');
         confirm.hidden = !options.confirm;
@@ -168,13 +191,41 @@
             if (/^\d+$/.test(report.equipment)) {
                 summary[2][1] = `Equipo ${report.equipment.padStart(2, '0')}`;
             }
+            const status = report.impideUso == null ? 'Sin decisión registrada'
+                : report.impideUso ? 'Sí, esta incidencia lo retira temporalmente de los selectores'
+                    : 'No, esta incidencia no genera un bloqueo temporal';
             const details = [...summary, ['Bien patrimonial', assetFor(report)], ['Descripción de la falla', report.description],
+                ['¿Impide usar el equipo?', status],
                 ['Responsable', report.user]];
             showDialog('Detalle del reporte', 'fa-eye', details, {note: demoNote});
         } else if (action === 'edit') {
-            showDialog('Editar reporte', 'fa-pen', summary, {
-                note: demoNote, edit: report, confirm: 'Guardar cambios',
-            });
+            if (report.demo) {
+                showDialog('Editar reporte', 'fa-pen', summary, {
+                    note: demoNote, edit: report, confirm: 'Guardar cambios',
+                });
+                return;
+            }
+            try {
+                if (!report.editUrl) throw new Error('Recarga el historial para poder editar este reporte.');
+                const response = await request(report.editUrl, {cache: 'no-store'});
+                const current = await response.json();
+                Object.assign(report, {
+                    equipment: current.equipo,
+                    equipment_id: current.equipo_id,
+                    asset: current.bien_patrimonial,
+                    description: current.descripcion,
+                    impideUso: current.impide_uso,
+                    date: current.fecha_reporte,
+                    user: current.usuario,
+                    equipos: current.equipos,
+                });
+                const details = [['Folio', report.folio], ['Fecha y hora', report.date], ['Equipo afectado', report.equipment]];
+                showDialog('Editar reporte', 'fa-pen', details, {
+                    edit: report, confirm: 'Guardar cambios',
+                });
+            } catch (error) {
+                window.salaToast?.('error', error.message || 'No fue posible cargar el reporte.');
+            }
         } else if (action === 'delete') {
             const trigger = actionButton;
             try {
@@ -204,17 +255,35 @@
         hideActions();
         showReport(button.dataset.reportAction, selectedReport);
     });
-    exportForm.elements.descripcion.addEventListener('input', event => {
-        event.target.setCustomValidity('');
-    });
+    editToggles.forEach(toggle => toggle.addEventListener('change', () => {
+        const field = editFields.find(item => item.dataset.editValue === toggle.dataset.editToggle);
+        if (!field) return;
+        field.disabled = !toggle.checked;
+        field.setCustomValidity('');
+        if (toggle.checked) field.focus();
+    }));
+    editFields.forEach(field => field.addEventListener('input', () => field.setCustomValidity('')));
     exportForm.addEventListener('submit', async event => {
         if (event.submitter?.value !== 'preview' || dialog.querySelector('[data-dialog-edit]').hidden) return;
         event.preventDefault();
         const submitter = event.submitter;
         if (submitter.disabled) return;
         const report = editingReport;
+        const selectedFields = editToggles.filter(toggle => toggle.checked).map(toggle => toggle.dataset.editToggle);
+        if (!selectedFields.length) {
+            window.salaToast?.('info', 'Selecciona al menos un campo para editar.');
+            return;
+        }
         const description = exportForm.elements.descripcion.value.trim();
-        exportForm.elements.descripcion.setCustomValidity(description ? '' : 'Escribe la descripción de la falla.');
+        if (selectedFields.includes('descripcion')) {
+            exportForm.elements.descripcion.setCustomValidity(description ? '' : 'Escribe la descripción de la falla.');
+        }
+        if (selectedFields.includes('equipo')) {
+            exportForm.elements.equipo_id.setCustomValidity(exportForm.elements.equipo_id.value ? '' : 'Selecciona el equipo afectado.');
+        }
+        if (selectedFields.includes('impide_uso')) {
+            exportForm.elements.impide_uso.setCustomValidity(exportForm.elements.impide_uso.value ? '' : 'Indica si la falla impide usar el equipo.');
+        }
         if (!exportForm.reportValidity()) return;
         submitter.disabled = true;
         try {
@@ -237,17 +306,25 @@
                     'Content-Type': 'application/json',
                     'X-CSRFToken': view.querySelector('input[name="csrfmiddlewaretoken"]').value,
                 },
-                body: JSON.stringify({ descripcion: description }),
+                body: JSON.stringify({
+                    campos: selectedFields,
+                    ...(selectedFields.includes('equipo') ? {equipo_id: exportForm.elements.equipo_id.value} : {}),
+                    ...(selectedFields.includes('descripcion') ? {descripcion: description} : {}),
+                    ...(selectedFields.includes('impide_uso') ? {impide_uso: exportForm.elements.impide_uso.value === 'true'} : {}),
+                }),
             });
             const resultado = await response.json();
             if (resultado.guardado !== true) {
                 throw new Error(resultado.error || 'No fue posible guardar los cambios.');
             }
             report.description = resultado.descripcion;
+            report.equipment = resultado.equipo;
+            report.equipment_id = resultado.equipo_id;
+            report.impideUso = resultado.impide_uso;
             if (dialog.open && editingReport === report) dialog.close('saved');
             records = null;
             await render(page);
-            window.salaToast?.('success', 'La descripción del reporte se actualizó.', 'Reporte actualizado');
+            window.salaToast?.('success', 'Se actualizaron los campos seleccionados.', 'Reporte actualizado');
         } catch (error) {
             window.salaToast?.('error', error.message || 'No fue posible guardar los cambios.');
         } finally {

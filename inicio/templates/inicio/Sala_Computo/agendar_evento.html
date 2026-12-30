@@ -12,7 +12,7 @@
 </header>
 
 <section class="sala-form-panel sala-form-evento sala-form-panel--schedule" aria-labelledby="eventoFormTitle">
-    <form class="sala-registration-form" method="post" data-confirm-submit data-confirm-action="registrar el evento" data-confirm-message="¿Confirmas que deseas registrar el evento?">
+    <form class="sala-registration-form" method="post" data-confirm-submit data-confirm-action="registrar el evento" data-confirm-message="¿Confirmas que deseas registrar el evento?" data-clear-event-draft="{{ evento_guardado|yesno:'true,false' }}"{% if evento_form.is_bound %} data-event-bound{% endif %}>
         {% csrf_token %}
         <input type="hidden" name="categoria" value="evento">
         {% if evento_form.non_field_errors %}
@@ -27,9 +27,10 @@
                 <div class="sala-form-grid">
                     {% include 'inicio/Sala_Computo/campo_evento.html' with field=evento_form.tipo_evento selector=True only %}
                     {% include 'inicio/Sala_Computo/campo_evento.html' with field=evento_form.nombre_evento only %}
-                    {% include 'inicio/Sala_Computo/campo_fecha.html' with field=evento_form.fecha titulo='Fecha' only %}
+                    {% include 'inicio/Sala_Computo/campo_fecha.html' with field=evento_form.fecha titulo='Fecha' solo_dias_habiles=True only %}
                     {% include 'inicio/Sala_Computo/campo_horario.html' with field=evento_form.hora_inicio only %}
                     {% include 'inicio/Sala_Computo/campo_horario.html' with field=evento_form.hora_fin only %}
+                    <div class="sala-availability-mount" data-schedule-availability-mount></div>
                 </div>
             </section>
             <section class="sala-class-panel" aria-labelledby="tituloDatosPonente">
@@ -227,5 +228,117 @@
             event.preventDefault();
             buscarPonente(event);
         });
+
+        const claveBorrador = 'uapix.sala.agendar-evento.borrador.v1';
+        const controles = Array.from(formulario.querySelectorAll('[name]')).filter(control =>
+            !['csrfmiddlewaretoken', 'categoria'].includes(control.name)
+        );
+        const leerEstado = () => JSON.stringify(controles.map(control => [
+            control.name, control.type === 'checkbox' || control.type === 'radio' ? control.checked : control.value,
+        ]));
+        const estadoInicial = leerEstado();
+        if (formulario.dataset.clearEventDraft === 'true') {
+            try { sessionStorage.removeItem(claveBorrador); } catch (_) { /* almacenamiento no disponible */ }
+            const urlLimpia = new URL(window.location.href);
+            urlLimpia.searchParams.delete('evento_registrado');
+            window.history.replaceState(null, '', urlLimpia.pathname + urlLimpia.search + urlLimpia.hash);
+        }
+
+        function guardarBorrador() {
+            if (formulario.dataset.restoringDraft === 'true') return;
+            if (leerEstado() === estadoInicial && !formulario.hasAttribute('data-event-bound')) {
+                try { sessionStorage.removeItem(claveBorrador); } catch (_) { /* almacenamiento no disponible */ }
+                return;
+            }
+            const valores = Object.fromEntries(controles.map(control => [
+                control.name, control.type === 'checkbox' || control.type === 'radio' ? control.checked : control.value,
+            ]));
+            const verificado = personaId.value && nombreInterno.value ? cuenta.value.trim() : '';
+            try { sessionStorage.setItem(claveBorrador, JSON.stringify({ version: 1, valores, verificado, guardado: Date.now() })); }
+            catch (_) { /* almacenamiento no disponible o sin espacio */ }
+        }
+
+        async function recuperarBorrador() {
+            let borrador;
+            try { borrador = JSON.parse(sessionStorage.getItem(claveBorrador) || 'null'); }
+            catch (_) { sessionStorage.removeItem(claveBorrador); return; }
+            if (!borrador || borrador.version !== 1 || !borrador.valores) return;
+            const recuperar = await window.confirmarAccion(
+                'Encontramos datos guardados de un evento en esta pestaña. ¿Quieres recuperarlos?',
+                { title: '¿Recuperar el borrador?', acceptText: 'Recuperar borrador', cancelText: 'Empezar de nuevo' },
+            ).catch(() => false);
+            if (!recuperar) {
+                try { sessionStorage.removeItem(claveBorrador); } catch (_) { /* almacenamiento no disponible */ }
+                window.salaToast('info', 'El borrador anterior se descartó. Puedes capturar un evento nuevo.', 'Borrador descartado');
+                return;
+            }
+            formulario.dataset.restoringDraft = 'true';
+            try {
+                const valores = borrador.valores;
+                const tipoEvento = formulario.elements.namedItem('tipo_evento');
+                const tipoPonenteControl = formulario.elements.namedItem('pertenece_al_plantel');
+                if (tipoEvento && valores.tipo_evento !== undefined) tipoEvento.value = valores.tipo_evento;
+                if (tipoPonenteControl && valores.pertenece_al_plantel !== undefined) {
+                    tipoPonenteControl.value = valores.pertenece_al_plantel;
+                    tipoPonenteControl.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                selectores.forEach(buscador => buscador.sincronizar());
+                for (const control of controles) {
+                    if (['pertenece_al_plantel', 'persona_id', 'nombre_ponente_interno'].includes(control.name)) continue;
+                    if (valores[control.name] === undefined) continue;
+                    if (control.type === 'checkbox' || control.type === 'radio') control.checked = Boolean(valores[control.name]);
+                    else control.value = valores[control.name];
+                }
+                if (cuenta.value.trim() === borrador.verificado && valores.persona_id && valores.nombre_ponente_interno) {
+                    personaId.value = valores.persona_id;
+                    nombreInterno.value = valores.nombre_ponente_interno;
+                    campoNombreInterno.hidden = false;
+                    cuenta.setCustomValidity('');
+                    feedback.textContent = 'Ponente recuperado del borrador.';
+                } else if (tipoPonenteControl?.value === 'si' && cuenta.value.trim()) {
+                    personaId.value = '';
+                    nombreInterno.value = '';
+                    campoNombreInterno.hidden = true;
+                    cuenta.setCustomValidity('Verifica el número de cuenta del ponente.');
+                    feedback.textContent = 'Usa la lupa para confirmar de nuevo al ponente.';
+                }
+                ['fecha', 'hora_inicio', 'hora_fin'].forEach(nombre => {
+                    const control = formulario.elements.namedItem(nombre);
+                    control?.dispatchEvent(new Event('input', { bubbles: true }));
+                    control?.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+                window.salaToast('info', 'Recuperamos el borrador del evento en esta pestaña.', 'Borrador recuperado');
+            } catch (_) {
+                window.salaToast('warning', 'No se pudieron recuperar todos los datos. Revisa los campos antes de continuar.', 'Borrador incompleto');
+            } finally {
+                formulario.dataset.restoringDraft = 'false';
+            }
+        }
+
+        formulario.addEventListener('input', guardarBorrador);
+        formulario.addEventListener('change', guardarBorrador);
+        window.addEventListener('sala-schedule-view', evento => {
+            if (evento.detail !== 'evento' || formulario.hasAttribute('data-event-bound') || formulario.dataset.draftPrompted === 'true') return;
+            formulario.dataset.draftPrompted = 'true';
+            recuperarBorrador();
+        });
+        window.addEventListener('keydown', async evento => {
+            const recarga = evento.key === 'F5' || ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'r');
+            if (!recarga || evento.altKey || !document.body.classList.contains('sala-schedule-form-active') || document.body.classList.contains('sala-class-form-active')) return;
+            evento.preventDefault();
+            if (formulario.dataset.reloadPending === 'true') return;
+            formulario.dataset.reloadPending = 'true';
+            const confirmar = await window.confirmarAccion(
+                leerEstado() !== estadoInicial
+                    ? 'Se guardará un borrador del evento y después se recargará esta misma vista. Podrás decidir si recuperarlo.'
+                    : 'Se recargará esta misma vista de agendar evento.',
+                { title: '¿Recargar el formulario?', acceptText: 'Guardar y recargar', cancelText: 'Seguir aquí' },
+            ).catch(() => false);
+            delete formulario.dataset.reloadPending;
+            if (!confirmar) return;
+            guardarBorrador();
+            window.location.reload();
+        });
+        if (formulario.hasAttribute('data-event-bound')) guardarBorrador();
     })();
 </script>

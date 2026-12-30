@@ -12,7 +12,23 @@
 
     document.body.append(stack);
 
-    function show(type, description, title) {
+    function colocarToastStack(dialogoPreferido) {
+        const dialogosAbiertos = document.querySelectorAll('dialog[open]');
+        const dialogoAbierto = dialogoPreferido?.matches('dialog[open]')
+            ? dialogoPreferido
+            : dialogosAbiertos[dialogosAbiertos.length - 1];
+        const destino = dialogoAbierto || document.body;
+        if (stack.parentElement !== destino) destino.append(stack);
+    }
+
+    document.addEventListener('close', evento => {
+        if (evento.target instanceof HTMLDialogElement && stack.parentElement === evento.target) {
+            colocarToastStack();
+        }
+    }, true);
+
+    function show(type, description, title, dialogoPreferido) {
+        colocarToastStack(dialogoPreferido);
         const variant = Object.hasOwn(types, type) ? type : 'info';
         const settings = types[variant];
         const toast = template.content.firstElementChild.cloneNode(true);

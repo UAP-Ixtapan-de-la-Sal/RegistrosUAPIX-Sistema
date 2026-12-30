@@ -1,0 +1,57 @@
+{% extends 'inicio/base.html' %}
+{% block title %}Implementos Tecnológicos | UAPIX{% endblock %}
+{% block extra_css %}
+<style>
+    .inventario { width: 94%; background: white; border-radius: 18px; padding: clamp(16px, 3vw, 36px); box-shadow: 0 8px 30px #172b1914; }
+    .inventario h1, .inventario a { color: var(--color-green); }
+    .inventario h1 { font-size: clamp(22px, 4vw, 32px); margin-bottom: 8px; }
+    .inventario h1 i { color: var(--color-gold); }
+    .inventario form, .inventario nav { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+    .inventario input, .inventario button { font: inherit; padding: 10px 16px; border: 1px solid #ccd6cf; border-radius: 8px; }
+    .inventario input { flex: 1 1 300px; min-width: 0; }
+    .inventario button { background: var(--color-green); color: white; cursor: pointer; }
+    .inventario-tabla { overflow-x: auto; margin-top: 20px; }
+    .inventario table { width: 100%; border-collapse: collapse; text-align: left; }
+    .inventario th { background: #edf3ee; color: var(--color-green-hover); }
+    .inventario th, .inventario td { padding: 14px; border-bottom: 1px solid #e3e9e4; }
+</style>
+{% endblock %}
+{% block content %}
+<section class="inventario">
+    <h1><i class="fa-solid fa-microchip" aria-hidden="true"></i> Implementos Tecnológicos</h1>
+    <p>Inventario · {{ pagina.paginator.count }} resultado{{ pagina.paginator.count|pluralize }}</p>
+    <form method="get" role="search">
+        <input type="search" name="q" value="{{ busqueda }}" aria-label="Buscar en el inventario" placeholder="Código, tipo, marca o serie">
+        <button type="submit">Buscar</button>
+        {% if busqueda %}<a href="{% url 'implementos_tecnologicos' %}">Limpiar</a>{% endif %}
+    </form>
+    <div class="inventario-tabla">
+        <table>
+            <thead><tr>
+                <th>Código</th><th>Tipo</th><th>Marca y modelo</th><th>Serie</th><th>Estado</th><th>Condición</th>
+            </tr></thead>
+            <tbody>
+            {% for item in pagina %}
+                <tr>
+                    <td>{{ item.codigo_interno }}</td>
+                    <td>{{ item.tipo_implemento }}</td>
+                    <td>{{ item.marca|default:"" }} {{ item.modelo|default:"" }}</td>
+                    <td>{{ item.serie|default:"—" }}</td>
+                    <td>{{ item.get_estado_display }}</td>
+                    <td>{{ item.get_condicion_display }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6">{% if busqueda %}No se encontraron coincidencias.{% else %}Aún no hay implementos registrados.{% endif %}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if pagina.has_other_pages %}
+        <nav aria-label="Páginas del inventario">
+            {% if pagina.has_previous %}<a href="?q={{ busqueda|urlencode }}&amp;page={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+            Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}
+            {% if pagina.has_next %}<a href="?q={{ busqueda|urlencode }}&amp;page={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+        </nav>
+    {% endif %}
+</section>
+{% endblock %}

@@ -4,15 +4,20 @@
 {% block title %}Agenda programada | Sala de Cómputo{% endblock %}
 {% block body_class %}sala-computo-body sala-agenda-body{% endblock %}
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros.css' %}?v=20261216-navegacion">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros.css' %}?v=20261228-css-organizacion">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros-flujos.css' %}?v=20261228-css-organizacion">
 <script src="{% static 'inicio/js/sala_class_validation.js' %}?v=20261215-cuenta7"></script>
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261216-fechas">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261228-css-organizacion">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/consultas.css' %}?v=20261228-css-organizacion">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/formularios.css' %}?v=20261228-css-organizacion">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/agenda.css' %}?v=20261228-css-organizacion">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/edicion.css' %}?v=20261228-css-organizacion">
 {% include 'inicio/Sala_Computo/toast_assets.html' %}
 {% endblock %}
 
 {% block content %}
 {% include 'inicio/Sala_Computo/autorizacion_lista.html' %}
-<section class="sala-computo-page sala-agenda-page is-list-view" data-series-edit-url="{% url 'editar_serie_clase_agendada' %}" data-series-delete-url="{% url 'eliminar_serie_clase_agendada' %}">
+<section class="sala-computo-page sala-agenda-page is-list-view" data-series-edit-url="{% url 'editar_serie_clase_agendada' %}" data-series-delete-url="{% url 'eliminar_serie_clase_agendada' %}" data-puede-editar-listas="{{ puede_editar_listas|yesno:'true,false' }}">
     <header class="sala-computo-heading sala-view-heading">
         <div class="sala-agenda-title">
             <p class="sala-computo-eyebrow">Agenda programada</p>
@@ -147,7 +152,7 @@
                 </div>
                 <div class="sala-agenda-actions">
                     <button class="sala-agenda-edit" type="button" data-agenda-roster-open aria-haspopup="dialog" aria-controls="revisarListaClase"><i class="fa-solid fa-list" aria-hidden="true"></i> Consultar lista</button>
-                    <a class="sala-agenda-edit" href="{% url 'editar_clase_agendada' clase.id_clase %}"><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar</a>
+                    {% if puede_editar_listas %}<a class="sala-agenda-edit" href="{% url 'editar_clase_agendada' clase.id_clase %}"><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar</a>{% endif %}
                     <form method="post" action="{% url 'eliminar_clase_agendada' clase.id_clase %}" data-confirm-submit data-confirm-action="eliminar esta fecha de clase" data-confirm-message="¿Confirmas que deseas eliminar esta fecha de clase?">
                         {% csrf_token %}
                         <button class="sala-agenda-delete" type="submit"><i class="fa-solid fa-trash" aria-hidden="true"></i> Eliminar</button>
@@ -212,7 +217,7 @@
 {% if listas_alumnos_agenda %}{{ listas_alumnos_agenda|json_script:"listasAlumnosAgenda" }}{% endif %}
 {% include 'inicio/Sala_Computo/dialogo_lista_clase.html' with solo_consulta=True %}
 <template id="editorListaAutoservicio">{% include 'inicio/Sala_Computo/dialogo_lista_clase.html' with prefijo='agendaEditor' %}</template>
-<script src="{% static 'inicio/js/sala_class_roster.js' %}?v=20261218-integracion"></script>
+<script src="{% static 'inicio/js/sala_class_roster.js' %}?v=20261222-borrador-clase-recovery"></script>
 <script>
     (function() {
         const sections = Array.from(document.querySelectorAll('[data-agenda-section]'));
@@ -662,11 +667,13 @@
                 seriesActions.className = 'sala-agenda-series-actions';
                 const seriesIds = cluster.map(function(item) { return item.dataset.classId; });
                 const agendaPage = document.querySelector('.sala-agenda-page');
-                const editSeries = document.createElement('a');
-                editSeries.className = 'sala-agenda-edit';
-                editSeries.href = agendaPage.dataset.seriesEditUrl + '?clases=' + encodeURIComponent(seriesIds.join(','));
-                editSeries.innerHTML = '<i class="fa-solid fa-pen" aria-hidden="true"></i> Editar todas las fechas';
-                seriesActions.appendChild(editSeries);
+                if (agendaPage.dataset.puedeEditarListas === 'true') {
+                    const editSeries = document.createElement('a');
+                    editSeries.className = 'sala-agenda-edit';
+                    editSeries.href = agendaPage.dataset.seriesEditUrl + '?clases=' + encodeURIComponent(seriesIds.join(','));
+                    editSeries.innerHTML = '<i class="fa-solid fa-pen" aria-hidden="true"></i> Editar todas las fechas';
+                    seriesActions.appendChild(editSeries);
+                }
 
                 const deleteForm = document.createElement('form');
                 deleteForm.method = 'post';
