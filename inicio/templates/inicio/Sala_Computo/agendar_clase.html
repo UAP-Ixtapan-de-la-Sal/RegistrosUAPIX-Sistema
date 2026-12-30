@@ -16,7 +16,7 @@
 </header>
 
 <section class="sala-form-panel sala-form-panel--class sala-form-panel--schedule" aria-labelledby="claseFormTitle">
-    <form class="sala-registration-form" method="post" data-confirm-submit data-confirm-action="registrar la clase" data-confirm-message="¿Confirmas que deseas registrar la clase?"
+    <form class="sala-registration-form" method="post" data-confirm-submit data-confirm-action="registrar la clase" data-confirm-message="¿Confirmas que deseas registrar la clase?" data-clear-class-draft="{{ clase_guardada|yesno:'true,false' }}"
         {% if clase_form.is_bound %}data-class-bound data-default-start="{% now 'Y-m-d' %}" data-default-end="{{ clase_form.fields.fecha_fin_repeticion.initial|date:'Y-m-d' }}"{% endif %}>
         {% csrf_token %}
         <input type="hidden" name="categoria" value="clase">
@@ -78,6 +78,7 @@
                 </div>
                 {% endif %}
             {% endfor %}
+        <div class="sala-availability-mount" data-schedule-availability-mount></div>
         {% with field=clase_form.dias_repeticion %}
         <fieldset class="sala-form-field sala-weekday-field{% if field.errors %} has-error{% endif %}" aria-describedby="ayudaDiasClase">
             <legend class="sala-form-label">{{ field.label }}</legend>
@@ -110,7 +111,7 @@
 
 {{ lista_alumnos_preparados|json_script:"listaAlumnosPreparados" }}
 {% include 'inicio/Sala_Computo/dialogo_lista_clase.html' %}
-<script src="{% static 'inicio/js/sala_class_roster.js' %}?v=20261218-integracion"></script>
+<script src="{% static 'inicio/js/sala_class_roster.js' %}?v=20261222-borrador-clase-recovery"></script>
 <script src="{% static 'inicio/js/sala_class_name_tooltip.js' %}?v=20261210-tooltip-compartido"></script>
 <script src="{% static 'inicio/js/sala_class_leave.js' %}?v=20261210-salida-clase"></script>
 <script>
@@ -224,10 +225,11 @@
 
         prepararCuentaDocenteClase(cuentaInput);
 
-        cuentaInput.addEventListener('change', async function() {
+        let restaurandoBorrador = false;
+        async function buscarDocente() {
             const cuenta = cuentaInput.value.trim();
             if (cuenta === cuentaConfirmada && docenteInput.value) return;
-            if (cuenta !== cuentaConfirmada && !await listaClase.confirmarCambio('grupo')) {
+            if (!restaurandoBorrador && cuenta !== cuentaConfirmada && !await listaClase.confirmarCambio('grupo')) {
                 cuentaInput.value = cuentaConfirmada;
                 return;
             }
@@ -289,7 +291,8 @@
                 if (solicitud !== solicitudActual) return;
                 feedback.textContent = 'No fue posible buscar el docente. Intenta nuevamente.';
             }
-        });
+        }
+        cuentaInput.addEventListener('change', buscarDocente);
 
         buscarDocenteButton.addEventListener('click', function() {
             cuentaInput.dispatchEvent(new Event('change', { bubbles: true }));
@@ -299,7 +302,7 @@
         carreraSelect.addEventListener('change', async function() {
             const cuenta = cuentaInput.value.trim();
             const carreraId = carreraSelect.value;
-            if (carreraId !== carreraConfirmada && !await listaClase.confirmarCambio('grupo')) {
+            if (!restaurandoBorrador && carreraId !== carreraConfirmada && !await listaClase.confirmarCambio('grupo')) {
                 carreraSelect.value = carreraConfirmada;
                 actualizarCarrera();
                 return;
@@ -327,7 +330,108 @@
             return estadoFormulario() !== estadoInicial || listaClase.tieneCambios();
         }
 
+        const claveBorradorClase = 'uapix.sala.agendar-clase.borrador.v1';
+        if (formulario.dataset.clearClassDraft === 'true') {
+            try { sessionStorage.removeItem(claveBorradorClase); } catch (_) { /* almacenamiento no disponible */ }
+            const urlLimpia = new URL(window.location.href);
+            urlLimpia.searchParams.delete('clase_registrada');
+            window.history.replaceState(null, '', urlLimpia.pathname + urlLimpia.search + urlLimpia.hash);
+        }
+
+        function guardarBorradorClase() {
+            if (restaurandoBorrador) return;
+            if (!tieneCambios() && !formulario.hasAttribute('data-class-bound')) {
+                try { sessionStorage.removeItem(claveBorradorClase); } catch (_) { /* almacenamiento no disponible */ }
+                return;
+            }
+            const datos = {
+                version: 1,
+                docente: cuentaInput.value.trim(),
+                carrera: carreraSelect.value,
+                materia: materiaSelect.value,
+                grupo: grupoSelect.value,
+                fecha: formulario.elements.fecha.value,
+                fechaFin: formulario.elements.fecha_fin_repeticion.value,
+                horaInicio: formulario.elements.hora_inicio.value,
+                horaFin: formulario.elements.hora_fin.value,
+                dias: Array.from(formulario.querySelectorAll('[name="dias_repeticion"]:checked'), campo => campo.value),
+                alumnos: listaClase.exportarSeleccion(),
+                guardado: Date.now(),
+            };
+            try { sessionStorage.setItem(claveBorradorClase, JSON.stringify(datos)); }
+            catch (_) { /* almacenamiento no disponible o sin espacio */ }
+        }
+
+        async function recuperarBorradorClase() {
+            let datos;
+            try { datos = JSON.parse(sessionStorage.getItem(claveBorradorClase) || 'null'); }
+            catch (_) { sessionStorage.removeItem(claveBorradorClase); return; }
+            if (!datos || datos.version !== 1) return;
+
+            const recuperar = await window.confirmarAccion(
+                'Encontramos datos guardados de una clase en esta pestaña. ¿Quieres recuperarlos?',
+                { title: '¿Recuperar el borrador?', acceptText: 'Recuperar borrador', cancelText: 'Empezar de nuevo' },
+            ).catch(() => false);
+            if (!recuperar) {
+                try { sessionStorage.removeItem(claveBorradorClase); } catch (_) { /* almacenamiento no disponible */ }
+                window.salaToast('info', 'El borrador anterior se descartó. Puedes capturar una clase nueva.', 'Borrador descartado');
+                return;
+            }
+
+            restaurandoBorrador = true;
+            try {
+                if (datos.docente) {
+                    cuentaInput.value = datos.docente;
+                    await buscarDocente();
+                }
+
+                const carreraGuardada = String(datos.carrera || '');
+                if (carreraGuardada && carreraSelect.value !== carreraGuardada) {
+                    const carrera = carrerasDisponibles.find(item => String(item.id) === carreraGuardada);
+                    if (carrera && !Array.from(carreraSelect.options).some(opcion => opcion.value === carreraGuardada)) {
+                        carreraSelect.add(new Option(carrera.nombre, carreraGuardada));
+                    }
+                    if (Array.from(carreraSelect.options).some(opcion => opcion.value === carreraGuardada)) {
+                        carreraSelect.value = carreraGuardada;
+                        carreraConfirmada = carreraGuardada;
+                        actualizarCarrera();
+                        await cargarCatalogos(datos.docente || cuentaInput.value.trim(), carreraGuardada);
+                    }
+                }
+
+                if (Array.from(materiaSelect.options).some(opcion => opcion.value === String(datos.materia || ''))) {
+                    materiaSelect.value = String(datos.materia);
+                }
+                if (Array.from(grupoSelect.options).some(opcion => opcion.value === String(datos.grupo || ''))) {
+                    grupoSelect.value = String(datos.grupo);
+                }
+                sincronizarBuscadorMateria();
+                actualizarGrupo();
+
+                formulario.elements.fecha.value = datos.fecha || fechasIniciales.fecha;
+                formulario.elements.fecha_fin_repeticion.value = datos.fechaFin || fechasIniciales.fecha_fin_repeticion;
+                formulario.elements.hora_inicio.value = datos.horaInicio || '';
+                formulario.elements.hora_fin.value = datos.horaFin || '';
+                const diasGuardados = new Set(Array.isArray(datos.dias) ? datos.dias : []);
+                formulario.querySelectorAll('[name="dias_repeticion"]').forEach(campo => {
+                    campo.checked = diasGuardados.has(campo.value);
+                });
+                formulario.querySelectorAll('[data-calendar-value], input[type="time"], [name="dias_repeticion"]').forEach(campo => {
+                    campo.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+                await listaClase.cargarGrupo();
+                if (Array.isArray(datos.alumnos)) listaClase.restaurarSeleccion(datos.alumnos);
+                window.salaToast('info', 'Recuperamos el borrador de tu clase en esta pestaña.', 'Borrador recuperado');
+            } catch (_) {
+                window.salaToast('warning', 'No se pudieron recuperar todos los datos. Revisa los campos antes de continuar.', 'Borrador incompleto');
+            } finally {
+                restaurandoBorrador = false;
+            }
+        }
+
         function descartarDatos() {
+            try { sessionStorage.removeItem(claveBorradorClase); } catch (_) { /* almacenamiento no disponible */ }
+            restaurandoBorrador = true;
             ++solicitudActual;
             ++solicitudCatalogos;
             formulario.reset();
@@ -351,18 +455,30 @@
             formulario.querySelectorAll('[data-calendar-value], input[type="time"]').forEach(campo =>
                 campo.dispatchEvent(new Event('change', { bubbles: true })));
             estadoInicial = estadoFormulario();
+            restaurandoBorrador = false;
         }
 
         window.protegerSalidaAgendarClase = prepararProteccionSalidaClase(formulario, {
             tieneCambios,
             mensaje: 'Se perderán los datos de la clase y las modificaciones realizadas en la lista de alumnos.',
             alDescartar: descartarDatos,
-            alEnviar: () => recordarVistaAgendarClase(false),
+            alRecargar: guardarBorradorClase,
+            alEnviar: () => recordarVistaAgendar(''),
             alVolver: () => {
-                if (document.body.classList.contains('sala-class-form-active')) recordarVistaAgendarClase(true);
+                if (document.body.classList.contains('sala-class-form-active')) recordarVistaAgendar('clase');
             },
-            eventosAdicionales: ['sala-roster-change'],
         });
+
+        formulario.addEventListener('input', guardarBorradorClase);
+        formulario.addEventListener('change', guardarBorradorClase);
+        formulario.addEventListener('sala-roster-change', guardarBorradorClase);
+        let sePreguntoPorBorrador = false;
+        window.addEventListener('sala-schedule-view', evento => {
+            if (evento.detail !== 'clase' || sePreguntoPorBorrador || formulario.hasAttribute('data-class-bound')) return;
+            sePreguntoPorBorrador = true;
+            recuperarBorradorClase();
+        });
+        if (formulario.hasAttribute('data-class-bound')) guardarBorradorClase();
 
         document.querySelector('.header-action--home')?.addEventListener('click', function(event) {
             if (!document.body.classList.contains('sala-class-form-active') || event.defaultPrevented ||
@@ -370,7 +486,7 @@
             event.preventDefault();
             const destino = event.currentTarget.href;
             window.protegerSalidaAgendarClase(() => {
-                recordarVistaAgendarClase(false);
+                recordarVistaAgendar('');
                 window.location.assign(destino);
             });
         });
@@ -491,6 +607,9 @@
                 const offset = (firstDay.getDay() + 6) % 7;
                 const selected = parseDate(input.value);
                 const minDate = minimumDate();
+                const weekdaysOnly = popover.hasAttribute('data-calendar-weekdays-only');
+                const allowedWeekdays = new Set((picker.closest('[data-schedule-weekdays]')?.dataset.scheduleWeekdays || '')
+                    .split(',').map(Number).filter(Number.isInteger));
                 const today = new Date();
                 today.setHours(0, 0, 0, 0);
 
@@ -503,7 +622,8 @@
                     button.setAttribute('aria-label', dateFormat.format(date));
                     if (date.getMonth() !== visibleMonth.getMonth()) button.classList.add('is-outside-month');
                     if (date.toDateString() === today.toDateString()) button.classList.add('is-today');
-                    if (minDate && date < minDate) {
+                    if ((minDate && date < minDate)
+                        || (weekdaysOnly && !allowedWeekdays.has((date.getDay() + 6) % 7))) {
                         button.disabled = true;
                         button.setAttribute('aria-disabled', 'true');
                     }

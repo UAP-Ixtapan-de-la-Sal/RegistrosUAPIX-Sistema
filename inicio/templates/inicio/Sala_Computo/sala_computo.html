@@ -6,23 +6,30 @@
 {% block body_class %}sala-computo-body{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261216-calendario">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/salacomputo.css' %}?v=20261228-css-organizacion">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/consultas.css' %}?v=20261228-css-organizacion">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/formularios.css' %}?v=20261230-panel-disponibilidad-v1">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/agenda.css' %}?v=20261228-css-organizacion">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/edicion.css' %}?v=20261228-css-organizacion">
 <script src="{% static 'inicio/js/sala_time_picker.js' %}?v=20261215-agenda-unificada" defer></script>
-<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros.css' %}?v=20261216-navegacion">
+<script src="{% static 'inicio/js/sala_schedule_availability.js' %}?v=20261230-panel-disponibilidad-v1" defer></script>
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros.css' %}?v=20261228-css-organizacion">
+<link rel="stylesheet" href="{% static 'inicio/css/salacomputo/registros-flujos.css' %}?v=20261228-css-organizacion">
 <script src="{% static 'inicio/js/sala_class_picker.js' %}?v=20261215-agenda-unificada"></script>
-<script src="{% static 'inicio/js/sala_class_validation.js' %}?v=20261215-cuenta7"></script>
-<script src="{% static 'inicio/js/sala_class_tooltips.js' %}?v=20261215-validacion-lista" defer></script>
-<script src="{% static 'inicio/js/sala_scheduled_attendance_preview.js' %}?v=20261218-integracion"></script>
+<script src="{% static 'inicio/js/sala_class_validation.js' %}?v=20261225-cuenta-numerica-v2"></script>
+<script src="{% static 'inicio/js/sala_class_tooltips.js' %}?v=20261228-tooltip-salida-multiple" defer></script>
+<script src="{% static 'inicio/js/sala_scheduled_attendance_preview.js' %}?v=20261228-filtro-pendientes-ambas-vistas-v1"></script>
 <script src="{% static 'inicio/js/sala_nombres.js' %}" defer></script>
 {% include 'inicio/Sala_Computo/toast_assets.html' %}
 <link rel="stylesheet" href="{% static 'inicio/vendor/flatpickr/flatpickr.min.css' %}">
 <script src="{% static 'inicio/vendor/flatpickr/flatpickr.min.js' %}" defer></script>
 <script src="{% static 'inicio/vendor/flatpickr/es.js' %}" defer></script>
 <script src="{% static 'inicio/js/date_range_picker.js' %}" defer></script>
-<script src="{% static 'inicio/js/sala_bitacora.js' %}?v=20261217-bitacora-excel-cuatro-campos" defer></script>
+<script src="{% static 'inicio/js/sala_bitacora.js' %}?v=20261225-incidencia-edicion-selectiva" defer></script>
 {% endblock %}
 
 {% block content %}
+<span hidden data-schedule-availability-url="{% url 'disponibilidad_horario_sala' %}"></span>
 {% include 'inicio/Sala_Computo/autorizacion_lista.html' %}
 <template id="editorListaAutoservicio">
     {% include 'inicio/Sala_Computo/dialogo_lista_clase.html' with prefijo="autoservicio-" only %}
@@ -215,9 +222,9 @@
                             </th>
                         </tr>
                         {% for registro in group.list %}
-                        <tr data-module="{% if registro.observaciones %}OBSERVACIONES{% else %}{{ registro.tipo_registro|upper }}{% endif %}" data-date="{{ registro.fecha|date:'Y-m-d' }}" data-status="{% if registro.hora_salida %}closed{% else %}active{% endif %}">
+                        <tr data-module="{% if registro.observaciones %}OBSERVACIONES{% else %}{{ registro.tipo_registro|upper }}{% endif %}" data-date="{{ registro.fecha|date:'Y-m-d' }}" data-status="{% if registro.hora_salida_historial %}closed{% else %}active{% endif %}" data-class-session="{{ registro.clase_id|default:'' }}">
                             <td hidden>{{ registro.fecha|date:'l j-n-Y' }}</td>
-                            <td>{{ registro.hora_entrada|time:'H:i' }}–{% if registro.hora_salida %}{{ registro.hora_salida|time:'H:i' }}{% else %}Activa{% endif %}</td>
+                            <td>{{ registro.hora_entrada|time:'H:i' }}–{% if registro.hora_salida_historial %}{{ registro.hora_salida_historial|time:'H:i' }}{% else %}Activa{% endif %}</td>
                             <td>{% if registro.observaciones %}OBSERVACIONES{% else %}{{ registro.get_tipo_registro_display|default:'—' }}{% endif %}</td>
                             <td class="sala-history-user">{% if registro.persona_id %}<span class="sala-session-name">{{ registro.persona }}</span>{% if registro.persona.perfil %}<span class="sala-session-type" data-profile="{{ registro.persona.get_perfil_display }}"></span>{% endif %}{% elif registro.externo_id %}<span class="sala-session-name">{{ registro.externo.nombre }} {{ registro.externo.apellidos }}</span> <span class="sala-session-type">(Externo)</span>{% else %}Sin identificar{% endif %}</td>
                             <td>{% if registro.clase_id %}{{ registro.clase.materia }} · {{ registro.clase.grupo }}{% elif registro.evento_id %}{{ registro.evento.nombre_evento }}{% else %}{{ registro.observaciones|default:'Uso de equipo' }}{% endif %}</td>
@@ -274,6 +281,10 @@
                                 <select id="incidentEquipment" name="equipo_id" class="sala-form-control" aria-labelledby="incidentEquipmentLabel" data-sala-select data-sala-viewport-select required>
                                     <option value="">Selecciona una PC</option>
                                 </select>
+                                <p id="incidentEquipmentStatus" class="sala-incident-equipment-status" role="status" aria-live="polite">Cargando equipos…</p>
+                                <button id="incidentEquipmentRetry" class="sala-back-btn sala-incident-retry-btn" type="button" hidden>
+                                    <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Reintentar carga de equipos
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -347,6 +358,11 @@
                             <div><span>Fecha y hora de uso</span><strong id="incidentReadonlyTime">—</strong></div>
                         </fieldset>
                         <div class="sala-incident-report-fields">
+                            <fieldset class="sala-incident-use-impact">
+                                <legend>¿Impide usar el equipo?</legend>
+                                <label><input type="radio" name="impide_uso" value="si" required> Sí, retirarlo temporalmente de los selectores</label>
+                                <label><input type="radio" name="impide_uso" value="no" required> No, esta incidencia no lo bloqueará</label>
+                            </fieldset>
                             <label class="sala-history-field" for="incidentDescription">
                                 <span>Descripción</span>
                                 <textarea id="incidentDescription" name="descripcion" class="sala-form-control" rows="3" placeholder="Describe qué falla observó el encargado." required></textarea>
@@ -419,10 +435,10 @@
 
         </section>
 
-        <div id="agendarClaseView" class="sala-form-view sala-view-hidden">
+        <div id="agendarClaseView" class="sala-form-view sala-view-hidden" data-schedule-weekdays="{{ dias_habiles_sala|join:',' }}">
             {% include 'inicio/Sala_Computo/agendar_clase.html' %}
         </div>
-        <div id="agendarEventoView" class="sala-form-view sala-view-hidden">
+        <div id="agendarEventoView" class="sala-form-view sala-view-hidden" data-schedule-weekdays="{{ dias_habiles_sala|join:',' }}">
             {% include 'inicio/Sala_Computo/agendar_evento.html' %}
         </div>
     </div>
@@ -566,7 +582,7 @@
         function positionOptions() {
             if (options.hidden) return;
             const anchor = trigger.getBoundingClientRect();
-            const margin = 8;
+            const margin = select.id === 'equipoEntradaIndividual' ? 4 : 8;
             const below = window.innerHeight - anchor.bottom - margin * 2;
             const above = anchor.top - margin * 2;
             options.style.width = Math.min(anchor.width, window.innerWidth - margin * 2) + 'px';
@@ -632,7 +648,11 @@
         picker.addEventListener('keydown', handleOptionsKey);
         if (useViewport) {
             options.classList.add('sala-viewport-select-options');
-            document.body.append(options);
+            // Los diálogos modales viven en la capa superior; un menú montado
+            // en body queda detrás del diálogo y no se puede seleccionar.
+            const dialogOwner = select.closest('dialog');
+            (dialogOwner || document.body).append(options);
+            if (select.id === 'equipoEntradaIndividual') options.classList.add('sala-entry-equipment-options');
             options.addEventListener('keydown', handleOptionsKey);
             window.addEventListener('resize', positionOptions);
             window.addEventListener('scroll', positionOptions, true);
@@ -659,11 +679,32 @@
     const historySearch = document.getElementById('historySearch');
     const historyTable = document.getElementById('historyTable');
     const historyScroll = document.getElementById('historyScroll');
-    const historyGroups = Array.from(historyTable.querySelectorAll('[data-history-date-group]'), (group) => ({
-        group,
-        rows: Array.from(group.querySelectorAll('tr[data-date]')),
-        count: group.querySelector('[data-history-date-count]'),
-    }));
+    const historyGroups = Array.from(historyTable.querySelectorAll('[data-history-date-group]'), (group) => {
+        const originalRows = Array.from(group.querySelectorAll('tr[data-date]'));
+        const rowsByClassSession = new Map();
+        originalRows.forEach((row) => {
+            if (!row.dataset.classSession) return;
+            if (!rowsByClassSession.has(row.dataset.classSession)) {
+                rowsByClassSession.set(row.dataset.classSession, []);
+            }
+            rowsByClassSession.get(row.dataset.classSession).push(row);
+        });
+
+        const emittedClassSessions = new Set();
+        const rows = [];
+        originalRows.forEach((row) => {
+            const sessionId = row.dataset.classSession;
+            if (!sessionId) {
+                rows.push(row);
+                return;
+            }
+            if (emittedClassSessions.has(sessionId)) return;
+            emittedClassSessions.add(sessionId);
+            rows.push(...rowsByClassSession.get(sessionId));
+        });
+        rows.forEach((row) => group.append(row));
+        return { group, rows, count: group.querySelector('[data-history-date-count]') };
+    });
     const historyRows = historyGroups.flatMap(({ rows }) => rows);
     const historyEmptyState = document.getElementById('historyEmptyState');
     const historyResultsCount = document.getElementById('historyResultsCount');
@@ -781,7 +822,11 @@
     const incidentReadonlyAccount = document.getElementById('incidentReadonlyAccount');
     const incidentReadonlyTime = document.getElementById('incidentReadonlyTime');
     const incidentDescription = document.getElementById('incidentDescription');
+    const incidentUseImpact = Array.from(incidentForm.querySelectorAll('[name="impide_uso"]'));
     const incidentEquipment = document.getElementById('incidentEquipment');
+    const incidentEquipmentStatus = document.getElementById('incidentEquipmentStatus');
+    const incidentEquipmentRetry = document.getElementById('incidentEquipmentRetry');
+    const incidentEquipmentTrigger = document.querySelector('[aria-controls="incidentEquipment-options"]');
     const incidentReadonlyEquipment = document.getElementById('incidentReadonlyEquipment');
     const incidentReadonlyAsset = document.getElementById('incidentReadonlyAsset');
     const incidentDateFrom = document.getElementById('incidentDateFrom');
@@ -796,7 +841,7 @@
     const incidentStepUnlocked = [true, false, false];
 
     function updateIncidentReportStep() {
-        const isComplete = Boolean(incidentDescription.value.trim());
+        const isComplete = Boolean(incidentDescription.value.trim()) && incidentUseImpact.some(radio => radio.checked);
         incidentStepSummaries[2].textContent = isComplete ? 'Listo para registrar' : 'Completa el reporte';
         incidentSteps[2].classList.toggle('is-complete', isComplete);
     }
@@ -836,6 +881,7 @@
         incidentContinueUnknown.hidden = true;
         incidentRelatedRecord.value = '';
         incidentDescription.value = '';
+        incidentUseImpact.forEach(radio => { radio.checked = false; });
         incidentSteps[1].classList.remove('is-complete');
         incidentSteps[2].classList.remove('is-complete');
         incidentStepUnlocked[1] = Boolean(incidentEquipment.value);
@@ -974,6 +1020,7 @@
 
     incidentDescription.addEventListener('input', updateIncidentReportStep);
     incidentDescription.addEventListener('change', updateIncidentReportStep);
+    incidentUseImpact.forEach(radio => radio.addEventListener('change', updateIncidentReportStep));
 
     incidentForm.addEventListener('submit', async (event) => {
         if (event.defaultPrevented) return;
@@ -1021,7 +1068,14 @@
         }
     });
 
-    (async function cargarEquiposIncidencia() {
+    async function cargarEquiposIncidencia() {
+        incidentEquipmentRetry.disabled = true;
+        incidentEquipmentRetry.hidden = true;
+        incidentEquipment.disabled = true;
+        incidentEquipmentTrigger.disabled = true;
+        incidentEquipment.replaceChildren(new Option('Selecciona una PC', ''));
+        incidentEquipmentStatus.classList.remove('is-error');
+        incidentEquipmentStatus.textContent = 'Cargando equipos…';
         try {
             const url = new URL('{% url "equipos_sala" %}', window.location.origin);
             url.searchParams.set('todos', '1');
@@ -1030,29 +1084,47 @@
             });
             const resultado = await response.json();
             if (!response.ok) {
-                incidentHistoryStatus.textContent = resultado.error || 'No fue posible cargar los equipos.';
-                return;
+                throw new Error(resultado.error || 'No fue posible cargar los equipos.');
             }
             resultado.equipos.forEach((equipo) => {
                 const option = new Option(equipo.nombre, equipo.id);
                 option.dataset.asset = equipo.bien_patrimonial;
                 incidentEquipment.add(option);
             });
+            incidentEquipment.disabled = !resultado.equipos.length;
+            incidentEquipmentTrigger.disabled = !resultado.equipos.length;
+            incidentEquipmentStatus.textContent = resultado.equipos.length
+                ? '' : 'No hay equipos disponibles para seleccionar.';
         } catch (error) {
-            incidentHistoryStatus.textContent = 'No fue posible cargar los equipos.';
+            incidentEquipment.replaceChildren(new Option('Selecciona una PC', ''));
+            incidentEquipment.disabled = true;
+            incidentEquipmentTrigger.disabled = true;
+            incidentEquipmentStatus.classList.add('is-error');
+            incidentEquipmentStatus.textContent = error.message || 'No fue posible cargar los equipos.';
+            incidentEquipmentRetry.hidden = false;
+        } finally {
+            incidentEquipmentRetry.disabled = false;
         }
-    })();
+    }
 
-    function recordarVistaAgendarClase(activa) {
+    incidentEquipmentRetry.addEventListener('click', cargarEquiposIncidencia);
+    cargarEquiposIncidencia();
+
+    function recordarVistaAgendar(tipo) {
         const estado = { ...history.state };
-        if (activa) estado.salaAgendarClase = true;
-        else if (estado.salaAgendarClase) delete estado.salaAgendarClase;
-        else return;
+        delete estado.salaAgendarClase;
+        delete estado.salaAgendarEvento;
+        if (tipo === 'clase') estado.salaAgendarClase = true;
+        if (tipo === 'evento') estado.salaAgendarEvento = true;
         history.replaceState(estado, '');
+        try {
+            if (tipo) sessionStorage.setItem('uapix.sala.agendar-vista-activa', tipo);
+            else sessionStorage.removeItem('uapix.sala.agendar-vista-activa');
+        } catch (_) { /* almacenamiento de pestaña no disponible */ }
     }
 
     function seleccionarTipoAgendamiento(tipo) {
-        recordarVistaAgendarClase(tipo === 'clase');
+        recordarVistaAgendar(tipo);
         document.body.classList.toggle('sala-class-form-active', tipo === 'clase');
         document.body.classList.add('sala-schedule-form-active');
         document.getElementById('salaActivityPicker').classList.add('sala-view-hidden');
@@ -1060,11 +1132,12 @@
         document.getElementById('agendarEventoView').classList.toggle('sala-view-hidden', tipo !== 'evento');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         document.getElementById(tipo === 'clase' ? 'claseFormTitle' : 'eventoFormTitle').focus();
+        window.dispatchEvent(new CustomEvent('sala-schedule-view', { detail: tipo }));
     }
 
     function volverASeleccionAgendar() {
         function mostrarSelector() {
-            recordarVistaAgendarClase(false);
+            recordarVistaAgendar('');
             mostrarSelectorAgendar();
         }
 
@@ -1075,8 +1148,13 @@
         mostrarSelector();
     }
 
+    if ('{{ clase_guardada|yesno:"true,false" }}' === 'true' || '{{ evento_guardado|yesno:"true,false" }}' === 'true') {
+        recordarVistaAgendar('');
+    }
+    let vistaGuardada = '';
+    try { vistaGuardada = sessionStorage.getItem('uapix.sala.agendar-vista-activa') || ''; } catch (_) { /* almacenamiento de pestaña no disponible */ }
     const vistaAgendamientoActiva = '{{ active_schedule_view|escapejs }}' ||
-        (history.state?.salaAgendarClase ? 'clase' : '');
+        (history.state?.salaAgendarClase ? 'clase' : history.state?.salaAgendarEvento ? 'evento' : vistaGuardada);
     if (document.documentElement.hidden && sessionStorage.getItem('sala.autoservicio') === '1') {
         mostrarRegistros();
     } else if (vistaAgendamientoActiva) {

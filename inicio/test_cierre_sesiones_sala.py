@@ -33,7 +33,7 @@ class CierreSesionesSalaTests(TestCase):
             )
             cls.evento = EventoTallerConferencia.objects.create(
                 nombre_evento='Taller', ponente_interno=docente, fecha=cls.fecha,
-                hora_inicio=time(9), hora_fin=time(12),
+                hora_inicio=time(11, 30), hora_fin=time(12),
             )
 
     @classmethod
@@ -105,6 +105,73 @@ class CierreSesionesSalaTests(TestCase):
         self.assertEqual(salida_manual.hora_salida, time(10))
         self.assertEqual(salida_manual.history.count(), 1)
 
+    def test_cierra_visita_anterior_al_ultimo_instante_del_dia_y_conserva_salida_manual(self):
+        fecha_siguiente = self.fecha + timedelta(days=1)
+        visita_abierta = Registro.objects.create(
+            tipo_registro='Visita', persona=self.alumno, fecha=self.fecha,
+            hora_entrada=time(9, 15),
+        )
+        visita_cerrada = Registro.objects.create(
+            tipo_registro='Visita', externo=self.asistente, fecha=self.fecha,
+            hora_entrada=time(9), hora_salida=time(15, 30),
+        )
+        visita_actual = Registro.objects.create(
+            tipo_registro='Visita', persona=self.alumno, fecha=fecha_siguiente,
+            hora_entrada=time(8),
+        )
+
+        self.ejecutar_cierre(time(8, 30), fecha_siguiente)
+
+        visita_abierta.refresh_from_db()
+        visita_cerrada.refresh_from_db()
+        visita_actual.refresh_from_db()
+        self.assertEqual(visita_abierta.hora_salida, time.max)
+        self.assertTrue(visita_abierta.history.filter(
+            hora_salida=time.max, history_type='~',
+            history_change_reason='Cierre automático de visita al terminar el día',
+        ).exists())
+        self.assertEqual(visita_cerrada.hora_salida, time(15, 30))
+        self.assertIsNone(visita_actual.hora_salida)
+
+    def test_visita_vencida_actualiza_equipo_solo_si_no_quedan_entradas_activas(self):
+        fecha_siguiente = self.fecha + timedelta(days=1)
+        equipo_libre = Equipo.objects.create(no_equipo='PC-V1', lugar='Sala', estado='Ocupado')
+        equipo_en_uso = Equipo.objects.create(no_equipo='PC-V2', lugar='Sala', estado='Ocupado')
+        equipo_mantenimiento = Equipo.objects.create(no_equipo='PC-V3', lugar='Sala', estado='Ocupado')
+        visita_liberable = Registro.objects.create(
+            tipo_registro='Visita', persona=self.alumno, fecha=self.fecha,
+            hora_entrada=time(9), equipo=equipo_libre,
+        )
+        visita_en_uso = Registro.objects.create(
+            tipo_registro='Visita', persona=self.alumno, fecha=self.fecha,
+            hora_entrada=time(9), equipo=equipo_en_uso,
+        )
+        Registro.objects.create(
+            tipo_registro='Visita', externo=self.asistente, fecha=fecha_siguiente,
+            hora_entrada=time(8), equipo=equipo_en_uso,
+        )
+        visita_mantenimiento = Registro.objects.create(
+            tipo_registro='Visita', externo=self.asistente, fecha=self.fecha,
+            hora_entrada=time(9), equipo=equipo_mantenimiento,
+        )
+        equipo_mantenimiento.estado = 'Mantenimiento'
+        equipo_mantenimiento.save(update_fields=['estado'])
+
+        self.ejecutar_cierre(time(8, 30), fecha_siguiente)
+
+        visita_liberable.refresh_from_db()
+        visita_en_uso.refresh_from_db()
+        visita_mantenimiento.refresh_from_db()
+        equipo_libre.refresh_from_db()
+        equipo_en_uso.refresh_from_db()
+        equipo_mantenimiento.refresh_from_db()
+        self.assertEqual(visita_liberable.hora_salida, time.max)
+        self.assertEqual(visita_en_uso.hora_salida, time.max)
+        self.assertEqual(visita_mantenimiento.hora_salida, time.max)
+        self.assertEqual(equipo_libre.estado, 'Disponible')
+        self.assertEqual(equipo_en_uso.estado, 'Ocupado')
+        self.assertEqual(equipo_mantenimiento.estado, 'Mantenimiento')
+
     def test_cierra_sesiones_anteriores_sin_liberar_equipos_reasignados_o_en_mantenimiento(self):
         reasignado = Equipo.objects.create(no_equipo='PC-2', lugar='Sala')
         en_mantenimiento = Equipo.objects.create(no_equipo='PC-3', lugar='Sala')
@@ -164,7 +231,8 @@ class CierreSesionesSalaTests(TestCase):
         with patch('django.utils.timezone.now', return_value=fin):
             eventos = self.client.get(reverse('eventos_registro')).json()['eventos']
             respuesta = self.client.post(reverse('registrar_entrada_sala'), datos)
-        self.assertEqual(eventos, [])
+        self.assertEqual([evento['id'] for evento in eventos], [self.evento.pk])
+        self.assertEqual(eventos[0]['estado'], 'finalizado')
         self.assertEqual(respuesta.status_code, 409)
         self.assertFalse(Registro.objects.filter(evento=self.evento).exists())
 
@@ -173,5 +241,6 @@ class CierreSesionesSalaTests(TestCase):
             eventos = self.client.get(reverse('eventos_registro')).json()['eventos']
             respuesta = self.client.post(reverse('registrar_entrada_sala'), datos)
         self.assertEqual([evento['id'] for evento in eventos], [self.evento.pk])
+        self.assertEqual(eventos[0]['estado'], 'en_curso')
         self.assertEqual(respuesta.status_code, 200, respuesta.json())
         self.assertEqual(Registro.objects.get(evento=self.evento).hora_entrada, antes.time())

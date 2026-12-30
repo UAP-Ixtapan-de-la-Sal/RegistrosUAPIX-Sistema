@@ -16,8 +16,29 @@
     <dl data-dialog-details></dl>
     <form id="incidentExportForm" method="dialog">
         <div class="sala-incident-dialog-fields" data-dialog-edit hidden>
-            <h3>Datos de la incidencia</h3>
-            <label class="sala-history-field"><span>Descripción de la falla</span><textarea name="descripcion" rows="3"></textarea></label>
+            <h3>Selecciona los campos que deseas editar</h3>
+            <fieldset class="sala-incident-edit-toggles">
+                <legend>Campos modificables</legend>
+                <label><input type="checkbox" data-edit-toggle="equipo"> Equipo afectado</label>
+                <label><input type="checkbox" data-edit-toggle="descripcion"> Descripción</label>
+                <label><input type="checkbox" data-edit-toggle="impide_uso"> ¿Impide usar el equipo?</label>
+            </fieldset>
+            <label class="sala-history-field"><span>Equipo afectado</span>
+                <select name="equipo_id" data-edit-value="equipo" disabled required>
+                    <option value="">Selecciona el equipo</option>
+                </select>
+            </label>
+            <label class="sala-history-field"><span>Descripción de la falla</span>
+                <textarea name="descripcion" data-edit-value="descripcion" rows="3" disabled required></textarea>
+            </label>
+            <label class="sala-history-field"><span>¿Impide usar el equipo?</span>
+                <select name="impide_uso" data-edit-value="impide_uso" disabled required>
+                    <option value="">Selecciona una respuesta</option>
+                    <option value="true">Sí, retirarlo temporalmente de los selectores</option>
+                    <option value="false">No, esta incidencia no lo bloqueará</option>
+                </select>
+            </label>
+            <p class="sala-incident-edit-status" data-edit-status role="status">Los campos sin marcar conservarán sus datos actuales.</p>
         </div>
         <div class="sala-incident-toolbar">
             <span class="sala-incident-detail-readonly">Solo lectura</span>

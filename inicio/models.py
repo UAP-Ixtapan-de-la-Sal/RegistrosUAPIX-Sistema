@@ -9,6 +9,7 @@ from datetime import time as time_type, timedelta
 import uuid
 from simple_history.models import HistoricalRecords
 from .db_constraints import PrecisionMinuto
+from .horarios_sala import validar_programacion_sala
 
 
 PERFILES_PERSONA = (
@@ -35,6 +36,65 @@ def normalizar_hora(valor):
     return valor.replace(second=0, microsecond=0)
 
 
+def consultar_reservas_sala(fechas, *, clase_id=None, clase_ids=(), evento_id=None):
+    """Obtiene y agrupa las reservaciones de varias fechas con una consulta por modelo."""
+    fechas = set(fechas)
+    resultado = {fecha: [] for fecha in fechas}
+    if not fechas:
+        return resultado
+
+    clases = Clase.objects.filter(fecha__in=fechas).select_related('materia')
+    eventos = EventoTallerConferencia.objects.filter(fecha__in=fechas, estado_bloque=True)
+    if clase_id is not None:
+        clases = clases.exclude(pk=clase_id)
+    if clase_ids:
+        clases = clases.exclude(pk__in=clase_ids)
+    if evento_id is not None:
+        eventos = eventos.exclude(pk=evento_id)
+
+    for clase in clases:
+        resultado[clase.fecha].append({
+            'inicio': clase.hora_inicio,
+            'fin': clase.hora_fin,
+            'tipo': 'Clase',
+            'nombre': str(clase.materia),
+        })
+    for evento in eventos:
+        resultado[evento.fecha].append({
+            'inicio': evento.hora_inicio,
+            'fin': evento.hora_fin,
+            'tipo': evento.tipo_evento,
+            'nombre': evento.nombre_evento,
+        })
+    for bloques in resultado.values():
+        bloques.sort(key=lambda bloque: (bloque['inicio'], bloque['fin']))
+    return resultado
+
+
+def validar_disponibilidad_sala(fecha, hora_inicio, hora_fin, *, clase_id=None, clase_ids=(), evento_id=None):
+    """Evita cruces entre clases y eventos/talleres; las visitas no son agenda."""
+    if not fecha or not hora_inicio or not hora_fin or hora_fin <= hora_inicio:
+        return
+    bloques = [
+        bloque for bloque in consultar_reservas_sala(
+            [fecha], clase_id=clase_id, clase_ids=clase_ids, evento_id=evento_id,
+        )[fecha]
+        if bloque['inicio'] < hora_fin and bloque['fin'] > hora_inicio
+    ]
+    if bloques:
+        campos = set()
+        for bloque in bloques:
+            ocupado_inicio, ocupado_fin = bloque['inicio'], bloque['fin']
+            if ocupado_inicio <= hora_inicio < ocupado_fin:
+                campos.add('hora_inicio')
+            if ocupado_inicio < hora_fin <= ocupado_fin:
+                campos.add('hora_fin')
+            if hora_inicio <= ocupado_inicio and hora_fin >= ocupado_fin:
+                campos.update(('hora_inicio', 'hora_fin'))
+        mensaje = 'El horario se cruza con otra clase o evento/taller de Sala de Cómputo. Elige un horario disponible.'
+        raise ValidationError({campo: mensaje for campo in campos or {'hora_inicio'}})
+
+
 class HorarioQuerySet(models.QuerySet):
     CAMPOS_HORARIO = {'hora_inicio', 'hora_fin'}
 
@@ -53,6 +113,16 @@ class HorarioQuerySet(models.QuerySet):
             obj.hora_inicio = normalizar_hora(obj.hora_inicio)
             obj.hora_fin = normalizar_hora(obj.hora_fin)
             obj.full_clean()
+        if self.model in (Clase, EventoTallerConferencia):
+            for index, obj in enumerate(objs):
+                if not obj.fecha or not obj.hora_inicio or not obj.hora_fin:
+                    continue
+                for otro in objs[:index]:
+                    if (otro.fecha == obj.fecha and otro.hora_inicio < obj.hora_fin
+                            and otro.hora_fin > obj.hora_inicio):
+                        raise ValidationError({
+                            'hora_inicio': 'El lote contiene clases o eventos/talleres con horarios que se cruzan.'
+                        })
         with transaction.atomic(using=self.db):
             result = super().bulk_create(
                 objs, batch_size=batch_size, ignore_conflicts=ignore_conflicts,
@@ -291,6 +361,10 @@ class Clase(models.Model):
                 fields=('programacion', 'fecha'),
                 name='inicio_programacion_fecha_unica',
             ),
+            models.UniqueConstraint(
+                fields=('docente', 'materia', 'grupo', 'fecha', 'hora_inicio', 'hora_fin'),
+                name='inicio_clase_misma_sesion_unica',
+            ),
         ]
 
     def clean(self):
@@ -304,23 +378,47 @@ class Clase(models.Model):
             raise ValidationError({'fecha': 'Error: No puedes agendar una clase en una fecha pasada.'})
 
         if getattr(self, '_captura_manual_sala', False):
-            if self.fecha != fecha_actual or not self.hora_inicio <= timezone.localtime().time() < self.hora_fin:
-                raise ValidationError('La captura manual requiere una clase de hoy que esté en curso.')
+            hora_actual = timezone.localtime().time()
+            if self.fecha != fecha_actual or self.hora_fin <= hora_actual:
+                raise ValidationError('La captura manual requiere una clase de hoy que todavía no haya finalizado.')
         # El agendado conserva su margen de tolerancia de 5 minutos.
-        elif self.fecha == fecha_actual:
+        elif self.fecha == fecha_actual and not getattr(self, '_correccion_sin_asistencia', False):
             hora_limite = (timezone.localtime() - timedelta(minutes=5)).time()
             if self.hora_inicio < hora_limite:
                 raise ValidationError({'hora_inicio': 'Error: La hora de inicio ya pasó (fuera del margen de 5 minutos).'})
 
         if self.hora_fin <= self.hora_inicio:
             raise ValidationError({'hora_fin': 'Error: La hora de fin debe ser después del inicio.'})
+        captura_manual_nueva = bool(
+            getattr(self, '_captura_manual_sala', False)
+            and self.origen_manual
+            and self._state.adding
+        )
+        if not captura_manual_nueva and not getattr(self, '_omitir_reglas_horario_institucional', False):
+            validar_programacion_sala(self.fecha, self.hora_inicio, self.hora_fin, 'clase')
+        validar_disponibilidad_sala(
+            self.fecha, self.hora_inicio, self.hora_fin, clase_id=self.pk,
+        )
 
-    def save(self, *args, captura_manual_sala=False, **kwargs):
+    def save(self, *args, captura_manual_sala=False, correccion_sin_asistencia=False, **kwargs):
         self._captura_manual_sala = captura_manual_sala
+        campos_horario = {'fecha', 'hora_inicio', 'hora_fin'}
+        update_fields = kwargs.get('update_fields')
+        self._omitir_reglas_horario_institucional = (
+            not self._state.adding
+            and update_fields is not None
+            and not campos_horario.intersection(update_fields)
+        )
+        self._correccion_sin_asistencia = bool(
+            correccion_sin_asistencia and self.fecha == timezone.localdate()
+            and not self.asistencias.exists()
+        )
         try:
             self.full_clean()
         finally:
             del self._captura_manual_sala
+            del self._correccion_sin_asistencia
+            del self._omitir_reglas_horario_institucional
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -413,6 +511,12 @@ class EventoTallerConferencia(models.Model):
 
         if self.hora_fin <= self.hora_inicio:
             raise ValidationError({'hora_fin': 'Error: La hora de fin debe ser después del inicio.'})
+        if not getattr(self, '_omitir_reglas_horario_institucional', False):
+            validar_programacion_sala(self.fecha, self.hora_inicio, self.hora_fin, 'evento')
+        if self.estado_bloque:
+            validar_disponibilidad_sala(
+                self.fecha, self.hora_inicio, self.hora_fin, evento_id=self.pk,
+            )
         
         # === NUEVA LÓGICA INTELIGENTE DE PONENTES ===
         if self.tipo_ponente == 'Interno':
@@ -428,7 +532,18 @@ class EventoTallerConferencia(models.Model):
             self.ponente_interno = None
 
     def save(self, *args, **kwargs):
-        self.full_clean()
+        campos_horario = {'fecha', 'hora_inicio', 'hora_fin'}
+        update_fields = kwargs.get('update_fields')
+        solo_campos_no_horario = (
+            not self._state.adding
+            and update_fields is not None
+            and not campos_horario.intersection(update_fields)
+        )
+        self._omitir_reglas_horario_institucional = solo_campos_no_horario
+        try:
+            self.full_clean()
+        finally:
+            del self._omitir_reglas_horario_institucional
         super().save(*args, **kwargs)
 
     def __str__(self):

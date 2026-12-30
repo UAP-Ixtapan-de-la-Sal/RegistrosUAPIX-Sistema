@@ -207,15 +207,22 @@ class BitacoraFallaAdminTests(TestCase):
     def test_existing_incident_endpoint_keeps_its_contract(self):
         response = self.client.post(reverse('registrar_incidencia_sala'), {
             'equipo_id': self.equipo.pk, 'registro_id': '123',
-            'momento_deteccion': 'durante_uso', 'descripcion': 'Teclado sin respuesta.',
+            'momento_deteccion': 'durante_uso', 'impide_uso': 'si',
+            'descripcion': 'Teclado sin respuesta.',
         })
         self.assertEqual(response.status_code, 200)
         failure = BitacoraFalla.objects.get()
         self.assertEqual(response.json(), {'guardado': True, 'incidencia_id': failure.pk})
         self.assertEqual(failure.descripcion_falla, 'Teclado sin respuesta.')
+        self.assertEqual(failure.estado, 'Mantenimiento')
         self.assertEqual(failure.usuario_sistema_id, self.user.pk)
+        self.assertEqual(failure.history.count(), 1)
+        self.assertEqual(failure.history.get().estado, 'Mantenimiento')
+        from .views import _equipos_disponibles
+        self.assertFalse(_equipos_disponibles('Sala').filter(pk=self.equipo.pk).exists())
         for name in ('lugar', 'categoria_falla', 'componente_afectado', 'prioridad_alta', 'estado', 'condicion'):
-            self.assertIsNone(getattr(failure, name), name)
+            if name != 'estado':
+                self.assertIsNone(getattr(failure, name), name)
         for name in ('registro_id', 'momento_deteccion', 'estado_atencion'):
             self.assertIsNone(getattr(failure.history.get(), name))
 

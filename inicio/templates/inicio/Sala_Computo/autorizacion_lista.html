@@ -7,19 +7,45 @@
         data-buscar-url="{% url 'buscar_alumnos_lista_clase' %}">
     <form novalidate autocomplete="off" data-confirm-exempt>
         {% csrf_token %}
-        <header><h2>Administrar lista</h2><button type="button" data-lista-cerrar aria-label="Cerrar"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></header>
-        <div class="registro-identificacion"><i class="fa-solid fa-user-check" aria-hidden="true"></i><span data-lista-identidad>Docente responsable</span></div>
+        <header><h2><i class="fa-solid fa-people-group" aria-hidden="true"></i>Administrar lista</h2><button type="button" data-lista-cerrar aria-label="Cerrar"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></header>
+        <div class="lista-auth-intro">
+            <div class="registro-identificacion" aria-hidden="true">
+                <svg class="lista-auth-emblem" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M8 13L11 16L16 10M21 13H39M8 25L11 28L16 22M21 25H39M8 37L11 40L16 34M21 37H39" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <h3>Autorizar modificación de lista</h3>
+            <p>Selecciona quién autorizará los cambios.</p>
+            <span class="sala-sr-only" data-lista-identidad>Docente responsable</span>
+        </div>
+        <div class="lista-auth-methods" role="group" aria-label="Método de autorización">
+            <button class="lista-auth-method is-selected" type="button" data-lista-modo="docente" aria-pressed="true">
+                <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i><span><span class="lista-auth-radio" aria-hidden="true"></span>Docente</span>
+            </button>
+            {% if user.is_superuser or user.rol == 'operador' and user.mod_sala_computo %}
+            <button class="lista-auth-method" type="button" data-lista-modo="operador" aria-pressed="false">
+                <i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span><span class="lista-auth-radio" aria-hidden="true"></span>Operador</span>
+            </button>
+            {% endif %}
+        </div>
         <div class="registro-cuenta">
             <label for="confirmarCuentaLista" data-lista-etiqueta>Número de cuenta del docente</label>
-            <input id="confirmarCuentaLista" class="sala-form-control" type="text" inputmode="numeric" data-cuenta-oculta maxlength="20" autocomplete="off" required autofocus>
+            <div class="lista-auth-input-wrap">
+                <input id="confirmarCuentaLista" class="sala-form-control" type="text" inputmode="numeric" data-cuenta-oculta minlength="5" maxlength="5" pattern="[0-9]{5}" autocomplete="off" placeholder="5 dígitos" aria-describedby="ayudaCuentaLista" required autofocus>
+                <button class="lista-auth-visibility" type="button" data-lista-visibilidad aria-label="Mostrar contraseña" aria-pressed="false" hidden>
+                    <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                </button>
+            </div>
         </div>
-        <p class="sala-roster-feedback" data-lista-error role="alert"></p>
+        <span class="sala-sr-only" id="ayudaCuentaLista">Ingresa exactamente cinco dígitos numéricos.</span>
+        <p class="sala-roster-feedback" data-lista-error role="alert" hidden>
+            <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+            <span data-lista-error-text></span>
+        </p>
         <div class="app-confirm-actions">
-            {% if user.is_superuser or user.rol == 'operador' and user.mod_sala_computo %}
-            <button class="app-confirm-cancel" type="button" data-lista-modo>Usar autorización del operador</button>
-            {% endif %}
-            <button class="app-confirm-accept" type="submit">Autorizar</button>
+            <button class="app-confirm-cancel" type="button" data-lista-cancelar>Cancelar</button>
+            <button class="app-confirm-accept" type="submit" data-lista-autorizar><i class="fa-solid fa-lock" aria-hidden="true"></i>Autorizar</button>
         </div>
     </form>
 </dialog>
-<script src="{% static 'inicio/js/lista_alumnos.js' %}?v=20261218-integracion" ></script>
+<script src="{% static 'inicio/js/lista_alumnos.js' %}?v=20261228-evitar-guardar-cuenta-v1"></script>

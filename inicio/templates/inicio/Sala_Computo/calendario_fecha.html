@@ -3,7 +3,7 @@
     <span data-date-label>Selecciona una fecha</span>
     <i class="fa-regular fa-calendar" aria-hidden="true"></i>
 </button>
-<div class="sala-calendar-popover" role="dialog" aria-label="Seleccionar fecha" hidden>
+<div class="sala-calendar-popover" role="dialog" aria-label="Seleccionar fecha" hidden{% if solo_dias_habiles %} data-calendar-weekdays-only{% endif %}>
     <div class="sala-calendar-heading">
         <button class="sala-calendar-nav" type="button" aria-label="Mes anterior" data-calendar-prev><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
         <strong data-calendar-title></strong>

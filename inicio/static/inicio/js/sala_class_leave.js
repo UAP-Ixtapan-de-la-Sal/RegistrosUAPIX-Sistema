@@ -3,20 +3,9 @@ function estadoFormularioClase(campos, leerValor = campo => campo.type === 'chec
 }
 
 function prepararProteccionSalidaClase(formulario, {
-    tieneCambios, mensaje, alDescartar, alEnviar, alVolver, eventosAdicionales = [], warningIcon = false,
+    tieneCambios, mensaje, alDescartar, alEnviar, alVolver, alRecargar, warningIcon = false,
 }) {
-    let enviando = false;
     let salidaPendiente = false;
-
-    function advertirSalida(evento) {
-        evento.preventDefault();
-        evento.returnValue = '';
-    }
-
-    function actualizarProteccion() {
-        if (!enviando && tieneCambios()) window.addEventListener('beforeunload', advertirSalida);
-        else window.removeEventListener('beforeunload', advertirSalida);
-    }
 
     async function protegerSalida(salir) {
         if (salidaPendiente) return false;
@@ -33,26 +22,35 @@ function prepararProteccionSalidaClase(formulario, {
             if (!descartar) return false;
             alDescartar?.();
         }
-        window.removeEventListener('beforeunload', advertirSalida);
         salir();
         return true;
     }
 
-    for (const evento of ['input', 'change', ...eventosAdicionales]) {
-        formulario.addEventListener(evento, actualizarProteccion);
-    }
+    window.addEventListener('keydown', async evento => {
+        const recarga = evento.key === 'F5' || ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'r');
+        const vistaClase = formulario.closest('#agendarClaseView');
+        if (!recarga || evento.altKey || (vistaClase && vistaClase.classList.contains('sala-view-hidden'))) return;
+        evento.preventDefault();
+        if (salidaPendiente) return;
+        salidaPendiente = true;
+        const confirmar = await window.confirmarAccion(
+            tieneCambios()
+                ? 'Se guardará un borrador de la clase y después se recargará esta misma vista. Podrás decidir si recuperarlo.'
+                : 'Se recargará esta misma vista de agendar clase.',
+            { title: '¿Recargar el formulario?', acceptText: 'Guardar y recargar', cancelText: 'Seguir aquí' },
+        ).catch(() => false);
+        salidaPendiente = false;
+        if (!confirmar) return;
+        alRecargar?.();
+        window.location.reload();
+    });
     formulario.addEventListener('submit', evento => {
         if (evento.defaultPrevented) return;
-        enviando = true;
-        actualizarProteccion();
         alEnviar?.();
     });
     window.addEventListener('pageshow', evento => {
         if (!evento.persisted) return;
-        enviando = false;
         alVolver?.();
-        actualizarProteccion();
     });
-    actualizarProteccion();
     return protegerSalida;
 }

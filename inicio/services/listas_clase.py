@@ -176,6 +176,32 @@ def guardar_lista(clase, ids, alcance='sesion', revision=None, autorizar=None):
 
 
 @transaction.atomic
+def incorporar_alumno_a_sesion(clase, cuenta):
+    """Incorpora la cuenta que se identificó a sí misma, sólo a esta sesión activa."""
+    clase = bloquear_sesion(clase)
+    if not sesion_activa(clase):
+        raise ValidationError('La clase no está activa; no se puede modificar la lista.', code='conflicto')
+    if len(cuenta) != 7 or not cuenta.isascii() or not cuenta.isdigit():
+        raise ValidationError('El número de cuenta del alumno debe tener exactamente 7 dígitos.')
+
+    carrera = carrera_clase(clase)
+    alumno = alumnos_compatibles(carrera).filter(matricula=cuenta).first()
+    if alumno is None:
+        raise ValidationError('No se encontró un alumno de la misma carrera para esta cuenta.')
+
+    ids_actuales = [persona.pk for persona in alumnos_clase(clase)]
+    if alumno.pk in ids_actuales:
+        raise ValidationError('El alumno ya está incorporado a la lista.', code='conflicto')
+
+    # La relación es específica de esta clase; no se cambia el grupo académico,
+    # ni se crean registros de asistencia o asignaciones de equipo.
+    lista, _ = ListaPersonalizadaClase.objects.get_or_create(clase=clase)
+    lista.alumnos.add(*ids_actuales, alumno)
+    lista.save(update_fields=['actualizada'])
+    return alumno
+
+
+@transaction.atomic
 def heredar_lista_programacion(clase):
     clase = bloquear_sesion(clase)
     if not clase.programacion_id or sesion_realizada(clase) or ListaPersonalizadaClase.objects.filter(clase=clase).exists():

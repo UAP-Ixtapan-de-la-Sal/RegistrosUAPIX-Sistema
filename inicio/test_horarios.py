@@ -29,8 +29,20 @@ class HorariosAuditoriaTests(TestCase):
         obj._change_reason = 'Prueba de horarios'
         return obj
 
+    def fechas_habiles_futuras(self, cantidad=2):
+        fechas = []
+        fecha = timezone.localdate() + timedelta(days=1)
+        while len(fechas) < cantidad:
+            if fecha.weekday() < 5:
+                fechas.append(fecha)
+            fecha += timedelta(days=1)
+        return fechas
+
     def test_bulk_create_normalizes_and_records_history_and_author(self):
-        saved = EventoTallerConferencia.objects.bulk_create([self.evento('Primero'), self.evento('Segundo')])
+        primero = self.evento('Primero')
+        segundo = self.evento('Segundo')
+        primero.fecha, segundo.fecha = self.fechas_habiles_futuras()
+        saved = EventoTallerConferencia.objects.bulk_create([primero, segundo])
         self.assertEqual(len(saved), 2)
         self.assertEqual(EventoTallerConferencia.history.count(), 2)
         for obj in saved:
@@ -42,7 +54,10 @@ class HorariosAuditoriaTests(TestCase):
             self.assertEqual(record.history_change_reason, 'Prueba de horarios')
 
     def test_bulk_update_respects_filters_and_history_contains_only_saved_rows(self):
-        first, second = EventoTallerConferencia.objects.bulk_create([self.evento('Primero'), self.evento('Segundo')])
+        primero = self.evento('Primero')
+        segundo = self.evento('Segundo')
+        primero.fecha, segundo.fecha = self.fechas_habiles_futuras()
+        first, second = EventoTallerConferencia.objects.bulk_create([primero, segundo])
         for obj in (first, second):
             obj.hora_inicio = time(11, 15, 59)
             obj.hora_fin = time(12, 15, 59)
@@ -74,10 +89,10 @@ class HorariosAuditoriaTests(TestCase):
         self.assertEqual(obj.history.count(), 2)
 
     def test_invalid_row_rolls_back_entire_queryset_update(self):
-        first, second = EventoTallerConferencia.objects.bulk_create([
-            self.evento('Primero', time(9, 0), time(10, 0)),
-            self.evento('Segundo', time(9, 0), time(9, 40)),
-        ])
+        primero = self.evento('Primero', time(9, 0), time(10, 0))
+        segundo = self.evento('Segundo', time(9, 0), time(9, 40))
+        primero.fecha, segundo.fecha = self.fechas_habiles_futuras()
+        first, second = EventoTallerConferencia.objects.bulk_create([primero, segundo])
         with self.assertRaises(ValidationError):
             EventoTallerConferencia.objects.all().update(hora_inicio='09:45:59')
         first.refresh_from_db()

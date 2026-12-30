@@ -16,6 +16,7 @@ from django.views.decorators.http import require_GET, require_POST
 from .models import Clase, Persona
 from .services.listas_clase import (
     alumnos_compatibles, carrera_clase, estado_lista, guardar_lista,
+    incorporar_alumno_a_sesion,
     sesion_activa, sesion_finalizada, sesion_realizada,
 )
 
@@ -33,6 +34,13 @@ def cuenta_institucional(valor):
     cuenta = str(valor or '').strip()
     if not cuenta or len(cuenta) > 20 or not cuenta.isascii() or not cuenta.isdigit():
         raise ValidationError('Ingresa un número de cuenta institucional válido.')
+    return cuenta
+
+
+def cuenta_docente_autorizacion(valor):
+    cuenta = str(valor or '').strip()
+    if len(cuenta) != 5 or not cuenta.isascii() or not cuenta.isdigit():
+        raise ValidationError('El número de cuenta del docente debe tener exactamente 5 dígitos numéricos.')
     return cuenta
 
 
@@ -89,14 +97,20 @@ def datos_alumno(alumno, *, privado=True):
 def datos_lista(clase, request):
     estado = estado_lista(clase)
     autorizada = autorizacion_vigente(request, clase)
-    alumnos = [dict(datos_alumno(p, privado=autorizada), protegido=p.pk in estado['protegidos']) for p in estado['alumnos']]
+    # La consulta de agenda muestra la cuenta al operador de Sala; otros usuarios
+    # conservan la redacción existente hasta que tengan autorización de lista.
+    puede_ver_cuentas = autorizada or puede_operar_sala(request.user)
+    alumnos = [dict(datos_alumno(p, privado=puede_ver_cuentas), protegido=p.pk in estado['protegidos']) for p in estado['alumnos']]
     grupo = alumnos_compatibles(carrera_clase(clase)).filter(grupo_id=clase.grupo_id).order_by('apellidos', 'nombre', 'pk')
     return {
         'claseId': clase.pk, 'clase_id': clase.pk, 'alumnos': alumnos, 'incluidos': alumnos,
-        'grupoOriginal': [datos_alumno(p, privado=autorizada) for p in grupo],
+        'grupoOriginal': [datos_alumno(p, privado=puede_ver_cuentas) for p in grupo],
         'grupo_id': clase.grupo_id, 'carrera_id': carrera_clase(clase), 'grupo': str(clase.grupo), 'materia': str(clase.materia),
         'personalizada': estado['personalizada'], 'revision': estado['revision'],
-        'puede_editar': not sesion_finalizada(clase) and (sesion_activa(clase) or not sesion_realizada(clase)),
+        'puede_editar': (
+            not clase.asistencias.exists()
+            and clase.fecha == timezone.localdate()
+        ) or (not sesion_finalizada(clase) and (sesion_activa(clase) or not sesion_realizada(clase))),
         'activa': sesion_activa(clase), 'recurrente': bool(clase.programacion_id),
         'autorizada': autorizada, 'autorizado': autorizada,
         'protegidos': sorted(estado['protegidos']),
@@ -133,7 +147,7 @@ def autorizar_lista_view(request, clase_id=None):
             request.session['listas_sala_autorizado_hasta'] = (timezone.now() + timedelta(minutes=10)).timestamp()
         else:
             clase = obtener_clase(clase_id or request.POST.get('clase_id'))
-            cuenta = cuenta_institucional(request.POST.get('cuenta'))
+            cuenta = cuenta_docente_autorizacion(request.POST.get('cuenta'))
             if clase.docente.matricula != cuenta or not clase.docente.tiene_perfil('Docente'):
                 raise ValidationError('La cuenta no corresponde al docente responsable de esta clase.')
             request.session['listas_sala_docente'] = {
@@ -160,6 +174,8 @@ def lista_datos_view(request, clase_id):
 def carrera_preparacion(request):
     """Confirmación por cuenta ya capturada en el formulario de preparación."""
     cuenta = cuenta_institucional(request.GET.get('cuenta_docente') or request.POST.get('numero_cuenta_docente'))
+    if len(cuenta) != 5:
+        raise ValidationError('El número de cuenta del docente debe tener exactamente 5 dígitos.')
     docente = Persona.objects.con_perfiles('Docente').filter(matricula=cuenta).first()
     if docente is None:
         raise ValidationError('Confirma un docente válido antes de preparar integrantes.')
@@ -208,13 +224,23 @@ def buscar_alumnos_view(request):
 @require_POST
 def guardar_lista_view(request, clase_id):
     try:
+        if request.POST.get('accion') == 'incorporarme':
+            cuenta = cuenta_institucional(request.POST.get('cuenta'))
+            alumno = incorporar_alumno_a_sesion(obtener_clase(clase_id), cuenta)
+            return JsonResponse({
+                'guardado': True,
+                'confirmada': True,
+                'alumno': datos_alumno(alumno),
+            })
         with transaction.atomic():
             clase = obtener_clase(clase_id)
-            exigir_autorizacion(request, clase)
+            operador_agenda = request.POST.get('operador_agenda') == '1' and puede_operar_sala(request.user)
+            if not operador_agenda:
+                exigir_autorizacion(request, clase)
             total = guardar_lista(
                 clase, json.loads(request.POST.get('alumnos', '')),
                 alcance=request.POST.get('alcance', 'sesion'), revision=request.POST.get('revision'),
-                autorizar=lambda destino: autorizacion_vigente(request, destino),
+                autorizar=lambda destino: operador_agenda or autorizacion_vigente(request, destino),
             )
             respuesta = datos_lista(obtener_clase(clase_id), request)
             respuesta.update(guardado=True, sesiones_actualizadas=total)
