@@ -8,7 +8,7 @@
 <link rel="stylesheet"
       href="{% static 'inicio/css/autoacceso/autoacceso.css' %}?v=103-viewport">
 <link rel="stylesheet"
-      href="{% static 'inicio/css/autoacceso/vistas/panel.css' %}?v=106-animaciones-panel">
+      href="{% static 'inicio/css/autoacceso/vistas/panel.css' %}?v=120-panel-alineacion">
 <link rel="stylesheet"
       href="{% static 'inicio/css/autoacceso/vistas/registros.css' %}?v=109-volver-registros">
 <link rel="stylesheet"
@@ -503,10 +503,7 @@ window.aaDemo = { alumnos: new Map([['DEMO001',['María','García López']],['DE
     </section>
 
     <section id="aaEstadisticas" class="aa-oculto">
-        <div class="aa-contenedor-formulario"><div class="aa-formulario-institucional">
-            <div class="aa-formulario-institucional-header"><div class="aa-formulario-institucional-identidad"><span class="aa-formulario-institucional-icono"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span><div><strong>Autoacceso</strong><small>Estadísticas</small></div></div><button type="button" class="aa-formulario-institucional-salir" onclick="aaMostrar('dashboard')"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver al panel</button></div>
-            <div class="aa-formulario-institucional-contenido"><h2>Estadísticas</h2><p>Indicadores de aprovechamiento.</p><p>Vista pendiente de desarrollo.</p><!-- TODO: desarrollar esta vista cuando se apruebe su flujo. --></div>
-        </div></div>
+        {% include 'inicio/AutoAcceso/estadisticas.html' %}
     </section>
     <!-- Confirmación visual de salida del kiosco -->
     <dialog id="aaSalidaKioscoModal" class="aa-salida-kiosco-modal app-confirm-dialog" aria-labelledby="aaSalidaKioscoTitulo">
@@ -1441,6 +1438,15 @@ function aaAviso(funcion) {
 
 document.addEventListener('DOMContentLoaded', function () {
 
+    // El panel también muestra el porcentaje entregado por Django en modo de demostración.
+    const barraOcupacion = document.querySelector('#aaDashboard [data-ocupados-porcentaje]');
+    if (barraOcupacion) {
+        const porcentaje = Number(barraOcupacion.dataset.ocupadosPorcentaje.replace(',', '.'));
+        if (Number.isFinite(porcentaje)) {
+            barraOcupacion.style.width = Math.min(100, Math.max(0, porcentaje)) + '%';
+        }
+    }
+
     aaInicializarSelectores();
 
     const formularioEntrada = document.getElementById('aaFormularioEntrada');
@@ -1550,14 +1556,6 @@ document.addEventListener('DOMContentLoaded', function () {
             buscarAlumno();
         }
     });
-
-    const barraOcupacion = document.querySelector(
-        '[data-ocupados-porcentaje]'
-    );
-    if (barraOcupacion) {
-        barraOcupacion.style.width =
-            barraOcupacion.dataset.ocupadosPorcentaje + '%';
-    }
 
     aaCambiarEquipo();
     aaActualizarFechaHora();

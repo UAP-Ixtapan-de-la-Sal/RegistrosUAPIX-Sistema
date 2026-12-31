@@ -1,0 +1,288 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'inicio/css/autoacceso/vistas/estadisticas.css' %}">
+<div id="aaStats" data-aa-localized>
+    <header class="aast-heading">
+        <p class="aast-eyebrow" data-en="Usage indicators">Indicadores de aprovechamiento</p>
+        <h1 data-en="AutoAcceso statistics">Estadísticas de AutoAcceso</h1>
+        <p data-en="View all visits or search by account number.">Consulta general o individual por número de cuenta.</p>
+    </header>
+    <div class="aa-formulario-institucional aa-formulario-institucional-contenido">
+        <div class="aast-fields">
+            <span class="aast-demo" data-en="Demo data">Datos de demostración</span>
+            <button type="button" class="aast-export">
+                <i class="fa-solid fa-file-export" aria-hidden="true"></i>
+                <span data-en="Export">Exportar</span>
+            </button>
+        </div>
+        <div class="aast-filters">
+            <fieldset>
+                <legend data-en="Report type">Tipo de consulta</legend>
+                <div class="aast-switch">
+                    <label><input type="radio" name="aaStatsMode" value="all" checked>
+                        <i class="fa-solid fa-users" aria-hidden="true"></i>
+                        <span data-en="General">General</span></label>
+                    <label><input type="radio" name="aaStatsMode" value="single" aria-controls="aaStatsAccount">
+                        <i class="fa-solid fa-user" aria-hidden="true"></i>
+                        <span data-en="Individual">Individual</span></label>
+                </div>
+            </fieldset>
+            {% include 'inicio/date_range_picker.html' with field_class='aast-period' picker_id='aaStatsRange' start_id='aaStatsFrom' end_id='aaStatsTo' allow_clear=True only %}
+            <form hidden id="aaStatsAccount" role="search" autocomplete="off">
+                <label for="aaStatsQuery" data-en="Account number">Número de cuenta</label>
+                <div class="aast-search">
+                    <input id="aaStatsQuery" type="search" placeholder="Ingresa el número de cuenta" maxlength="24">
+                    <button type="submit">
+                        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                        <span data-en="Search">Buscar</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+        <section class="aast-student" hidden aria-labelledby="aaStatsStudentTitle">
+            <h3 id="aaStatsStudentTitle" data-en="Student details">Datos del alumno</h3>
+            <div class="aast-profile">
+                <span data-en="Student identified · Read-only details">Alumno identificado · Datos de solo lectura</span>
+                <div>
+                    <span><span data-en="Account number:">Núm. de cuenta:</span> <strong id="aaStatsNumber"></strong></span>
+                    <span><span data-en="First name(s):">Nombre(s):</span> <strong id="aaStatsName"></strong></span>
+                    <span><span data-en="Last name(s):">Apellidos:</span> <strong id="aaStatsSurname"></strong></span>
+                </div>
+            </div>
+        </section>
+        <p role="status" aria-live="polite"></p>
+        <div class="aast-results">
+            <dl></dl>
+            <div class="aast-charts"></div>
+            <p data-en="Time includes completed sessions only. A visit can include several skills.">La duración solo incluye sesiones cerradas. Una visita puede incluir varias habilidades.</p>
+        </div>
+    </div>
+</div>
+<script>
+(() => {
+    // Demostración visual. Solo usa visitas ficticias en memoria.
+    const root = document.getElementById('aaStats');
+    const from = root.querySelector('#aaStatsFrom');
+    const to = root.querySelector('#aaStatsTo');
+    const account = root.querySelector('#aaStatsAccount');
+    const search = account.querySelector('input');
+    const profile = root.querySelector('.aast-student');
+    let selectedAccount = null;
+    const range = root.querySelector('#aaStatsRange');
+    // El calendario compartido mueve este panel al body al inicializarse.
+    const panel = document.getElementById('aaStatsRange-panel');
+    const presetNames = {
+        today: 'Today', yesterday: 'Yesterday', last7: 'Last 7 days',
+        week: 'This week', custom: 'Custom range', clear: 'Clear range'
+    };
+    const results = root.querySelector('.aast-results');
+    const charts = root.querySelector('.aast-charts');
+    const status = root.querySelector('[role="status"]');
+    const skills = ['Reading', 'Listening', 'Speaking', 'Writing'];
+    const days = [1,2,2,3,3,4,4, 7,7,8,8,9,9,10,10,11,11, 14,14,15,15,16,16,17,18,18,
+        21,21,22,22,23,23,24,24, 28,29,30];
+    // Modalidad y propósito ficticios por visita, antes de aplicar los filtros.
+    const classVisits = new Set([2, 7, 11, 18, 23, 29, 34]);
+    const purposes = [
+        ['Lectura', 'Reading'],
+        ['Material audiovisual', 'Audiovisual materials'],
+        ['Conversación', 'Conversation'],
+        ['Investigación', 'Research'],
+        ['Estudio independiente', 'Independent study'],
+        ['Otro', 'Other']
+    ];
+    const purposeByVisit = [
+        0,1,2,3,4,5,0, 2,1,3,5,4,0,1,2,3,4,
+        1,0,2,5,3,4,1,0,2, 3,5,0,1,2,4,3,5, 0,1,2
+    ];
+    const visits = days.map((day, i) => ({
+        date: '2026-12-' + String(day).padStart(2, '0'),
+        isClass: classVisits.has(i),
+        purpose: purposeByVisit[i],
+        account: 'DEMO00' + (i % 5 + 1),
+        minutes: i < 34 ? (i % 2 ? 75 : 45) : null,
+        hour: ['08:00','09:00','10:00','12:00','14:00','16:00'][i % 6],
+        resource: i % 3,
+        skills: skills.filter((_, k) => i % 4 === k || (i < 13 && (i === 2 ? 0 : (i + 1) % 4) === k))
+    }));
+    let english = false;
+    const tr = (es, en) => english ? en : es;
+    function add(parent, tag, text) {
+        const el = document.createElement(tag);
+        if (text !== undefined) el.textContent = text;
+        parent.append(el);
+        return el;
+    }
+    function chart(title, entries, open) {
+        const panel = add(charts, 'section');
+        add(panel, 'h3', title);
+        const max = Math.max(1, ...entries.map(([, count]) => count));
+        const bars = add(panel, 'div');
+        const details = add(panel, 'details');
+        details.open = open;
+        add(details, 'summary', tr('Ver tabla de datos', 'View data table'));
+        const table = add(details, 'table');
+        table.className = 'audit-table';
+        table.setAttribute('aria-label', title);
+        const head = add(add(table, 'thead'), 'tr');
+        add(head, 'th', tr('Categoría', 'Category'));
+        add(head, 'th', tr('Visitas', 'Visits'));
+        const body = add(table, 'tbody');
+        for (const [label, count] of entries) {
+            const row = add(bars, 'div');
+            row.className = 'aast-bar';
+            add(row, 'span', label);
+            const bar = add(row, 'progress');
+            bar.max = max;
+            bar.value = count;
+            bar.setAttribute('aria-hidden', 'true');
+            add(row, 'strong', count);
+            const line = add(body, 'tr');
+            add(line, 'th', label).scope = 'row';
+            add(line, 'td', count);
+        }
+    }
+    function render() {
+        const single = root.querySelector('[value="single"]').checked;
+        account.hidden = !single;
+        const key = selectedAccount;
+        const student = single && key ? window.aaDemo.alumnos.get(key) : null;
+        profile.hidden = !student;
+        root.querySelector('#aaStatsNumber').textContent = student ? key : '';
+        root.querySelector('#aaStatsName').textContent = student ? student[0] : '';
+        root.querySelector('#aaStatsSurname').textContent = student ? student[1] : '';
+        results.hidden = true;
+        if (single && !student) {
+            status.textContent = key
+                ? tr('No se encontró un alumno con esa cuenta.', 'No student found with that account number.')
+                : tr('Ingresa el número de cuenta y presiona Buscar.', 'Enter the account number and select Search.');
+            return;
+        }
+        if (from.value > to.value) {
+            status.textContent = tr('Selecciona un intervalo de fechas válido.', 'Select a valid date range.');
+            return;
+        }
+        const rows = visits.filter(v => (!single || v.account === key) &&
+            (!from.value || v.date >= from.value) && (!to.value || v.date <= to.value));
+        if (!rows.length) {
+            status.textContent = tr('Sin visitas en el periodo seleccionado.', 'No visits in the selected period.');
+            return;
+        }
+        results.hidden = false;
+        status.textContent = rows.length === 1 ? tr('1 visita en el periodo', '1 visit in this period')
+            : rows.length + tr(' visitas en el periodo', ' visits in this period');
+        const closed = rows.filter(v => v.minutes !== null);
+        const minutes = closed.reduce((sum, v) => sum + v.minutes, 0);
+        const expanded = Array.from(charts.querySelectorAll('details'), d => d.open);
+        charts.replaceChildren();
+        const weeks = new Map();
+        const hours = new Map();
+        for (const visit of rows) {
+            const date = new Date(visit.date + 'T12:00:00');
+            date.setDate(date.getDate() - (date.getDay() + 6) % 7);
+            const monday = date.toLocaleDateString(tr('es-MX','en-US'), {day:'numeric', month:'short'});
+            weeks.set(monday, (weeks.get(monday) || 0) + 1);
+            hours.set(visit.hour, (hours.get(visit.hour) || 0) + 1);
+        }
+        const hourly = [...hours].sort();
+        const peak = Math.max(...hours.values());
+        const peakRanges = hourly.filter(([, count]) => count === peak).map(([start]) => {
+            const next = (Number(start.slice(0, 2)) + 1) % 24;
+            return start + tr(' a ', ' to ') + String(next).padStart(2, '0') + tr(':00 h', ':00');
+        });
+        const users = new Set(rows.map(v => v.account)).size;
+        const average = closed.length ? Math.round(minutes / closed.length) : null;
+        const metrics = [
+            ['fa-clipboard-list', tr('Visitas registradas','Recorded visits'),
+                [rows.length + (rows.length === 1 ? tr(' visita',' visit') : tr(' visitas',' visits'))]],
+            ['fa-users', tr('Total de usuarios atendidos','Total users served'),
+                [users + (users === 1 ? tr(' usuario',' user') : tr(' usuarios',' users'))]],
+            ['fa-clock', tr('Tiempo promedio de permanencia','Average length of stay'),
+                [average === null ? '—' : average + tr(' minutos',' minutes')]],
+            ['fa-chart-column', tr('Horarios de mayor demanda','Peak hours'), peakRanges]
+        ];
+        const list = root.querySelector('dl');
+        list.replaceChildren();
+        metrics.forEach(([icon, label, values]) => {
+            const item = add(list, 'div');
+            const title = add(item, 'dt');
+            const symbol = add(title, 'i');
+            symbol.className = 'fa-solid ' + icon;
+            symbol.setAttribute('aria-hidden', 'true');
+            add(title, 'span', label);
+            values.forEach(value => add(item, 'dd', value));
+        });
+        chart(tr('Afluencia semanal (lunes)','Weekly visits (Monday)'), [...weeks], expanded[0]);
+        chart(tr('Habilidades practicadas','Skills practiced'),
+            skills.map(s => [s, rows.filter(v => v.skills.includes(s)).length]), expanded[1]);
+        const resources = [tr('Equipo','Computer'), tr('Libros','Books'), tr('Audiovisual','Media')];
+        chart(tr('Recursos utilizados','Resources used'),
+            resources.map((r,i) => [r, rows.filter(v => v.resource === i).length]), expanded[2]);
+        chart(tr('Entradas por hora','Check-ins by hour'), hourly, expanded[3]);
+        const classes = rows.filter(v => v.isClass).length;
+        chart(tr('Visitas individuales y clases', 'Individual visits and classes'), [
+            [tr('Visita individual', 'Individual visit'), rows.length - classes],
+            [tr('Clase', 'Class'), classes]
+        ], expanded[4]);
+        chart(tr('Propósitos de visita', 'Visit purposes'),
+            purposes.map((label, i) => [tr(...label), rows.filter(v => v.purpose === i).length]), expanded[5]);
+    }
+    function translate() {
+        english = document.querySelector('[data-aa-lang="en"][aria-pressed="true"]') !== null;
+        search.placeholder = tr('Ingresa el número de cuenta', 'Enter account number');
+        root.querySelector('label[for="aaStatsRange"]').textContent = tr('Periodo de consulta', 'Date range');
+        range.placeholder = tr('Seleccionar rango', 'Select range');
+        panel.lang = tr('es', 'en');
+        panel.setAttribute('aria-label', tr('Seleccionar rango de fechas', 'Select date range'));
+        panel.querySelectorAll('[data-range-preset]').forEach(button => {
+            button.dataset.es ??= button.textContent;
+            button.textContent = tr(button.dataset.es, presetNames[button.dataset.rangePreset]);
+        });
+        const calendar = range._flatpickr;
+        if (calendar) {
+            const display = range.value;
+            calendar.set('locale', english ? {...window.flatpickr.l10ns.default, firstDayOfWeek: 1} : 'es');
+            range.value = display;
+        }
+        root.querySelectorAll('[data-en]').forEach(el => {
+            el.dataset.es ??= el.textContent;
+            el.textContent = tr(el.dataset.es, el.dataset.en);
+        });
+        render();
+    }
+    // Demostración visual. La descarga XLSX requiere el servicio de Estadísticas.
+    root.querySelector('.aast-export').addEventListener('click', () => {
+        if (results.hidden) {
+            window.salaToast('warning', status.textContent,
+                tr('Sin datos para exportar', 'No data to export'));
+            return;
+        }
+        window.salaToast('info', status.textContent + tr(
+            '. La descarga de Excel aún no está disponible en esta demostración.',
+            '. Excel downloads are not available in this demo.'
+        ), tr('Exportar estadísticas', 'Export statistics'));
+    });
+    from.addEventListener('change', render);
+    // Búsqueda de demostración en el directorio ficticio de AutoAcceso.
+    account.addEventListener('submit', event => {
+        event.preventDefault();
+        selectedAccount = search.value.trim().toUpperCase();
+        render();
+        if (profile.hidden) {
+            search.focus();
+            window.salaToast('warning', status.textContent, tr('Consulta individual', 'Individual report'));
+        }
+    });
+    function clearSelection() {
+        selectedAccount = null;
+        render();
+    }
+    search.addEventListener('input', clearSelection);
+    root.querySelectorAll('[name="aaStatsMode"]').forEach(mode => mode.addEventListener('change', () => {
+        search.value = '';
+        clearSelection();
+    }));
+    document.querySelectorAll('[data-aa-lang]').forEach(button => button.addEventListener('click', () => queueMicrotask(translate)));
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', translate);
+    else translate();
+})();
+</script>
