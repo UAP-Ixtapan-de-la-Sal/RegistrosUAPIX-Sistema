@@ -1,966 +1,352 @@
-
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    {% include 'inicio/partials/bloqueo_autoservicio.html' %}
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Resumen e Historial | Portal UAPIX</title>
-
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-    <!-- Font Awesome -->
-    <link rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-    <style>
-
-        /* =====================================================
-           1. IDENTIDAD VISUAL
-           ===================================================== */
-
-        :root {
-            --color-green: #526855;
-            --color-green-hover: #384033;
-            --color-gold: #CA9E52;
-            --color-light-gray: #F2F2F2;
-            --color-white: #FFFFFF;
-
-            --color-text: #263329;
-            --color-muted: #788579;
-
-            --border-main: rgba(82, 104, 85, 0.18);
-
-            --shadow-main:
-                0 10px 30px rgba(56, 64, 51, 0.08);
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            min-height: 100vh;
-            font-family: 'DM Sans', sans-serif;
-            color: var(--color-text);
-
-            background:
-                linear-gradient(
-                    rgba(248, 250, 248, 0.90),
-                    rgba(248, 250, 248, 0.90)
-                ),
-                url("../../images/FONDO-MODULOS/fondo-flores-blanco.jpg");
-
-            background-position: center;
-            background-size: cover;
-            background-attachment: fixed;
-        }
-
-        /* =====================================================
-           2. CONTENEDOR GENERAL
-           ===================================================== */
-
-        .autoacceso-body .aa-page:has(#aaHistorial:not(.aa-oculto)),
-        #aaHistorial:not(.aa-oculto),
-        #aaHistorial .history-page {
-            display: flex;
-            flex-direction: column;
-            flex: 1 0 auto;
-            min-width: 0;
-        }
-
-        .history-page {
-            width: 100%;
-            padding: 25px 30px;
-        }
-
-        .history-container {
-            width: 100%;
-            min-width: 0;
-            flex: 1 0 auto;
-            margin: 0 auto;
-
-            padding: 22px 28px 30px;
-
-            background: rgba(255, 255, 255, 0.96);
-
-            border: 1px solid var(--border-main);
-            border-radius: 18px;
-
-            box-shadow: var(--shadow-main);
-
-            display: flex;
-            flex-direction: column;
-            gap: 24px;
-
-            animation: fade-up .55s ease both;
-        }
-
-        /* =====================================================
-           3. BARRA SUPERIOR
-           ===================================================== */
-
-        .history-topbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            min-height: 35px;
-        }
-
-        .history-menu {
-            width: 42px;
-            height: 42px;
-
-            display: flex;
-            align-items: center;
-            justify-content: center;
-
-            border: none;
-            border-radius: 10px;
-
-            background: transparent;
-            color: var(--color-green-hover);
-
-            font-size: 1.5rem;
-            cursor: pointer;
-
-            transition: .2s ease;
-        }
-
-        .history-menu:hover {
-            background: var(--color-light-gray);
-        }
-
-        .history-back {
-            min-height: 38px;
-            padding: 6px 12px;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-
-            border: 1px solid var(--border-main);
-            border-radius: 9px;
-
-            background: white;
-            color: var(--color-green);
-            font: inherit;
-            font-weight: 700;
-
-            cursor: pointer;
-            transition: .2s ease;
-        }
-
-        .history-back:is(:hover, :focus-visible) {
-            background: var(--color-green);
-            color: white;
-        }
-
-        /* =====================================================
-           4. FILTROS Y ACCIONES
-           ===================================================== */
-
-        .history-toolbar {
-            display: flex;
-            align-items: end;
-            justify-content: flex-end;
-            flex-wrap: wrap;
-            gap: 15px;
-        }
-
-        .history-filter {
-            display: flex;
-            align-items: center;
-            gap: 9px;
-        }
-
-        .history-filter label {
-            color: var(--color-green-hover);
-            font-size: .9rem;
-            font-weight: 700;
-            white-space: nowrap;
-        }
-
-        .history-control {
-            height: 40px;
-            min-width: 115px;
-            padding: 8px 11px;
-
-            border: 1px solid var(--border-main);
-            border-radius: 9px;
-
-            background: white;
-            color: var(--color-text);
-
-            font-family: inherit;
-            font-size: .85rem;
-
-            outline: none;
-            transition: .2s ease;
-        }
-
-        .history-control:focus {
-            border-color: var(--color-green);
-            box-shadow: 0 0 0 3px rgba(82, 104, 85, .12);
-        }
-
-        .history-date {
-            width: 145px;
-        }
-
-        .history-filter select {
-            min-width: 175px;
-        }
-
-        .history-export {
-            height: 40px;
-            padding: 0 15px;
-
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 9px;
-
-            border: 1px solid var(--color-green);
-            border-radius: 9px;
-
-            background: var(--color-green);
-            color: white;
-
-            font-family: inherit;
-            font-size: .85rem;
-            font-weight: 600;
-
-            cursor: pointer;
-            transition: .2s ease;
-        }
-
-        .history-export i {
-            color: #F3D99D;
-        }
-
-        .history-export:hover {
-            background: var(--color-green-hover);
-        }
-
-        .history-report-select {
-            min-width: 185px;
-        }
-
-        /* =====================================================
-           5. TÍTULO DEL RESUMEN
-           ===================================================== */
-
-        .history-section-title {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-
-            margin-bottom: 12px;
-        }
-
-        .history-section-title i {
-            color: var(--color-gold);
-            font-size: 1rem;
-        }
-
-        .history-section-title h2 {
-            color: var(--color-green-hover);
-            font-size: 1.15rem;
-            font-weight: 700;
-        }
-
-        .history-section-title span {
-            color: var(--color-muted);
-            font-size: .9rem;
-            font-weight: 500;
-        }
-
-        /* =====================================================
-           6. TARJETAS DE INDICADORES
-           ===================================================== */
-
-        .history-summary {
-            width: 100%;
-            padding: 25px;
-
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 24px;
-
-            border: 1px solid var(--border-main);
-            border-radius: 15px;
-
-            background:
-                linear-gradient(
-                    135deg,
-                    rgba(82, 104, 85, .045),
-                    rgba(202, 158, 82, .035)
-                );
-        }
-
-        .summary-card {
-            min-height: 175px;
-            padding: 24px;
-
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            gap: 14px;
-
-            border: 1px solid var(--border-main);
-            border-radius: 13px;
-
-            background: white;
-
-            box-shadow:
-                0 5px 16px rgba(56, 64, 51, .05);
-
-            transition: transform .2s ease,
-                        box-shadow .2s ease;
-        }
-
-        .summary-card:hover {
-            transform: translateY(-3px);
-
-            box-shadow:
-                0 10px 22px rgba(56, 64, 51, .09);
-        }
-
-        .summary-card-header {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .summary-icon {
-            width: 40px;
-            height: 40px;
-
-            display: grid;
-            place-items: center;
-
-            border-radius: 11px;
-
-            background: rgba(82, 104, 85, .10);
-            color: var(--color-green);
-
-            font-size: 1rem;
-        }
-
-        .summary-card h3 {
-            color: var(--color-green-hover);
-            font-size: .95rem;
-            font-weight: 700;
-        }
-
-        .summary-card p {
-            color: var(--color-text);
-            font-size: .92rem;
-            line-height: 1.65;
-        }
-
-        .summary-card strong {
-            color: var(--color-green);
-            font-size: 1.15rem;
-            font-weight: 700;
-        }
-
-        .summary-highlight {
-            color: var(--color-gold);
-            font-weight: 700;
-        }
-
-        /* =====================================================
-           7. HISTORIAL DETALLADO
-           ===================================================== */
-
-        .history-detail {
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
-        .history-detail-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 15px;
-        }
-
-        .history-detail-header h2 {
-            color: var(--color-green-hover);
-            font-size: 1.1rem;
-            font-weight: 700;
-        }
-
-        .history-record-count {
-            padding: 6px 12px;
-
-            border-radius: 20px;
-
-            background: rgba(82, 104, 85, .09);
-            color: var(--color-green);
-
-            font-size: .8rem;
-            font-weight: 700;
-        }
-
-        /* CONTENEDOR DE TABLA */
-
-        .history-table-wrapper {
-            width: 100%;
-            max-height: 45vh;
-            max-height: 45dvh;
-            overflow: auto;
-
-            border: 1px solid var(--border-main);
-            border-radius: 12px;
-
-            background: white;
-        }
-
-        .history-table {
-            width: 100%;
-            min-width: 930px;
-
-            border-collapse: separate;
-            border-spacing: 0;
-
-            text-align: left;
-        }
-
-        .history-table thead {
-            position: sticky;
-            top: 0;
-            z-index: 2;
-        }
-
-        .history-table thead th {
-            padding: 15px 13px;
-
-            background: var(--color-green);
-            color: white;
-
-            font-size: .78rem;
-            font-weight: 700;
-            white-space: nowrap;
-
-            border-bottom: 2px solid var(--color-gold);
-        }
-
-        .history-table thead th:first-child {
-            border-radius: 10px 0 0 0;
-        }
-
-        .history-table thead th:last-child {
-            border-radius: 0 10px 0 0;
-        }
-
-        .history-table tbody td {
-            padding: 13px;
-
-            border-bottom: 1px solid rgba(82, 104, 85, .12);
-
-            color: var(--color-text);
-            font-size: .82rem;
-            white-space: nowrap;
-        }
-
-        .history-table tbody tr {
-            background: white;
-            transition: background .2s ease;
-        }
-
-        .history-table tbody tr:nth-child(even) {
-            background: #F8F9F7;
-        }
-
-        .history-table tbody tr:hover {
-            background: rgba(202, 158, 82, .10);
-        }
-
-        .history-table tbody tr:last-child td {
-            border-bottom: none;
-        }
-
-        .history-table .table-account {
-            color: var(--color-green);
-            font-weight: 700;
-        }
-
-        .history-table .table-name {
-            font-weight: 600;
-        }
-
-        /* ETIQUETAS DE TIPO */
-
-        .user-type {
-            display: inline-block;
-            padding: 5px 10px;
-
-            border-radius: 20px;
-
-            background: rgba(82, 104, 85, .10);
-            color: var(--color-green-hover);
-
-            font-size: .75rem;
-            font-weight: 700;
-        }
-
-        .table-duration {
-            color: var(--color-green);
-            font-weight: 700;
-        }
-
-        /* SCROLLBAR */
-
-        .history-table-wrapper::-webkit-scrollbar {
-            width: 9px;
-            height: 9px;
-        }
-
-        .history-table-wrapper::-webkit-scrollbar-track {
-            background: #F1F3F0;
-            border-radius: 10px;
-        }
-
-        .history-table-wrapper::-webkit-scrollbar-thumb {
-            background: #A6B3A4;
-            border-radius: 10px;
-        }
-
-        .history-table-wrapper::-webkit-scrollbar-thumb:hover {
-            background: var(--color-green);
-        }
-
-        /* =====================================================
-           8. ANIMACIONES
-           ===================================================== */
-
-        @keyframes fade-up {
-            from {
-                opacity: 0;
-                transform: translateY(15px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        /* =====================================================
-           9. RESPONSIVE
-           ===================================================== */
-
-        @media (max-width: 1050px) {
-
-            .history-toolbar {
-                justify-content: flex-start;
-            }
-
-            .history-summary {
-                gap: 15px;
-                padding: 18px;
-            }
-
-            .summary-card {
-                padding: 18px;
-            }
-
-        }
-
-        @media (max-width: 760px) {
-
-            .history-page {
-                padding: 15px;
-            }
-
-            .history-container {
-                padding: 20px 16px;
-            }
-
-            .history-toolbar {
-                display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                align-items: end;
-            }
-
-            .history-filter {
-                flex-wrap: wrap;
-            }
-
-            .history-filter select,
-            .history-filter input {
-                width: 100%;
-            }
-
-            .history-summary {
-                grid-template-columns: 1fr;
-            }
-
-            .summary-card {
-                min-height: 135px;
-            }
-
-        }
-
-        @media (max-width: 480px) {
-
-            .history-page {
-                padding: 10px;
-            }
-
-            .history-container {
-                padding: 16px 12px;
-                border-radius: 13px;
-            }
-
-            .history-toolbar {
-                grid-template-columns: 1fr;
-            }
-
-            .history-filter {
-                align-items: flex-start;
-                flex-direction: column;
-            }
-
-            .history-export,
-            .history-report-select {
-                width: 100%;
-            }
-
-            .history-section-title {
-                align-items: flex-start;
-                flex-wrap: wrap;
-            }
-
-            .history-detail-header {
-                align-items: flex-start;
-                flex-direction: column;
-            }
-
-        }
-
-    </style>
-</head>
-
-<body>
-
-    <main class="history-page">
-
-        <div class="history-container">
-
-            <!-- ==========================================
-                 BARRA SUPERIOR
-                 ========================================== -->
-
-            <header class="history-topbar">
-
-                <button type="button" class="history-menu"
-                        aria-label="Menú">
-                    <i class="fa-solid fa-bars"></i>
-                </button>
-
-                <button type="button" class="history-back" onclick="aaMostrar('dashboard')">
-                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
-                    Volver al panel
-                </button>
-
-            </header>
-
-
-            <!-- ==========================================
-                 FILTROS Y EXPORTACIÓN
-                 ========================================== -->
-
-            <section class="history-toolbar">
-
-                <div class="history-filter">
-
-                    <label for="fecha-inicio">Rango:</label>
-
-                    <input type="date"
-                           id="fecha-inicio"
-                           class="history-control history-date">
-
-                </div>
-
-                <div class="history-filter">
-
-                    <label for="fecha-fin">Al</label>
-
-                    <input type="date"
-                           id="fecha-fin"
-                           class="history-control history-date">
-
-                </div>
-
-                <div class="history-filter">
-
-                    <select id="motivo-filtro"
-                            class="history-control">
-
-                        <option>Clase</option>
-                        <option>Todos</option>
-                        <option>Visita (uso de PC)</option>
-                        <option>Conversación (sala de estar)</option>
-                        <option>Observaciones</option>
-
-                    </select>
-
-                </div>
-
-                <button type="button" class="history-export">
-                    Exportar
-                    <i class="fa-solid fa-file-excel"></i>
-                </button>
-
-                <div class="history-filter">
-
-                    <select class="history-control history-report-select">
-
-                        <option>Resumen e historial</option>
-                        <option>Historial detallado</option>
-                        <option>Resumen general</option>
-
-                    </select>
-
-                </div>
-
-            </section>
-
-
-            <!-- ==========================================
-                 RESUMEN GENERAL
-                 ========================================== -->
-
-            <section class="history-summary-section">
-
-                <div class="history-section-title">
-
-                    <i class="fa-solid fa-chart-pie"></i>
-
-                    <h2>Resumen general</h2>
-
-                    <span>(Del 01/10/26 al 13/10/26)</span>
-
-                </div>
-
-
-                <div class="history-summary">
-
-                    <!-- TARJETA 1 -->
-
-                    <article class="summary-card">
-
-                        <div class="summary-card-header">
-
-                            <div class="summary-icon">
-                                <i class="fa-solid fa-users"></i>
-                            </div>
-
-                            <h3>Total de usuarios atendidos</h3>
-
-                        </div>
-
-                        <p>
-                            <strong>145</strong> usuarios registrados.
-                            <br>
-                            (120 Alumnos, 25 Docentes)
-                        </p>
-
-                    </article>
-
-
-                    <!-- TARJETA 2 -->
-
-                    <article class="summary-card">
-
-                        <div class="summary-card-header">
-
-                            <div class="summary-icon">
-                                <i class="fa-regular fa-clock"></i>
-                            </div>
-
-                            <h3>Tiempo promedio de permanencia</h3>
-
-                        </div>
-
-                        <p>
-                            <strong>45 minutos</strong>
-                            <br>
-                            Tiempo promedio de uso de las instalaciones.
-                        </p>
-
-                    </article>
-
-
-                    <!-- TARJETA 3 -->
-
-                    <article class="summary-card">
-
-                        <div class="summary-card-header">
-
-                            <div class="summary-icon">
-                                <i class="fa-solid fa-chart-column"></i>
-                            </div>
-
-                            <h3>Horario de mayor demanda</h3>
-
-                        </div>
-
-                        <p>
-                            <strong>11:00 a 13:00 hrs</strong>
-                            <br>
-                            (45 usuarios)
-                        </p>
-
-                    </article>
-
-                </div>
-
-            </section>
-
-
-            <!-- ==========================================
-                 HISTORIAL DETALLADO
-                 ========================================== -->
-
-            <section class="history-detail">
-
-                <div class="history-detail-header">
-
-                    <h2>Historial detallado</h2>
-
-                    <span class="history-record-count">
-                        5 registros
-                    </span>
-
-                </div>
-
-
-                <!-- TABLA -->
-
-                <div class="history-table-wrapper">
-
-                    <table class="history-table">
-
-                        <thead>
-
-                            <tr>
-                                <th>No. Cuenta / Empleado</th>
-                                <th>Nombre</th>
-                                <th>Tipo</th>
-                                <th>Motivo de uso</th>
-                                <th>Equipo</th>
-                                <th>Fecha</th>
-                                <th>Hora E/S</th>
-                                <th>Permanencia</th>
-                            </tr>
-
-                        </thead>
-
-
-                        <tbody>
-
-                            <tr>
-
-                                <td class="table-account">1234567</td>
-                                <td class="table-name">Carlos Mendoza</td>
-                                <td>
-                                    <span class="user-type">Docente</span>
-                                </td>
-                                <td>Clase</td>
-                                <td>N/A</td>
-                                <td>13/10/2026</td>
-                                <td>10:00-11:30</td>
-                                <td class="table-duration">1h 30m</td>
-
-                            </tr>
-
-
-                            <tr>
-
-                                <td class="table-account">1234567</td>
-                                <td class="table-name">Valeria Torres</td>
-                                <td>
-                                    <span class="user-type">Alumno</span>
-                                </td>
-                                <td>Visita (uso de PC)</td>
-                                <td>Computadora 5</td>
-                                <td>13/10/2026</td>
-                                <td>10:00-11:30</td>
-                                <td class="table-duration">1h 30m</td>
-
-                            </tr>
-
-
-                            <tr>
-
-                                <td class="table-account">1234567</td>
-                                <td class="table-name">Luis Vargas</td>
-                                <td>
-                                    <span class="user-type">Alumno</span>
-                                </td>
-                                <td>Revisión de portafolio</td>
-                                <td>Computadora 5</td>
-                                <td>13/10/2026</td>
-                                <td>10:00-11:30</td>
-                                <td class="table-duration">1h 30m</td>
-
-                            </tr>
-
-
-                            <tr>
-
-                                <td class="table-account">1234567</td>
-                                <td class="table-name">Sofía Ramírez</td>
-                                <td>
-                                    <span class="user-type">Alumno</span>
-                                </td>
-                                <td>Proyecto integrador</td>
-                                <td>Computadora 5</td>
-                                <td>13/10/2026</td>
-                                <td>10:00-11:30</td>
-                                <td class="table-duration">1h 30m</td>
-
-                            </tr>
-
-
-                            <tr>
-
-                                <td class="table-account">1234567</td>
-                                <td class="table-name">Jazmín Gómez</td>
-                                <td>
-                                    <span class="user-type">Alumno</span>
-                                </td>
-                                <td>Tutoría académica</td>
-                                <td>Computadora 5</td>
-                                <td>13/10/2026</td>
-                                <td>10:00-11:30</td>
-                                <td class="table-duration">1h 30m</td>
-
-                            </tr>
-
-                        </tbody>
-
-                    </table>
-
-                </div>
-
-            </section>
-
+{% load static %}
+<link rel="stylesheet" href="{% static 'inicio/css/autoacceso/vistas/historial.css' %}">
+
+<div class="aah-view" data-aa-localized>
+    <div class="aah-row">
+        <div>
+            <p class="aah-eyebrow" data-en="Record search">Consulta de registros</p>
+            <h1 data-en="Usage history">Historial de uso</h1>
+            <p data-en="Review check-ins, active sessions and check-outs.">Consulta entradas, sesiones activas y salidas registradas.</p>
+        </div>
+        <button type="button" onclick="aaMostrar('dashboard')">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+            <span data-en="Back to AutoAcceso">Volver a AutoAcceso</span>
+        </button>
+    </div>
+
+    <div class="aah-panel">
+        <div class="aah-row">
+            <h2><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>
+                <span id="aahCount" role="status"></span>
+            </h2>
+            <button type="button" class="aah-export" disabled>
+                <i class="fa-solid fa-file-export" aria-hidden="true"></i>
+                <span data-en="Export">Exportar</span>
+            </button>
         </div>
 
-    </main>
+        <form class="aah-filters" role="search" autocomplete="off">
+            <label><span data-en="Find record">Buscar registro</span>
+                <input id="aahSearch" type="search" placeholder="Cuenta, nombre o PC…">
+            </label>
+            <div class="aah-activity">
+                <label id="aahTypeLabel" for="aahTypeTrigger" data-en="Activity type">Tipo de actividad</label>
+                <select id="aahType" hidden>
+                    <option value="" data-en="All">Todas</option>
+                    <option value="visit" data-en="Individual visit">Visita individual</option>
+                    <option value="class" data-en="Class">Clase</option>
+                </select>
+                <div class="aa-select-personalizado">
+                    <button type="button" class="aa-select-boton" id="aahTypeTrigger" aria-expanded="false"
+                            aria-controls="aahTypeOptions" aria-labelledby="aahTypeLabel aahTypeValue">
+                        <span class="aa-select-texto" id="aahTypeValue"></span>
+                        <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                    </button>
+                    <div class="aa-select-lista" id="aahTypeOptions" role="group" aria-labelledby="aahTypeLabel" hidden></div>
+                </div>
+            </div>
+            {% include 'inicio/date_range_picker.html' with field_class='aah-dates' picker_id='aahRange' start_id='aahFrom' end_id='aahTo' allow_clear=True only %}
+            <div class="aah-switch" role="group">
+                <button type="button" aria-pressed="true" data-active="no" data-en="All">Todas</button>
+                <button type="button" aria-pressed="false" data-active="yes" data-en="Active">Activas</button>
+            </div>
+            <button type="reset" aria-label="Limpiar filtros">
+                <i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i>
+            </button>
+        </form>
+        <div class="aah-table" tabindex="0" role="region" aria-labelledby="aahCount">
+            <table aria-labelledby="aahCount">
+                <thead><tr>
+                    <th scope="col" data-en="Date">Fecha</th>
+                    <th scope="col" data-en="User">Usuario</th>
+                    <th scope="col" data-en="Activity">Actividad</th>
+                    <th scope="col" data-en="Skills">Habilidades</th>
+                    <th scope="col" data-en="Computer">Equipo</th>
+                    <th scope="col" data-en="Check-in / out">Entrada / salida</th>
+                    <th scope="col" data-en="Duration">Permanencia</th>
+                    <th scope="col" data-en="Details">Detalles</th>
+                </tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        <div class="aah-row aah-footer">
+            <span id="aahSummary"></span>
+            <small data-en="Demo data · Export pending">Datos de demostración · Exportación pendiente</small>
+        </div>
+    </div>
 
-</body>
-</html>
+    <dialog class="app-confirm-dialog" aria-labelledby="aahTitle">
+        <div class="app-confirm-icon"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i></div>
+        <h2 id="aahTitle" data-en="Record details">Detalles del registro</h2>
+        <dl class="app-confirm-details"></dl>
+        <div class="app-confirm-actions">
+            <button type="button" class="app-confirm-accept" data-en="Close" autofocus>Cerrar</button>
+        </div>
+    </dialog>
+</div>
+<script>
+(() => {
+    // Demostración visual de Historial. Sin consultas ni almacenamiento.
+    const root = document.querySelector('#aaHistorial .aah-view');
+    const find = selector => root.querySelector(selector);
+    const form = find('form');
+    const search = find('#aahSearch');
+    const type = find('#aahType');
+    const from = find('#aahFrom');
+    const to = find('#aahTo');
+    const range = find('#aahRange');
+    // El selector institucional traslada el panel al body al inicializarse.
+    const panel = find('#aahRange-panel');
+    const presets = panel.querySelectorAll('[data-range-preset]');
+    const presetLabels = {
+        today: 'Today', yesterday: 'Yesterday', last7: 'Last 7 days',
+        week: 'This week', custom: 'Custom range', clear: 'Clear range'
+    };
+    const switches = root.querySelectorAll('[data-active]');
+    const dialog = find('dialog');
+    const body = find('tbody');
+    const records = [
+        {date:'2026-12-30', name:'Carlos Mendoza', account:'DOC001', type:'class', pc:null,
+            start:'08:00', end:'09:30', purpose:['Clase de inglés','English class'], skills:'Listening, Speaking'},
+        {date:'2026-12-30', name:'Valeria Torres', account:'ALU001', type:'visit', pc:'PC-05',
+            start:'09:45', end:'10:30', purpose:['Material audiovisual','Audiovisual materials'], skills:'Listening'},
+        {date:'2026-12-30', name:'Luis Vargas', account:'ALU002', type:'visit', pc:null,
+            start:'10:00', end:'11:00', purpose:['Consulta de libros','Book consultation'], skills:'Reading'},
+        {date:'2026-12-30', name:'Sofía Ramírez', account:'ALU003', type:'visit', pc:'PC-08',
+            start:'11:00', end:'12:00', purpose:['Estudio independiente','Independent study'], skills:'Writing',
+            notes:['Práctica de redacción.','Writing practice.']},
+        {date:'2026-12-30', name:'Jazmín Gómez', account:'ALU004', type:'visit', pc:'PC-02',
+            start:'12:00', end:null, purpose:['Investigación','Research'], skills:'Reading, Writing'}
+    ];
+    let activeOnly = false;
+    let english = false;
+    const tr = (es, en) => english ? en : es;
+    const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const dateLabel = value => new Date(value + 'T12:00:00').toLocaleDateString(tr('es-MX','en-US'), {
+        day:'2-digit', month:'2-digit', year:'2-digit'
+    });
+    function add(parent, tag, text) {
+        const node = document.createElement(tag);
+        if (text !== undefined) node.textContent = text;
+        parent.append(node);
+        return node;
+    }
+    function duration(record) {
+        if (!record.end) return tr('En curso','In progress');
+        const minutes = time => Number(time.slice(0,2)) * 60 + Number(time.slice(3));
+        const total = minutes(record.end) - minutes(record.start);
+        const h = Math.floor(total / 60);
+        const m = total % 60;
+        return [h && h + ' h', m && m + ' min'].filter(Boolean).join(' ');
+    }
+    function describe(r) {
+        const group = r.type === 'class';
+        return {
+            user: r.account + ' · ' + (group ? tr('Docente','Teacher') : tr('Alumno','Student')),
+            activity: group ? tr('Clase','Class') : tr('Visita individual','Individual visit'),
+            equipment: r.pc || (group ? tr('Sala completa','Entire room') : tr('Sin PC','No PC')),
+            time: r.start + ' – ' + (r.end || '—')
+        };
+    }
+    function skillList(record) {
+        return (record.skills || '').split(',').map(skill => skill.trim()).filter(Boolean);
+    }
+    function renderSkills(row, record) {
+        const skills = skillList(record);
+        const cell = add(row, 'td');
+        cell.className = 'aah-skills';
+        if (!skills.length) cell.textContent = '—';
+        skills.slice(0, 2).forEach(skill => add(cell, 'span', skill));
+        if (skills.length > 2) {
+            const extra = add(cell, 'span', '+' + (skills.length - 2));
+            extra.title = skills.slice(2).join(', ');
+        }
+    }
+    function details(r) {
+        const info = describe(r);
+        const list = find('dl');
+        list.replaceChildren();
+        const fields = [
+            [tr('Usuario','User'), r.name],
+            [tr('Cuenta','Account'), info.user],
+            [tr('Fecha','Date'), dateLabel(r.date)],
+            [tr('Actividad','Activity'), info.activity],
+            [tr('Equipo','Computer'), info.equipment],
+            [tr('Entrada / salida','Check-in / out'), info.time],
+            [tr('Permanencia','Duration'), duration(r)],
+            [tr('Motivo','Purpose'), tr(...r.purpose)],
+            [tr('Habilidades','Skills'), skillList(r).join(', ') || '—'],
+            [tr('Observaciones','Notes'), r.notes ? tr(...r.notes) : tr('Sin observaciones','No notes')]
+        ];
+        for (const [label, value] of fields) {
+            const row = add(list, 'div');
+            add(row, 'dt', label);
+            add(row, 'dd', value);
+        }
+        dialog.showModal();
+    }
+    function render() {
+        switches.forEach(b => b.setAttribute('aria-pressed', String((b.dataset.active === 'yes') === activeOnly)));
+        const start = from.value;
+        const end = to.value;
+        const invalid = start && end && start > end;
+        const term = normalize(search.value.trim());
+        const matches = records.filter(r =>
+            (!activeOnly || !r.end) && (!type.value || type.value === r.type) &&
+            (!start || r.date >= start) && (!end || r.date <= end) &&
+            normalize([r.name, r.account, describe(r).equipment].join(' ')).includes(term)
+        );
+        const n = matches.length;
+        find('#aahCount').textContent = n === 1 ? tr('1 registro encontrado','1 record found')
+            : n + tr(' registros encontrados',' records found');
+        find('#aahSummary').textContent = tr('Mostrando ' + n + ' de ' + records.length + ' registros.',
+            'Showing ' + n + ' of ' + records.length + ' records.');
+        body.replaceChildren();
+        if (!n) {
+            const message = invalid ? tr('La fecha inicial debe ser anterior o igual a la final.','Start date must be on or before end date.')
+                : tr('No hay registros con estos filtros.','No records match these filters.');
+            add(add(body, 'tr'), 'td', message).colSpan = 8;
+        }
+        for (const r of matches) {
+            const info = describe(r);
+            const row = add(body, 'tr');
+            add(row, 'td', dateLabel(r.date));
+            const user = add(row, 'td');
+            add(user, 'strong', r.name);
+            add(user, 'small', info.user);
+            add(row, 'td', info.activity);
+            renderSkills(row, r);
+            add(row, 'td', info.equipment);
+            add(row, 'td', info.time);
+            const stay = add(add(row, 'td'), 'strong', duration(r));
+            if (!r.end) stay.className = 'aah-active';
+            const view = add(add(row, 'td'), 'button');
+            view.type = 'button';
+            view.title = tr('Ver detalles de ', 'View details for ') + r.name;
+            view.setAttribute('aria-label', view.title);
+            view.setAttribute('aria-haspopup', 'dialog');
+            const icon = add(view, 'i');
+            icon.className = 'fa-regular fa-eye';
+            icon.setAttribute('aria-hidden','true');
+            view.addEventListener('click', () => details(r));
+        }
+    }
+    from.addEventListener('change', render);
+    switches.forEach(b => b.addEventListener('click', () => {
+        activeOnly = b.dataset.active === 'yes';
+        render();
+    }));
+    search.addEventListener('input', render);
+    const trigger = find('#aahTypeTrigger');
+    const list = find('#aahTypeOptions');
+    const picker = trigger.parentElement;
+    function syncType() {
+        find('#aahTypeValue').textContent = type.selectedOptions[0].textContent;
+    }
+    function closeType() {
+        list.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+    }
+    function positionType() {
+        if (list.hidden) return;
+        const rect = trigger.getBoundingClientRect();
+        const above = rect.top - 16;
+        const below = window.innerHeight - rect.bottom - 16;
+        const up = below < Math.min(224, list.scrollHeight) && above > below;
+        list.classList.toggle('aah-above', up);
+        list.style.setProperty('--aah-space', Math.max(0, up ? above : below) + 'px');
+    }
+    function focusType(button) {
+        if (!button) return;
+        button.focus({preventScroll: true});
+        const top = button.offsetTop;
+        const bottom = top + button.offsetHeight;
+        if (top < list.scrollTop) list.scrollTop = top;
+        else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+    }
+    function openType() {
+        list.replaceChildren();
+        for (const option of type.options) {
+            const button = add(list, 'button', option.textContent);
+            button.type = 'button';
+            button.className = 'aa-select-opcion';
+            button.classList.toggle('seleccionado', option.selected);
+            button.setAttribute('aria-pressed', String(option.selected));
+            button.addEventListener('click', () => {
+                type.value = option.value;
+                closeType();
+                trigger.focus({preventScroll: true});
+                type.dispatchEvent(new Event('change', {bubbles: true}));
+            });
+        }
+        list.hidden = false;
+        trigger.setAttribute('aria-expanded', 'true');
+        positionType();
+        focusType(list.children[type.selectedIndex]);
+    }
+    trigger.addEventListener('click', () => list.hidden ? openType() : closeType());
+    picker.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !list.hidden) {
+            event.preventDefault();
+            closeType();
+            trigger.focus({preventScroll: true});
+        }
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        event.preventDefault();
+        if (list.hidden) return openType();
+        const index = Array.from(list.children).indexOf(event.target);
+        focusType(list.children[index + (event.key === 'ArrowDown' ? 1 : -1)]);
+    });
+    function closeOutside(event) {
+        if (!list.hidden && !picker.contains(event.target)) closeType();
+    }
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('focusin', closeOutside);
+    window.addEventListener('resize', positionType);
+    window.addEventListener('scroll', positionType, true);
+    type.addEventListener('change', () => { syncType(); render(); });
+    form.addEventListener('submit', e => e.preventDefault());
+    form.addEventListener('reset', () => {
+        activeOnly = false;
+        closeType();
+        queueMicrotask(() => {
+            syncType();
+            panel.querySelector('[data-range-preset="clear"]').click();
+            render();
+        });
+    });
+    find('dialog button').addEventListener('click', () => dialog.close());
+    function translate() {
+        english = document.querySelector('[data-aa-lang="en"][aria-pressed="true"]') !== null;
+        find('label[for="aahRange"]').textContent = tr('Rango de fechas', 'Date range');
+        range.placeholder = tr('Seleccionar rango', 'Select range');
+        panel.lang = tr('es', 'en');
+        panel.setAttribute('aria-label', tr('Seleccionar rango de fechas', 'Select date range'));
+        presets.forEach(button => {
+            button.dataset.es ??= button.textContent;
+            button.textContent = tr(button.dataset.es, presetLabels[button.dataset.rangePreset]);
+        });
+        const calendar = range._flatpickr;
+        if (calendar) {
+            const display = range.value;
+            calendar.set('locale', english ? {...window.flatpickr.l10ns.default, firstDayOfWeek: 1} : 'es');
+            range.value = display;
+        }
+        root.querySelectorAll('[data-en]').forEach(el => {
+            el.dataset.es ??= el.textContent;
+            el.textContent = tr(el.dataset.es, el.dataset.en);
+        });
+        closeType();
+        syncType();
+        search.placeholder = tr('Cuenta, nombre o PC…','Account, name or PC…');
+        const reset = find('[type="reset"]');
+        reset.title = tr('Limpiar filtros','Clear filters');
+        reset.setAttribute('aria-label', reset.title);
+        find('.aah-switch').setAttribute('aria-label', tr('Sesiones','Sessions'));
+        render();
+    }
+    document.querySelectorAll('[data-aa-lang]').forEach(b => b.addEventListener('click', () => queueMicrotask(translate)));
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', translate);
+    else translate();
+})();
+</script>

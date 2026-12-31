@@ -3,6 +3,29 @@
    Panel, acceso al kiosco, disponibilidad y herramientas.
    ========================================================================== */
 
+.autoacceso-body .main-container:has(#aaDashboard:not(.aa-oculto)) {
+    justify-content: flex-start;
+    padding-top: 8px;
+}
+.autoacceso-body .aa-page:has(> #aaDashboard:not(.aa-oculto)) {
+    margin-block: 0 auto;
+}
+.autoacceso-body #aaDashboard .aa-heading {
+    align-items: flex-start;
+}
+/* En escritorio, el idioma queda encima de la fila del título y Registros. */
+@media (min-width: 1025px) {
+    .autoacceso-body .aa-page:has(> #aaDashboard:not(.aa-oculto)) {
+        max-width: 1480px;
+        margin-block: auto;
+    }
+    .autoacceso-body #aaDashboard .aa-heading {
+        align-items: center;
+    }
+    .autoacceso-body #aaDashboard .aa-kiosk {
+        flex: 0 0 390px;
+    }
+}
 .autoacceso-body .aa-heading {
     display: flex;
     align-items: center;
@@ -13,27 +36,32 @@
 .autoacceso-body .aa-heading h1 {
     margin: 0;
     color: var(--aa-green);
-    font-size: 2.3rem;
+    font-size: clamp(1.8rem, 3.2vw, 2.7rem);
+    line-height: 1.2;
     font-weight: 700;
 }
 .autoacceso-body .aa-heading p {
     color: var(--aa-muted);
+    margin: 9px 0 0;
 }
-.autoacceso-body .aa-eyebrow {
-    margin-bottom: 8px;
-    color: var(--aa-gold) !important;
-    font-size: .82rem;
+.autoacceso-body .aa-heading .aa-eyebrow {
+    margin: 0 0 8px;
+    color: var(--aa-gold);
+    font-size: .9rem;
     font-weight: 700;
-    letter-spacing: 2px;
+    letter-spacing: .12em;
 }
 .autoacceso-body .aa-kiosk {
     display: flex;
     align-items: center;
-    gap: 15px;
-    width: 370px;
-    padding: 17px;
-    border: none;
-    border-radius: 15px;
+    gap: 14px;
+    box-sizing: border-box;
+    width: min(100%, 390px);
+    min-width: 0;
+    min-height: 86px;
+    padding: 14px 18px;
+    border: 1px solid var(--aa-green);
+    border-radius: 14px;
     background: linear-gradient(
         135deg,
         #526855,
@@ -47,26 +75,39 @@
     box-shadow: 0 10px 24px rgba(62, 80, 64, .2);
 }
 .autoacceso-body .aa-kiosk:is(:hover, :focus-visible) {
-    transform: translateY(-5px);
-    box-shadow: 0 16px 32px rgba(62, 80, 64, .32);
+    transform: translateY(-2px);
 }
-.autoacceso-body .aa-kiosk:is(:hover, :focus-visible) .aa-kiosk-icon {
-    transform: translateY(-3px) rotate(-7deg) scale(1.08);
+.autoacceso-body .aa-kiosk:focus-visible {
+    outline: 3px solid var(--aa-gold);
+    outline-offset: 3px;
+}
+@keyframes aa-panel-subir {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes aa-registros-brillo {
+    0%, 100% { box-shadow: 0 10px 24px rgba(62, 80, 64, .2); }
+    50% { box-shadow: 0 12px 30px rgba(62, 80, 64, .34); }
 }
 @keyframes aa-panel-aparecer {
     from { opacity: 0; }
     to { opacity: 1; }
 }
 @media (prefers-reduced-motion: no-preference) {
+    #aaDashboard .aa-heading { animation: aa-panel-subir .65s ease both; }
+    #aaDashboard .aa-estado { animation: aa-panel-subir .7s .08s ease both; }
+    #aaDashboard .aa-herramientas { animation: aa-panel-subir .75s .12s ease both; }
     .autoacceso-body .aa-kiosk {
-        transition: transform .24s ease-out, box-shadow .24s ease-out;
-    }
-    .autoacceso-body .aa-kiosk-icon {
-        transition: transform .32s cubic-bezier(.2, .8, .2, 1);
+        transition: transform .24s ease-out;
+        animation: aa-registros-brillo 2.6s ease-in-out infinite;
     }
     .autoacceso-body #aaDashboard .aa-herramienta {
-        animation: aa-panel-aparecer 0.6s ease forwards;
+        animation: aa-panel-aparecer .6s ease both;
     }
+    .autoacceso-body #aaDashboard .aa-herramienta:nth-child(1) { animation-delay: .22s; }
+    .autoacceso-body #aaDashboard .aa-herramienta:nth-child(2) { animation-delay: .34s; }
+    .autoacceso-body #aaDashboard .aa-herramienta:nth-child(3) { animation-delay: .46s; }
+    .autoacceso-body #aaDashboard .aa-herramienta:nth-child(4) { animation-delay: .58s; }
 }
 .autoacceso-body .aa-kiosk-texto {
     display: flex;
@@ -83,15 +124,17 @@
 .autoacceso-body .aa-kiosk-icon {
     display: grid;
     place-items: center;
-    width: 55px;
-    height: 55px;
+    width: 52px;
+    height: 52px;
     flex-shrink: 0;
-    border-radius: 13px;
-    background: rgba(255, 255, 255, .15);
-    font-size: 1.5rem;
+    border-radius: 15px;
+    border: 1px solid rgba(255, 255, 255, .3);
+    background: rgba(255, 255, 255, .17);
+    font-size: 1.4rem;
 }
 .autoacceso-body .aa-kiosk-abrir {
-    padding: 7px 11px;
+    padding: 6px 10px;
+    border: 1px solid rgba(255, 255, 255, .45);
     border-radius: 20px;
     background: var(--aa-gold);
     color: var(--aa-dark);
@@ -100,10 +143,11 @@
 }
 .autoacceso-body .aa-estado {
     display: grid;
-    grid-template-columns: 1fr 1.2fr;
-    gap: 20px;
-    padding: 25px;
-    margin-bottom: 25px;
+    grid-template-columns: minmax(220px, 1fr) minmax(300px, 1.4fr);
+    align-items: center;
+    gap: 18px 28px;
+    padding: 18px 22px 16px;
+    margin-bottom: 20px;
     border: 1px solid var(--aa-border);
     border-radius: 17px;
     background: white;
@@ -126,8 +170,8 @@
 .autoacceso-body .aa-estado-icon {
     display: grid;
     place-items: center;
-    width: 55px;
-    height: 55px;
+    width: 52px;
+    height: 52px;
     flex-shrink: 0;
     border-radius: 13px;
     background: var(--aa-green);
@@ -170,7 +214,7 @@
 }
 .autoacceso-body .aa-barra span {
     display: block;
-    width: 40%;
+    width: 0;
     height: 100%;
     background: var(--aa-green);
 }
@@ -353,49 +397,59 @@
 .autoacceso-body #aaDashboard .aa-herramienta { min-height: 205px; }
 }
 /* Panel de escritorio: ajustar el espacio vertical sin reducir la letra. */
-@media (min-width: 1025px) and (max-height: 960px) {
+@media (min-width: 851px) and (max-height: 900px) {
     /* Reservar espacio para las franjas institucionales solo con el panel activo. */
     .autoacceso-body .main-container:has(#aaDashboard:not(.aa-oculto)) {
-        padding-block: clamp(8px, 6dvh - 36px, 22px);
+        padding-bottom: 8px;
     }
-    .autoacceso-body #aaDashboard {
-        --aa-panel-espacio: clamp(8px, 7dvh - 46px, 22px);
+    .autoacceso-body .aa-page:has(> #aaDashboard:not(.aa-oculto)) {
+        --aa-panel-espacio: clamp(8px, 5dvh - 24px, 16px);
+    }
+    .autoacceso-body #aaDashboard .aa-heading h1 {
+        font-size: clamp(1.65rem, 3vw, 2.25rem);
     }
     .autoacceso-body #aaDashboard .aa-heading,
-    .autoacceso-body #aaDashboard .aa-estado,
     .autoacceso-body #aaDashboard .aa-seccion-titulo {
         margin-bottom: var(--aa-panel-espacio);
     }
     .autoacceso-body #aaDashboard .aa-heading p:last-child {
-        margin-block: 4px 0;
+        margin-block: 5px 0;
+        font-size: .95rem;
     }
-    .autoacceso-body #aaDashboard .aa-estado,
+    .autoacceso-body #aaDashboard .aa-estado {
+        margin-bottom: min(14px, var(--aa-panel-espacio));
+        padding: min(14px, var(--aa-panel-espacio)) 18px min(12px, var(--aa-panel-espacio));
+        gap: 12px 22px;
+    }
     .autoacceso-body #aaDashboard .aa-herramientas {
-        padding-block: var(--aa-panel-espacio);
+        padding: var(--aa-panel-espacio) 20px;
     }
     .autoacceso-body #aaDashboard .aa-estadisticas {
         row-gap: clamp(5px, 3dvh - 19px, 10px);
     }
     .autoacceso-body #aaDashboard .aa-seccion-titulo p,
     .autoacceso-body #aaDashboard .aa-seccion-titulo::after {
-        margin-top: 6px;
+        margin-top: min(10px, var(--aa-panel-espacio));
     }
     .autoacceso-body #aaDashboard .aa-herramienta {
-        min-height: clamp(180px, 32dvh - 60px, 248px);
-        padding-block: max(12px, var(--aa-panel-espacio));
-        gap: clamp(6px, 4dvh - 25px, 14px);
+        min-height: 160px;
+        padding: 14px 16px;
+        gap: 10px;
     }
     .autoacceso-body #aaDashboard .aa-herramienta-icon {
-        --aa-icono: clamp(76px, 14dvh - 30px, 104px);
-        width: var(--aa-icono);
-        height: var(--aa-icono);
-        flex-basis: var(--aa-icono);
+        width: 68px;
+        height: 68px;
+        flex-basis: 68px;
+        border-radius: 20px;
+        font-size: 1.8rem;
     }
     .autoacceso-body #aaDashboard .aa-herramienta h3 {
         margin-bottom: 0;
     }
 }
 @media (prefers-reduced-motion: reduce) {
+.autoacceso-body .aa-kiosk:is(:hover, :focus-visible),
+.autoacceso-body #aaDashboard .aa-herramienta:is(:hover, :focus-visible) .aa-herramienta-icon,
 .autoacceso-body #aaDashboard .aa-herramienta:is(:hover, :focus-visible) {
     transform: none;
 }
@@ -404,9 +458,7 @@
 }
 /* Herramientas del módulo: cuatro tarjetas alineadas y responsive. */
 .autoacceso-body #aaDashboard .aa-herramientas-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
     align-items: stretch;
-    gap: clamp(12px, 1.5vw, 22px);
 }
 .autoacceso-body #aaDashboard .aa-herramientas-grid > .aa-herramienta {
     width: 100%;
